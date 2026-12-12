@@ -1,0 +1,255 @@
+"use client";
+
+import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { sayiBicim } from "@/lib/istatistik";
+
+export type Nokta = {
+  id: number;
+  x: number;
+  y: number;
+  renk: string;
+  etiket: string;
+  grup?: string;
+  /** Kırmızı halka ile işaretlenir (aykırı değer). */
+  isaretli?: boolean;
+  ekBilgi?: string[];
+};
+
+type Props = {
+  noktalar: Nokta[];
+  xAdi: string;
+  yAdi: string;
+  egri?: (x: number) => number;
+  sinir?: { x: number; y: number }[];
+  ortalamaCizgileri?: { x: number; y: number };
+  sifirCizgisi?: boolean;
+  yukseklik?: number;
+  baslik?: string;
+};
+
+/** "Güzel" eksen aralıkları üretir (1, 2, 2.5, 5 × 10^n). */
+export function guzelAraliklar(min: number, max: number, hedef = 6): number[] {
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+  const ham = (max - min) / hedef;
+  const us = Math.pow(10, Math.floor(Math.log10(ham)));
+  const adim = [1, 2, 2.5, 5, 10].map((k) => k * us).find((a) => a >= ham) ?? 10 * us;
+  const bas = Math.ceil(min / adim) * adim;
+  const sonuc: number[] = [];
+  for (let v = bas; v <= max + adim * 1e-9; v += adim) sonuc.push(Number(v.toPrecision(12)));
+  return sonuc;
+}
+
+function genislet(min: number, max: number): [number, number] {
+  const pay = (max - min || Math.abs(max) || 1) * 0.06;
+  return [min - pay, max + pay];
+}
+
+const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
+  { noktalar, xAdi, yAdi, egri, sinir, ortalamaCizgileri, sifirCizgisi, yukseklik = 420, baslik },
+  svgRef,
+) {
+  const kapRef = useRef<HTMLDivElement>(null);
+  const [genislik, setGenislik] = useState(640);
+  const [uzerinde, setUzerinde] = useState<Nokta | null>(null);
+
+  useEffect(() => {
+    const el = kapRef.current;
+    if (!el) return;
+    const g = new ResizeObserver((e) => setGenislik(Math.max(280, e[0].contentRect.width)));
+    g.observe(el);
+    return () => g.disconnect();
+  }, []);
+
+  const dar = genislik < 520;
+  const kenar = { sol: dar ? 52 : 68, sag: 16, ust: 16, alt: dar ? 48 : 56 };
+  const cw = genislik - kenar.sol - kenar.sag;
+  const ch = yukseklik - kenar.ust - kenar.alt;
+
+  const { xAlan, yAlan, xTik, yTik } = useMemo(() => {
+    const xs = noktalar.map((n) => n.x);
+    const ys = noktalar.map((n) => n.y);
+    if (sifirCizgisi) ys.push(0);
+    const xa = genislet(Math.min(...xs), Math.max(...xs));
+    const ya = genislet(Math.min(...ys), Math.max(...ys));
+    return {
+      xAlan: xa,
+      yAlan: ya,
+      xTik: guzelAraliklar(xa[0], xa[1], dar ? 4 : 7),
+      yTik: guzelAraliklar(ya[0], ya[1], 6),
+    };
+  }, [noktalar, sifirCizgisi, dar]);
+
+  const px = (v: number) => kenar.sol + ((v - xAlan[0]) / (xAlan[1] - xAlan[0])) * cw;
+  const py = (v: number) => kenar.ust + ch - ((v - yAlan[0]) / (yAlan[1] - yAlan[0])) * ch;
+
+  const egriYolu = useMemo(() => {
+    if (!egri) return "";
+    const parca: string[] = [];
+    let ciziliyor = false;
+    const adim = 120;
+    for (let i = 0; i <= adim; i++) {
+      const xv = xAlan[0] + ((xAlan[1] - xAlan[0]) * i) / adim;
+      const yv = egri(xv);
+      // Grafik alanının çok dışına taşan kısmı çizme
+      const span = yAlan[1] - yAlan[0];
+      if (!isFinite(yv) || yv < yAlan[0] - span || yv > yAlan[1] + span) {
+        ciziliyor = false;
+        continue;
+      }
+      parca.push(`${ciziliyor ? "L" : "M"}${px(xv).toFixed(1)},${py(yv).toFixed(1)}`);
+      ciziliyor = true;
+    }
+    return parca.join("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [egri, xAlan, yAlan, genislik, yukseklik]);
+
+  const sinirYolu = sinir?.length
+    ? sinir
+        .map((n, i) => {
+          const a = `${px(n.x).toFixed(1)},${py(n.y).toFixed(1)}`;
+          if (i === 0) return `M${a}`;
+          // Basamak: önce yatay, sonra dikey (aynı girdide daha fazla çıktı olmadığını gösterir)
+          return `L${px(n.x).toFixed(1)},${py(sinir[i - 1].y).toFixed(1)}L${a}`;
+        })
+        .join("")
+    : "";
+
+  function fareHareket(e: React.PointerEvent<SVGSVGElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * genislik;
+    const my = ((e.clientY - r.top) / r.height) * yukseklik;
+    let en: Nokta | null = null;
+    let enMesafe = 24 * 24;
+    for (const n of noktalar) {
+      const d = (px(n.x) - mx) ** 2 + (py(n.y) - my) ** 2;
+      if (d < enMesafe) {
+        enMesafe = d;
+        en = n;
+      }
+    }
+    setUzerinde(en);
+  }
+
+  const tikYaz = (v: number) => sayiBicim(v, 2);
+
+  return (
+    <div ref={kapRef} className="relative w-full">
+      <svg
+        ref={svgRef}
+        width={genislik}
+        height={yukseklik}
+        viewBox={`0 0 ${genislik} ${yukseklik}`}
+        role="img"
+        aria-label={baslik ?? `${xAdi} ile ${yAdi} saçılım grafiği`}
+        className="block touch-none select-none"
+        onPointerMove={fareHareket}
+        onPointerDown={fareHareket}
+        onPointerLeave={() => setUzerinde(null)}
+        fontFamily="var(--font-geist-sans), Arial, sans-serif"
+      >
+        <rect x={0} y={0} width={genislik} height={yukseklik} fill="#ffffff" />
+        {/* Izgara */}
+        {yTik.map((t) => (
+          <g key={`y${t}`}>
+            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(t)} y2={py(t)} stroke="#e7e7e7" />
+            <text x={kenar.sol - 8} y={py(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="#666666" className="sayi">
+              {tikYaz(t)}
+            </text>
+          </g>
+        ))}
+        {xTik.map((t) => (
+          <g key={`x${t}`}>
+            <line x1={px(t)} x2={px(t)} y1={kenar.ust} y2={kenar.ust + ch} stroke="#e7e7e7" />
+            <text x={px(t)} y={kenar.ust + ch + 16} textAnchor="middle" fontSize={11} fill="#666666" className="sayi">
+              {tikYaz(t)}
+            </text>
+          </g>
+        ))}
+        <line x1={kenar.sol} x2={kenar.sol + cw} y1={kenar.ust + ch} y2={kenar.ust + ch} stroke="#c2c2c2" />
+        <line x1={kenar.sol} x2={kenar.sol} y1={kenar.ust} y2={kenar.ust + ch} stroke="#c2c2c2" />
+
+        {/* Eksen adları */}
+        <text x={kenar.sol + cw / 2} y={yukseklik - 8} textAnchor="middle" fontSize={12} fill="#666666">
+          {xAdi}
+        </text>
+        <text
+          transform={`translate(14 ${kenar.ust + ch / 2}) rotate(-90)`}
+          textAnchor="middle"
+          fontSize={12}
+          fill="#666666"
+        >
+          {yAdi}
+        </text>
+
+        <defs>
+          <clipPath id="cizim-alani">
+            <rect x={kenar.sol} y={kenar.ust} width={cw} height={ch} />
+          </clipPath>
+        </defs>
+
+        <g clipPath="url(#cizim-alani)">
+          {sifirCizgisi && (
+            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(0)} y2={py(0)} stroke="#666666" strokeDasharray="4 4" />
+          )}
+          {ortalamaCizgileri && (
+            <g stroke="#9c9c9c" strokeDasharray="2 4">
+              <line x1={px(ortalamaCizgileri.x)} x2={px(ortalamaCizgileri.x)} y1={kenar.ust} y2={kenar.ust + ch} />
+              <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(ortalamaCizgileri.y)} y2={py(ortalamaCizgileri.y)} />
+            </g>
+          )}
+          {sinirYolu && <path d={sinirYolu} fill="none" stroke="#00b894" strokeWidth={2} strokeDasharray="6 4" />}
+          {egriYolu && <path d={egriYolu} fill="none" stroke="#191919" strokeWidth={2} />}
+
+          {noktalar.map((n) => (
+            <g key={n.id}>
+              {n.isaretli && (
+                <circle cx={px(n.x)} cy={py(n.y)} r={9} fill="none" stroke="#dc3c3d" strokeWidth={2} />
+              )}
+              <circle
+                cx={px(n.x)}
+                cy={py(n.y)}
+                r={uzerinde?.id === n.id ? 7 : 5}
+                fill={n.renk}
+                fillOpacity={0.85}
+                stroke="#ffffff"
+                strokeWidth={1.5}
+              />
+            </g>
+          ))}
+        </g>
+      </svg>
+
+      {uzerinde && (
+        <div
+          className="pointer-events-none absolute z-10 min-w-40 rounded-lg bg-white px-3 py-2 text-xs shadow-lg ring-1 ring-black/10"
+          style={{
+            left: Math.min(px(uzerinde.x) + 12, genislik - 190),
+            top: Math.max(py(uzerinde.y) - 70, 0),
+          }}
+        >
+          <div className="mb-1 flex items-center gap-1.5 font-semibold text-metin">
+            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: uzerinde.renk }} />
+            {uzerinde.etiket}
+          </div>
+          {uzerinde.grup && <div className="text-metin-2">{uzerinde.grup}</div>}
+          <div className="sayi text-metin">
+            {xAdi}: <b>{sayiBicim(uzerinde.x)}</b>
+          </div>
+          <div className="sayi text-metin">
+            {yAdi}: <b>{sayiBicim(uzerinde.y)}</b>
+          </div>
+          {uzerinde.ekBilgi?.map((b) => (
+            <div key={b} className="text-metin-2">
+              {b}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default SacilimGrafigi;

@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --zemin: #f6f7f9;
+  --yuzey: #ffffff;
+  --metin: #191919;
+  --metin-2: #666666;
+  --cizgi: #e7e7e7;
+  --eksen: #c2c2c2;
+  --seri-1: #257de0;
+  --seri-2: #f47230;
+  --seri-3: #00b894;
+  --diger: #9c9c9c;
+  --kritik: #dc3c3d;
+  --iyi-metin: #006c10;
+}
+
+@theme inline {
+  --color-zemin: var(--zemin);
+  --color-yuzey: var(--yuzey);
+  --color-metin: var(--metin);
+  --color-metin-2: var(--metin-2);
+  --color-cizgi: var(--cizgi);
+  --color-vurgu: var(--seri-1);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--zemin);
+  color: var(--metin);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.sayi {
+  font-variant-numeric: tabular-nums;
+}

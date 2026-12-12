@@ -3,8 +3,8 @@
 /* Apple İnsan Arayüzü Yönergeleri'ne (HIG) yakın sistem renkleri.
    Grafik serileri renk körlüğü denetiminden geçirildi (dataviz doğrulayıcı, tüm çiftler). */
 :root {
-  color-scheme: light dark;
-  --zemin: #f2f2f7;
+  color-scheme: light;
+  --zemin: #f7f7f8;
   --yuzey: #ffffff;
   --yuzey-ust: rgba(255, 255, 255, 0.72);
   --metin: #1d1d1f;
@@ -25,14 +25,15 @@
   --kritik: #ff3b30;
   --kritik-zemin: rgba(255, 59, 48, 0.1);
   --notr: #f2f2f7;
-  --golge: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --golge: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
   --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
   --secili: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --zemin: #000000;
+/* Koyu tema yalnızca kullanıcı üst çubuktaki düğmeden seçerse açılır */
+:root[data-tema="koyu"] {
+  color-scheme: dark;
+    --zemin: #0c0c0d;
     --yuzey: #1c1c1e;
     --yuzey-ust: rgba(28, 28, 30, 0.72);
     --metin: #f5f5f7;
@@ -53,10 +54,9 @@
     --kritik: #ff453a;
     --kritik-zemin: rgba(255, 69, 58, 0.16);
     --notr: #2c2c2e;
-    --golge: none;
+    --golge: 0 0 0 1px rgba(255, 255, 255, 0.06);
     --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.3);
     --secili: #636366;
-  }
 }
 
 @theme inline {

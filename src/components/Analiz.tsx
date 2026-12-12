@@ -21,6 +21,7 @@ import {
 import { sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
 import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
+import { CaretRightIcon, CheckIcon, DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
 const SERI = ["var(--seri-1)", "var(--seri-2)", "var(--seri-3)"];
 const DIGER = "var(--diger)";
@@ -35,7 +36,7 @@ const SEKMELER: { id: Sekme; ad: string }[] = [
   { id: "verimlilik", ad: "Verimlilik" },
 ];
 
-const yuzdeYaz = (v: number, b = 0) => (isFinite(v) ? `%${(v * 100).toFixed(b).replace(".", ",")}` : "—");
+const yuzdeYaz = (v: number, b = 0) => (isFinite(v) ? `%${(v * 100).toFixed(b).replace(".", ",")}` : "-");
 
 // ---------- Ortak parçalar ----------
 
@@ -56,20 +57,10 @@ function Bolum({ baslik, alt, children }: { baslik: string; alt?: string; childr
 function Rozet({ guvenli, children }: { guvenli: boolean; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium ${
+      className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium ${
         guvenli ? "bg-vurgu-zemin text-vurgu" : "bg-dolgu text-metin-2"
       }`}
     >
-      {guvenli ? (
-        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden>
-          <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden>
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M6 3.8v2.6M6 8.2v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      )}
       {children}
     </span>
   );
@@ -158,9 +149,7 @@ function Ayrinti({ baslik, children }: { baslik: string; children: React.ReactNo
   return (
     <details className="group rounded-[14px] bg-dolgu-2 px-4 py-3">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-vurgu">
-        <svg width="12" height="12" viewBox="0 0 12 12" className="transition group-open:rotate-90" aria-hidden>
-          <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <CaretRightIcon size={13} weight="bold" className="transition group-open:rotate-90" aria-hidden />
         {baslik}
       </summary>
       <div className="mt-4">{children}</div>
@@ -283,7 +272,7 @@ export default function Analiz({ tablo, kaynak, onYeni }: { tablo: Tablo; kaynak
   const noktalar: Nokta[] = veri.map((v, i) => {
     const vs = verHarita.get(i);
     const ek: string[] = [];
-    if (verimlilikGorunumu && vs) ek.push(`Verimlilik puanı: %${vs.goreliVerimlilik.toFixed(0)} · ${vs.bolge}`);
+    if (verimlilikGorunumu && vs) ek.push(`Verimlilik puanı %${vs.goreliVerimlilik.toFixed(0)}, ${vs.bolge.toLocaleLowerCase("tr")}`);
     if (sekme === "dikkat" && dikkatKume.has(i)) ek.push("Dikkat çeken kayıt");
     return {
       id: i,
@@ -367,10 +356,10 @@ export default function Analiz({ tablo, kaynak, onYeni }: { tablo: Tablo; kaynak
       {/* Neyi neyle karşılaştırıyoruz */}
       <Kart className="p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
-          <h2 className="text-[17px] font-semibold tracking-tight">Neyi neyle karşılaştıralım?</h2>
+          <h2 className="text-[17px] font-semibold tracking-tight">Karşılaştırma</h2>
           <span className="text-[13px] text-metin-2">
-            {kaynak} · {tablo.satirlar.length} kayıt
-            {veri.length < tablo.satirlar.length && ` · ${tablo.satirlar.length - veri.length} kayıt eksik olduğu için dışarıda`}
+            {kaynak}, {tablo.satirlar.length} kayıt
+            {veri.length < tablo.satirlar.length && `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -405,12 +394,12 @@ export default function Analiz({ tablo, kaynak, onYeni }: { tablo: Tablo; kaynak
             <Gosterge
               baslik="İlişki gücü"
               deger={iliskiGucu(sonuc.p.r).replace(/^./, (c) => c.toLocaleUpperCase("tr"))}
-              alt={`${sonuc.p.r >= 0 ? "Biri artınca diğeri de artıyor" : "Biri artınca diğeri azalıyor"} · ${guv.etiket.toLocaleLowerCase("tr")}`}
+              alt={`${sonuc.p.r >= 0 ? "Biri artınca diğeri de artıyor" : "Biri artınca diğeri azalıyor"}. ${guv.etiket}.`}
               ipucu={`Pearson r = ${sayiBicim(sonuc.p.r, 3)}, p ${pYaz(sonuc.p.p)}`}
             />
             <Gosterge
               baslik="Açıklama gücü"
-              deger={reg.hata ? "—" : yuzdeYaz(reg.r2)}
+              deger={reg.hata ? "-" : yuzdeYaz(reg.r2)}
               alt={reg.hata ?? `${yAdi} farklarının bu kadarı ${xAdi} ile açıklanıyor`}
               ipucu={reg.hata ? undefined : `R² = ${sayiBicim(reg.r2, 3)}`}
             />
@@ -422,7 +411,7 @@ export default function Analiz({ tablo, kaynak, onYeni }: { tablo: Tablo; kaynak
             <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
               <div className="min-w-0">
                 <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
-                  {xAdi} arttıkça {yAdi} nasıl değişiyor?
+                  {xAdi} ve {yAdi}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2">
                   {efsane.map((e) => (
@@ -507,11 +496,7 @@ export default function Analiz({ tablo, kaynak, onYeni }: { tablo: Tablo; kaynak
 }
 
 function IndirIkonu() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />
-    </svg>
-  );
+  return <DownloadSimpleIcon size={14} weight="bold" aria-hidden />;
 }
 
 type Sonuc = {
@@ -527,30 +512,8 @@ type VeriSatiri = { x: number; y: number; etiket: string; grup: string; sira: nu
 
 // ---------- Özet ----------
 
-const IKON_YOLLARI = {
-  ok: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  yukari: <path d="M4 17l6-6 4 4 6-7M14 8h6v6" />,
-  asagi: <path d="M4 7l6 6 4-4 6 7M14 16h6v-6" />,
-  dikkat: <path d="M12 8v5M12 16.5v.1M10.3 3.9L2.6 17.3A2 2 0 004.3 20h15.4a2 2 0 001.7-2.7L13.7 3.9a2 2 0 00-3.4 0z" />,
-  yildiz: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />,
-  bilgi: <path d="M12 11v6M12 7.5v.1M12 21a9 9 0 110-18 9 9 0 010 18z" />,
-};
-
-function Bulgu({ ikon, children }: { ikon: keyof typeof IKON_YOLLARI; children: React.ReactNode }) {
-  const renk = ikon === "dikkat" ? "var(--kritik)" : ikon === "bilgi" ? "var(--metin-3)" : "var(--vurgu)";
-  return (
-    <li className="flex gap-3 py-2.5">
-      <span
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-        style={{ background: `color-mix(in srgb, ${renk} 14%, transparent)`, color: renk }}
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {IKON_YOLLARI[ikon]}
-        </svg>
-      </span>
-      <span className="text-[15px] leading-relaxed">{children}</span>
-    </li>
-  );
+function Bulgu({ children }: { children: React.ReactNode }) {
+  return <li className="py-2.5 text-[15px] leading-relaxed">{children}</li>;
 }
 
 function OzetSekmesi({
@@ -587,22 +550,22 @@ function OzetSekmesi({
   ];
   return (
     <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
-      <Bolum baslik="Ana bulgular">
-        <ul className="divide-y divide-ayrac/60">
-          <Bulgu ikon={p.r >= 0 ? "yukari" : "asagi"}>
+      <Bolum baslik="Bulgular">
+        <ul className="divide-y divide-ayrac/60 border-t border-ayrac/60">
+          <Bulgu>
             {xAdi} ile {yAdi} arasında <b>{iliskiGucu(p.r)}</b> bir bağ var:{" "}
             {p.r >= 0 ? `${xAdi} arttıkça ${yAdi} de artma eğiliminde.` : `${xAdi} arttıkça ${yAdi} azalma eğiliminde.`}
           </Bulgu>
-          <Bulgu ikon={guv.guvenli ? "ok" : "dikkat"}>
+          <Bulgu>
             <b>{guv.etiket}.</b> {guv.aciklama}
           </Bulgu>
           {egim !== undefined && isFinite(egim) && (
-            <Bulgu ikon="bilgi">
-              Kabaca, {xAdi} <b>1 birim</b> arttığında {yAdi} ortalama <b>{sayiBicim(Math.abs(egim))}</b> birim {egim >= 0 ? "artıyor" : "azalıyor"}.
+            <Bulgu>
+              {xAdi} <b>1 birim</b> arttığında {yAdi} ortalama <b>{sayiBicim(Math.abs(egim))}</b> birim {egim >= 0 ? "artıyor" : "azalıyor"}.
             </Bulgu>
           )}
           {!reg.hata && (
-            <Bulgu ikon="bilgi">
+            <Bulgu>
               {yAdi} değerlerindeki farkların <b>{yuzdeYaz(reg.r2)}</b>&apos;i {xAdi} ile açıklanabiliyor; gerisi başka etkenlerden kaynaklanıyor.
               {enIyiModel && enIyiModel !== model && (
                 <>
@@ -612,22 +575,18 @@ function OzetSekmesi({
               )}
             </Bulgu>
           )}
-          <Bulgu ikon={dikkatSayisi ? "dikkat" : "ok"}>
+          <Bulgu>
             {dikkatSayisi
               ? `${dikkatSayisi} kayıt olağandışı görünüyor; "Dikkat çekenler" bölümünden kontrol edin.`
               : "Olağandışı görünen bir kayıt yok."}
           </Bulgu>
           {enVerimli && (
-            <Bulgu ikon="yildiz">
+            <Bulgu>
               Birim girdi başına en çok sonuç alan: <b>{enVerimli}</b>.
             </Bulgu>
           )}
-          <Bulgu ikon="bilgi">
-            <span className="text-metin-2">
-              Birlikte hareket etmek, birinin diğerine sebep olduğu anlamına gelmez. Kararlarda başka etkenleri de göz önünde bulundurun.
-            </span>
-          </Bulgu>
         </ul>
+        <Not>İki değerin birlikte değişmesi, birinin diğerine yol açtığını göstermez.</Not>
       </Bolum>
       <Bolum baslik="Temel rakamlar">
         <div className="overflow-x-auto">
@@ -702,8 +661,8 @@ function NeOlurAraci({ sonuc, model, xAdi, yAdi }: { sonuc: Sonuc; model: ModelT
             className="sayi w-36 rounded-[10px] bg-yuzey px-3 py-2 text-[17px] outline-none"
           />
         </label>
-        <div className="pb-2 text-[15px] text-metin-2">olursa beklenen {yAdi}:</div>
-        <div className="sayi pb-0.5 text-[28px] font-semibold tracking-tight">{reg.hata ? "—" : sayiBicim(tahmin, 2)}</div>
+        <div className="pb-2 text-[15px] text-metin-2">için beklenen {yAdi}:</div>
+        <div className="sayi pb-0.5 text-[28px] font-semibold tracking-tight">{reg.hata ? "-" : sayiBicim(tahmin, 2)}</div>
       </div>
       <p className="mt-2 text-[12px] text-metin-3">
         {aralikDisi
@@ -740,7 +699,7 @@ function IliskiSekmesi({
 
   return (
     <div className="flex flex-col gap-10">
-      <Bolum baslik="İlişki ne kadar güçlü?" alt="−1 ile +1 arası puan: 0 ilişki yok, ±1 kusursuz ilişki demek.">
+      <Bolum baslik="İlişki gücü" alt="Puan -1 ile +1 arasında. 0 ilişki yok, ±1 kusursuz ilişki demek.">
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
@@ -757,11 +716,11 @@ function IliskiSekmesi({
                 </div>
                 <div className="mt-1 text-[13px] leading-snug text-metin-2">{aciklama}</div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="sayi text-[28px] font-semibold tracking-tight">{isFinite(k.r) ? k.r.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</span>
+                  <span className="sayi text-[28px] font-semibold tracking-tight">{isFinite(k.r) ? k.r.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}</span>
                   <span className="text-[15px] text-metin-2">{iliskiGucu(k.r)}</span>
                 </div>
                 <div className="sayi mt-1 text-[12px] text-metin-3">
-                  Olası aralık: {sayiBicim(k.gaAlt, 2)} ile {sayiBicim(k.gaUst, 2)} · {teknik}
+                  Olası aralık {sayiBicim(k.gaAlt, 2)} ile {sayiBicim(k.gaUst, 2)} ({teknik})
                 </div>
               </div>
             );
@@ -772,7 +731,7 @@ function IliskiSekmesi({
         </Not>
       </Bolum>
 
-      <Bolum baslik="Hangi eğilim veriye en iyi uyuyor?" alt="Birine dokunun, grafikte görün.">
+      <Bolum baslik="Eğilim modelleri" alt="Grafikte görmek için birini seçin.">
         <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
           {MODELLER.map((m, i) => {
             const r = sonuc.regler[m];
@@ -793,9 +752,7 @@ function IliskiSekmesi({
                   aria-hidden
                 >
                   {secili && (
-                    <svg width="11" height="11" viewBox="0 0 12 12">
-                      <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    <CheckIcon size={12} weight="bold" color="#fff" />
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -808,7 +765,7 @@ function IliskiSekmesi({
                 {!r.hata && (
                   <span className="shrink-0 text-right">
                     <span className="sayi block text-[17px] font-semibold">{yuzdeYaz(r.duzeltilmisR2)}</span>
-                    <span className="block text-[12px] text-metin-3">uyum · {g.etiket.toLocaleLowerCase("tr")}</span>
+                    <span className="block text-[12px] text-metin-3">uyum{g.guvenli ? "" : ", zayıf"}</span>
                   </span>
                 )}
               </button>
@@ -822,7 +779,7 @@ function IliskiSekmesi({
       </Bolum>
 
       {!reg.hata && (
-        <Bolum baslik="Ne olur?" alt={`Bir ${xAdi} değeri yazın, beklenen ${yAdi} değerini görün.`}>
+        <Bolum baslik="Tahmin" alt={`${xAdi} için bir değer girin.`}>
           <NeOlurAraci key={model} sonuc={sonuc} model={model} xAdi={xAdi} yAdi={yAdi} />
         </Bolum>
       )}
@@ -833,7 +790,7 @@ function IliskiSekmesi({
         <Ayrinti baslik="Teknik ayrıntılar (uzmanlar için)">
           <div className="grid gap-8 lg:grid-cols-2">
             <div>
-              <h4 className="mb-1 text-[15px] font-semibold">Katsayılar · {MODEL_TEKNIK[model].ad}</h4>
+              <h4 className="mb-1 text-[15px] font-semibold">Katsayılar: {MODEL_TEKNIK[model].ad}</h4>
               <p className="sayi mb-2 text-[13px] text-metin-2">{reg.denklem}</p>
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -901,8 +858,8 @@ function IliskiHaritasi({ tablo, kolonlar }: { tablo: Tablo; kolonlar: number[] 
   );
   return (
     <Bolum
-      baslik="Tüm göstergeler arasındaki ilişki"
-      alt="Mavi: birlikte artıyor. Kırmızı: biri artarken diğeri azalıyor. Renk koyulaştıkça bağ güçleniyor."
+      baslik="Kolonlar arası ilişki"
+      alt="Mavi birlikte artıyor, kırmızı biri artarken diğeri azalıyor demek. Renk koyulaştıkça ilişki güçlenir."
     >
       <div className="overflow-x-auto">
         <table className="border-separate border-spacing-[3px]">
@@ -928,7 +885,7 @@ function IliskiHaritasi({ tablo, kolonlar }: { tablo: Tablo; kolonlar: number[] 
                   return (
                     <td
                       key={b}
-                      title={k ? `r = ${sayiBicim(r, 3)} · ${guvenilirlik(k.p).etiket}` : ""}
+                      title={k ? `r = ${sayiBicim(r, 3)}, ${guvenilirlik(k.p).etiket.toLocaleLowerCase("tr")}` : ""}
                       className="sayi h-12 min-w-16 rounded-[8px] text-center text-[13px] font-medium"
                       style={{ background: `color-mix(in srgb, ${uc} ${t}%, var(--notr))`, color: Math.abs(r) > 0.6 ? "#ffffff" : "var(--metin)" }}
                     >
@@ -965,7 +922,7 @@ function DagilimSekmesi({ tablo, kolon, setKolon, sayisalKolonlar }: { tablo: Ta
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <Bolum baslik="Değerler nasıl dağılıyor?" alt="Kayıtların hangi aralıklarda toplandığını gösterir.">
+      <Bolum baslik="Dağılım" alt="Kayıtların hangi aralıklarda toplandığı.">
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <Secim
             etiket="Gösterge"
@@ -1050,14 +1007,10 @@ function DikkatSekmesi({ sonuc, veri, xAdi, yAdi }: { sonuc: Sonuc; veri: VeriSa
             if (ay.etkili.has(i)) nedenler.push("Genel eğilimi tek başına fazla etkiliyor");
             return (
               <div key={i} className={`flex items-start gap-3 px-4 py-3 ${sira ? "border-t border-ayrac/60" : ""}`}>
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-kritik-zemin text-kritik">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-                    <path d="M12 7v6M12 16.5v.1" />
-                  </svg>
-                </span>
+                <WarningCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-kritik" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold">{v.etiket}</div>
-                  <div className="text-[13px] text-metin-2">{nedenler.join(" · ")}</div>
+                  <div className="text-[13px] text-metin-2">{nedenler.join(". ")}.</div>
                 </div>
                 <div className="sayi shrink-0 text-right text-[13px] text-metin-2">
                   <div>
@@ -1073,7 +1026,7 @@ function DikkatSekmesi({ sonuc, veri, xAdi, yAdi }: { sonuc: Sonuc; veri: VeriSa
         </div>
       )}
       <Not>
-        Alışılmış aralık: {xAdi} için {sayiBicim(ay.xSinir[0])} – {sayiBicim(ay.xSinir[1])}, {yAdi} için {sayiBicim(ay.ySinir[0])} –{" "}
+        Alışılmış aralık: {xAdi} için {sayiBicim(ay.xSinir[0])} ile {sayiBicim(ay.xSinir[1])}, {yAdi} için {sayiBicim(ay.ySinir[0])} ile{" "}
         {sayiBicim(ay.ySinir[1])} (IQR kuralı: Q1 − 1,5×IQR ile Q3 + 1,5×IQR). &quot;Eğilimi fazla etkiliyor&quot;: düz çizgi modelinde Cook mesafesi 4/n ={" "}
         {sayiBicim(ay.cookEsik, 3)} eşiğini aşıyor.
       </Not>
@@ -1095,8 +1048,8 @@ function VerimlilikSekmesi({ sonuc, veri, xAdi, yAdi, grupVar }: { sonuc: Sonuc;
   return (
     <div className="flex flex-col gap-6">
       <Bolum
-        baslik="Kim kaynağını en iyi kullanıyor?"
-        alt={`${xAdi} harcanan kaynak, ${yAdi} elde edilen sonuç kabul edildi. Grafikteki kesikli çizgi “en iyiler çizgisi”: bu çizgidekilerden daha azıyla daha fazlasını yapan kimse yok.`}
+        baslik="Verimlilik sıralaması"
+        alt={`${xAdi} girdi, ${yAdi} çıktı olarak alındı. Grafikteki kesikli çizgi en iyileri birleştirir: bu kayıtlardan daha azıyla daha fazlasını yapan yok.`}
       >
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {bolgeler.map((b) => (
@@ -1133,17 +1086,13 @@ function VerimlilikSekmesi({ sonuc, veri, xAdi, yAdi, grupVar }: { sonuc: Sonuc;
                 <td className={`${tdSinif} text-metin-2`}>{s.sira}</td>
                 <td className={tdSinif}>
                   <span className="font-medium">{veri[s.indeks].etiket}</span>
-                  {s.sinirda && (
-                    <span className="ml-2 align-middle">
-                      <Rozet guvenli>En iyiler çizgisinde</Rozet>
-                    </span>
-                  )}
+                  {s.sinirda && <span className="ml-2 text-[12px] text-vurgu">en iyiler çizgisinde</span>}
                 </td>
                 {grupVar && <td className={`${tdSinif} text-metin-2`}>{veri[s.indeks].grup}</td>}
                 <td className={`${tdSinif} text-right`}>{sayiBicim(s.oran, 2)}</td>
                 <td className={`${tdSinif} text-right`}>
                   <div className="flex items-center justify-end gap-2">
-                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-dolgu">
+                    <div className="h-1.5 w-16">
                       <div className="h-full rounded-full bg-vurgu" style={{ width: `${s.goreliVerimlilik}%` }} />
                     </div>
                     <span className="w-11">%{s.goreliVerimlilik.toFixed(0)}</span>

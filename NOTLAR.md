@@ -22,8 +22,9 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 
 ## Tasarım ve dil (2026-12-12)
 - Apple İnsan Arayüzü Yönergeleri'ne yakın görünüm: sistem yazı tipi (Apple cihazlarda SF), gruplu kartlar, segmentli kontrol, kapsül düğmeler, yarı saydam üst çubuk.
-- Açık ve koyu tema otomatik (cihaz ayarı). Renkler `globals.css`'te CSS değişkenleri; grafikler de bu değişkenleri kullanır. PNG indirmede değişkenler o anki renklere çevrilir.
+- Varsayılan açık (beyaz) tema. Üst çubuktaki anahtarla koyu temaya geçilir; tercih tarayıcıda (`localStorage` `sp4-tema`) saklanır, `<html data-tema="koyu">`. Renkler `globals.css`'te CSS değişkenleri; grafikler de bu değişkenleri kullanır. PNG indirmede değişkenler o anki renklere çevrilir.
 - Seri renkleri (açık: #007aff, #ff9500, #30b0c7; koyu: #0a84ff, #e07b00, #30b0c7) renk körlüğü doğrulayıcısından geçti.
 - Dil: istatistik terimleri iş diline çevrildi (ör. korelasyon → ilişki gücü, R² → açıklama gücü, p-değeri → güvenilirlik, aykırı → dikkat çeken kayıt). Teknik değerler "Teknik ayrıntılar" katlanır bölümünde ve ipuçlarında duruyor.
 - Model adları: Düz çizgi, Tek/Çift kıvrımlı eğri, Yavaşlayan artış, Katlanan büyüme (`MODEL_ADLARI`, teknik adlar `MODEL_TEKNIK`).
 - "Ne olur?" aracı: seçilen eğilime göre bir girdi değeri için beklenen sonucu gösterir.
+- Yapay zekâ şablonu izleri temizlendi: uzun tire (— ve –) kullanılmıyor, ara nokta (·) ayırıcı olarak kullanılmıyor, ikon balonlu madde listeleri yok, el çizimi ikon yerine `@phosphor-icons/react`. Başlıklar kısa ve düz ("Karşılaştırma", "Eğilim modelleri", "Tahmin", "Verimlilik sıralaması").

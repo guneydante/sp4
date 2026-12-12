@@ -62,7 +62,7 @@ export default function Histogram({ satirlar, renk = "var(--seri-1)", yukseklik 
                   fontSize={10}
                   fill="var(--metin-2)"
                 >
-                  {s.etiket.length > 14 ? s.etiket.slice(0, 13) + "…" : s.etiket.split(" – ")[0]}
+                  {s.etiket.length > 14 ? s.etiket.slice(0, 13) + "…" : s.etiket.split(" - ")[0]}
                 </text>
               )}
             </g>
@@ -77,7 +77,7 @@ export default function Histogram({ satirlar, renk = "var(--seri-1)", yukseklik 
         >
           <div className="font-semibold">{satirlar[secili].etiket}</div>
           <div className="sayi">
-            {satirlar[secili].sayi} kayıt · %{satirlar[secili].yuzde.toFixed(1).replace(".", ",")}
+            {satirlar[secili].sayi} kayıt, %{satirlar[secili].yuzde.toFixed(1).replace(".", ",")}
           </div>
         </div>
       )}

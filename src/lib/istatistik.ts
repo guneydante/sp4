@@ -551,7 +551,7 @@ export function sayisalFrekans(a: number[], sinifSayisi?: number): FrekansSatiri
     const alt = min + i * genislik;
     const ust = alt + genislik;
     return {
-      etiket: `${sayiYaz(alt)} – ${sayiYaz(ust)}`,
+      etiket: `${sayiYaz(alt)} - ${sayiYaz(ust)}`,
       alt,
       ust,
       sayi: s,
@@ -580,7 +580,7 @@ export function kategorikFrekans(a: string[]): FrekansSatiri[] {
 export type VerimlilikSatiri = {
   indeks: number;
   oran: number;
-  /** En verimli birime göre yüzde (tek girdi–tek çıktı CCR/DEA skoru). */
+  /** En verimli birime göre yüzde (tek girdi, tek çıktı CCR/DEA skoru). */
   goreliVerimlilik: number;
   sira: number;
   sinirda: boolean;
@@ -663,13 +663,13 @@ export function guvenilirlik(p: number): { etiket: string; aciklama: string; guv
 }
 
 export function pYaz(p: number): string {
-  if (!isFinite(p)) return "—";
+  if (!isFinite(p)) return "-";
   if (p < 0.001) return "< 0,001";
   return p.toFixed(3).replace(".", ",");
 }
 
 export function sayiBicim(v: number, basamak = 3): string {
-  if (v === undefined || v === null || !isFinite(v)) return "—";
+  if (v === undefined || v === null || !isFinite(v)) return "-";
   const a = Math.abs(v);
   if (a !== 0 && (a < 0.001 || a >= 1e9)) return v.toExponential(2).replace(".", ",");
   return v.toLocaleString("tr-TR", { maximumFractionDigits: basamak });

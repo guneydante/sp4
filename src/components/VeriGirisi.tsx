@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FileArrowUpIcon } from "@phosphor-icons/react";
 import { dosyaOku, metinOku, ORNEK_VERI, type Tablo } from "@/lib/veri";
 
 type Sekme = "dosya" | "elle";
@@ -114,14 +115,10 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
             dosyaIsle(e.dataTransfer.files[0]);
           }}
         >
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-vurgu-zemin text-vurgu">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="M12 15V4m0 0l-4 4m4-4l4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <p className="mt-4 text-[17px] font-semibold">Dosyanızı buraya bırakın</p>
-          <p className="mt-1 text-[15px] text-metin-2">ya da <span className="text-vurgu">bilgisayarınızdan seçin</span></p>
-          <p className="mt-3 text-[13px] text-metin-3">Excel (.xlsx), CSV veya TXT · İlk satırda kolon adları olmalı</p>
+          <FileArrowUpIcon size={34} weight="light" className="text-metin-2" aria-hidden />
+          <p className="mt-3 text-[17px] font-semibold">Dosyayı buraya sürükleyin</p>
+          <p className="mt-1 text-[15px] text-metin-2">ya da <span className="text-vurgu underline-offset-2 hover:underline">bilgisayardan seçin</span></p>
+          <p className="mt-3 text-[13px] text-metin-3">Excel (.xlsx), CSV ya da TXT. İlk satırda kolon adları olmalı.</p>
           <input
             ref={dosyaRef}
             type="file"

@@ -74,21 +74,23 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
   }
 
   const sekmeSinif = (s: Sekme) =>
-    `px-4 py-2 rounded-lg text-sm font-medium transition ${
-      sekme === s ? "bg-metin text-white" : "text-metin-2 hover:bg-black/5"
+    `whitespace-nowrap rounded-[8px] px-4 py-1.5 text-[13px] font-medium transition ${
+      sekme === s ? "bg-secili text-metin shadow-secili" : "text-metin hover:opacity-70"
     }`;
 
   return (
-    <div className="rounded-2xl bg-yuzey p-5 shadow-sm ring-1 ring-black/5 sm:p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <button className={sekmeSinif("dosya")} onClick={() => setSekme("dosya")}>
-          Dosya yükle
-        </button>
-        <button className={sekmeSinif("elle")} onClick={() => setSekme("elle")}>
-          Elle gir
-        </button>
+    <div className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-[10px] bg-dolgu p-[3px]" role="tablist">
+          <button role="tab" aria-selected={sekme === "dosya"} className={sekmeSinif("dosya")} onClick={() => setSekme("dosya")}>
+            Dosya yükle
+          </button>
+          <button role="tab" aria-selected={sekme === "elle"} className={sekmeSinif("elle")} onClick={() => setSekme("elle")}>
+            Elle gir
+          </button>
+        </div>
         <button
-          className="ml-auto px-3 py-2 text-sm text-vurgu hover:underline"
+          className="ml-auto rounded-full px-3 py-1.5 text-[15px] text-vurgu hover:bg-vurgu-zemin"
           onClick={() => onYukle(metinOku(ORNEK_VERI), "Örnek veri: şube satışları")}
         >
           Örnek veriyle dene
@@ -97,8 +99,8 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
 
       {sekme === "dosya" ? (
         <div
-          className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition ${
-            surukleniyor ? "border-vurgu bg-blue-50" : "border-black/15 hover:border-black/30"
+          className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-6 py-14 text-center transition ${
+            surukleniyor ? "border-vurgu bg-vurgu-zemin" : "border-ayrac hover:bg-dolgu-2"
           }`}
           onClick={() => dosyaRef.current?.click()}
           onDragOver={(e) => {
@@ -112,12 +114,14 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
             dosyaIsle(e.dataTransfer.files[0]);
           }}
         >
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-metin-2">
-            <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <p className="mt-3 font-medium">Dosyanızı buraya sürükleyin ya da tıklayıp seçin</p>
-          <p className="mt-1 text-sm text-metin-2">Excel (.xlsx), CSV veya TXT. İlk satır kolon adları olmalı.</p>
-          <p className="mt-1 text-xs text-metin-2">Dosyanız hiçbir sunucuya gönderilmez, yalnızca tarayıcınızda işlenir.</p>
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-vurgu-zemin text-vurgu">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M12 15V4m0 0l-4 4m4-4l4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <p className="mt-4 text-[17px] font-semibold">Dosyanızı buraya bırakın</p>
+          <p className="mt-1 text-[15px] text-metin-2">ya da <span className="text-vurgu">bilgisayarınızdan seçin</span></p>
+          <p className="mt-3 text-[13px] text-metin-3">Excel (.xlsx), CSV veya TXT · İlk satırda kolon adları olmalı</p>
           <input
             ref={dosyaRef}
             type="file"
@@ -131,21 +135,21 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
         </div>
       ) : (
         <div className="mt-4">
-          <p className="mb-3 text-sm text-metin-2">
+          <p className="mb-3 text-[13px] text-metin-2">
             Hücrelere yazın ya da Excel&apos;den bir bloğu kopyalayıp ilk hücreye yapıştırın. Başlıkları değiştirebilirsiniz.
           </p>
-          <div className="max-h-80 overflow-auto rounded-lg ring-1 ring-black/10">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 bg-zemin">
+          <div className="max-h-80 overflow-auto rounded-[12px] ring-1 ring-ayrac">
+            <table className="w-full border-collapse text-[15px]">
+              <thead className="sticky top-0 bg-yuzey">
                 <tr>
-                  <th className="w-10 border-b border-black/10 px-2 text-xs font-normal text-metin-2">#</th>
+                  <th className="w-10 border-b border-ayrac px-2 text-[12px] font-normal text-metin-3">#</th>
                   {elle.kolonlar.map((k, i) => (
-                    <th key={i} className="border-b border-l border-black/10 p-0">
+                    <th key={i} className="border-b border-l border-ayrac p-0">
                       <input
                         aria-label={`Kolon ${i + 1} adı`}
                         value={k}
                         onChange={(e) => baslikDegistir(i, e.target.value)}
-                        className="w-full min-w-24 bg-transparent px-2 py-2 font-semibold outline-none focus:bg-blue-50"
+                        className="w-full min-w-24 bg-transparent px-2 py-2 font-semibold outline-none focus:bg-vurgu-zemin"
                       />
                     </th>
                   ))}
@@ -154,15 +158,15 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
               <tbody>
                 {elle.satirlar.map((r, s) => (
                   <tr key={s}>
-                    <td className="border-b border-black/5 px-2 text-center text-xs text-metin-2">{s + 1}</td>
+                    <td className="border-b border-ayrac/60 px-2 text-center text-[12px] text-metin-3">{s + 1}</td>
                     {r.map((h, k) => (
-                      <td key={k} className="border-b border-l border-black/5 p-0">
+                      <td key={k} className="border-b border-l border-ayrac/60 p-0">
                         <input
                           aria-label={`Satır ${s + 1}, ${elle.kolonlar[k]}`}
                           value={h}
                           onChange={(e) => hucreDegistir(s, k, e.target.value)}
                           onPaste={(e) => yapistir(e, s, k)}
-                          className="sayi w-full min-w-24 bg-transparent px-2 py-1.5 outline-none focus:bg-blue-50"
+                          className="sayi w-full min-w-24 bg-transparent px-2 py-1.5 outline-none focus:bg-vurgu-zemin"
                         />
                       </td>
                     ))}
@@ -171,9 +175,9 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
               </tbody>
             </table>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
-              className="rounded-lg px-3 py-2 text-sm ring-1 ring-black/10 hover:bg-black/5"
+              className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"
               onClick={() =>
                 setElle((t) => ({
                   kolonlar: [...t.kolonlar, `Kolon ${t.kolonlar.length + 1}`],
@@ -184,13 +188,13 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
               + Kolon ekle
             </button>
             <button
-              className="rounded-lg px-3 py-2 text-sm ring-1 ring-black/10 hover:bg-black/5"
+              className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"
               onClick={() => setElle(BOS_TABLO)}
             >
               Temizle
             </button>
             <button
-              className="ml-auto rounded-lg bg-vurgu px-5 py-2 text-sm font-semibold text-white hover:brightness-110"
+              className="ml-auto rounded-full bg-vurgu px-6 py-2 text-[15px] font-semibold text-white hover:brightness-110"
               onClick={elleAnalizEt}
             >
               Analiz et
@@ -200,8 +204,8 @@ export default function VeriGirisi({ onYukle }: { onYukle: (t: Tablo, kaynak: st
       )}
 
       {hata && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          ⚠ {hata}
+        <p role="alert" className="mt-3 rounded-[12px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik">
+          {hata}
         </p>
       )}
     </div>

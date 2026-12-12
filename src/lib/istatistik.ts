@@ -243,12 +243,22 @@ export function spearman(x: number[], y: number[]): Korelasyon {
 
 export type ModelTuru = "dogrusal" | "polinom2" | "polinom3" | "logaritmik" | "ustel";
 
+/** Arayüzde görünen sade adlar. */
 export const MODEL_ADLARI: Record<ModelTuru, string> = {
-  dogrusal: "Doğrusal",
-  polinom2: "Polinom (2. derece)",
-  polinom3: "Polinom (3. derece)",
-  logaritmik: "Logaritmik",
-  ustel: "Üstel",
+  dogrusal: "Düz çizgi",
+  polinom2: "Tek kıvrımlı eğri",
+  polinom3: "Çift kıvrımlı eğri",
+  logaritmik: "Yavaşlayan artış",
+  ustel: "Katlanan büyüme",
+};
+
+/** Teknik adlar ve tek cümlelik iş dili açıklaması. */
+export const MODEL_TEKNIK: Record<ModelTuru, { ad: string; aciklama: string }> = {
+  dogrusal: { ad: "Doğrusal regresyon", aciklama: "Her ek birim girdi, hep aynı miktarda çıktı getirir." },
+  polinom2: { ad: "2. derece polinom", aciklama: "Getiri bir noktaya kadar artar, sonra hızlanır ya da yavaşlar." },
+  polinom3: { ad: "3. derece polinom", aciklama: "Getiri yön değiştirebilir; dalgalı ilişkiler için." },
+  logaritmik: { ad: "Logaritmik", aciklama: "Başta hızlı kazanç, sonra azalan verim (doyma)." },
+  ustel: { ad: "Üstel", aciklama: "Büyüme kendini katlar; her adımda daha hızlı artar." },
 };
 
 export type Katsayi = {
@@ -640,6 +650,16 @@ export function iliskiGucu(r: number): string {
   if (a < 0.5) return "orta";
   if (a < 0.7) return "güçlü";
   return "çok güçlü";
+}
+
+/** p-değerini iş diline çevirir. */
+export function guvenilirlik(p: number): { etiket: string; aciklama: string; guvenli: boolean } {
+  if (!isFinite(p)) return { etiket: "Belirsiz", aciklama: "Hesaplamak için yeterli veri yok.", guvenli: false };
+  const yuzde = p < 0.001 ? "binde 1'den az" : `yaklaşık %${(p * 100).toFixed(p < 0.1 ? 1 : 0).replace(".", ",")}`;
+  if (p < 0.01) return { etiket: "Çok güvenilir", aciklama: `Tesadüf olma ihtimali ${yuzde}.`, guvenli: true };
+  if (p < 0.05) return { etiket: "Güvenilir", aciklama: `Tesadüf olma ihtimali ${yuzde}.`, guvenli: true };
+  if (p < 0.1) return { etiket: "Zayıf işaret", aciklama: `Tesadüf olma ihtimali ${yuzde}; daha fazla veriyle doğrulanmalı.`, guvenli: false };
+  return { etiket: "Tesadüf olabilir", aciklama: `Tesadüf olma ihtimali ${yuzde}; karar için yeterli değil.`, guvenli: false };
 }
 
 export function pYaz(p: number): string {

@@ -5,7 +5,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Proje bilgileri
 - Windows klasörü: `C:\Users\user\Desktop\SP4`
 - Altyapı: Next.js 16 (App Router), React 19, TypeScript, Tailwind 4
-- Barındırma: Vercel ücretsiz plan önerildi (sunucu/veritabanı gerekmiyor). Alternatif: GitHub Pages.
+- Repo: github.com/guneydante/sp4 · Yayın: Vercel (push ile otomatik güncellenir).
 - Bağımlılıklar: `papaparse` (CSV), `read-excel-file` (xlsx). İstatistik kodu bağımlılıksız, `src/lib/istatistik.ts`.
 
 ## Dosyalar
@@ -19,4 +19,11 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Verimlilik: X girdi (az iyi), Y çıktı (çok iyi). Y/X oranı, göreli verimlilik (= tek girdi-tek çıktı CCR/DEA skoru), Pareto verimlilik sınırı, ortalamalara göre 4 bölge (Yıldız, Büyük ölçek, Küçük ölçek, Geliştirilmeli).
 - Aykırı: IQR (1,5×) ve doğrusal modelde Cook > 4/n.
 - Grup renkleri: en kalabalık 3 grup renk alır, kalanlar gri "Diğer" (renk körlüğü güvenli palet).
-- Şimdilik yalnızca açık tema.
+
+## Tasarım ve dil (2026-12-12)
+- Apple İnsan Arayüzü Yönergeleri'ne yakın görünüm: sistem yazı tipi (Apple cihazlarda SF), gruplu kartlar, segmentli kontrol, kapsül düğmeler, yarı saydam üst çubuk.
+- Açık ve koyu tema otomatik (cihaz ayarı). Renkler `globals.css`'te CSS değişkenleri; grafikler de bu değişkenleri kullanır. PNG indirmede değişkenler o anki renklere çevrilir.
+- Seri renkleri (açık: #007aff, #ff9500, #30b0c7; koyu: #0a84ff, #e07b00, #30b0c7) renk körlüğü doğrulayıcısından geçti.
+- Dil: istatistik terimleri iş diline çevrildi (ör. korelasyon → ilişki gücü, R² → açıklama gücü, p-değeri → güvenilirlik, aykırı → dikkat çeken kayıt). Teknik değerler "Teknik ayrıntılar" katlanır bölümünde ve ipuçlarında duruyor.
+- Model adları: Düz çizgi, Tek/Çift kıvrımlı eğri, Yavaşlayan artış, Katlanan büyüme (`MODEL_ADLARI`, teknik adlar `MODEL_TEKNIK`).
+- "Ne olur?" aracı: seçilen eğilime göre bir girdi değeri için beklenen sonucu gösterir.

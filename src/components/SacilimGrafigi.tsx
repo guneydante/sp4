@@ -148,38 +148,38 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
         onPointerMove={fareHareket}
         onPointerDown={fareHareket}
         onPointerLeave={() => setUzerinde(null)}
-        fontFamily="var(--font-geist-sans), Arial, sans-serif"
+        fontFamily="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
       >
-        <rect x={0} y={0} width={genislik} height={yukseklik} fill="#ffffff" />
+        
         {/* Izgara */}
         {yTik.map((t) => (
           <g key={`y${t}`}>
-            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(t)} y2={py(t)} stroke="#e7e7e7" />
-            <text x={kenar.sol - 8} y={py(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="#666666" className="sayi">
+            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(t)} y2={py(t)} stroke="var(--izgara)" />
+            <text x={kenar.sol - 8} y={py(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--metin-2)" className="sayi">
               {tikYaz(t)}
             </text>
           </g>
         ))}
         {xTik.map((t) => (
           <g key={`x${t}`}>
-            <line x1={px(t)} x2={px(t)} y1={kenar.ust} y2={kenar.ust + ch} stroke="#e7e7e7" />
-            <text x={px(t)} y={kenar.ust + ch + 16} textAnchor="middle" fontSize={11} fill="#666666" className="sayi">
+            
+            <text x={px(t)} y={kenar.ust + ch + 16} textAnchor="middle" fontSize={11} fill="var(--metin-2)" className="sayi">
               {tikYaz(t)}
             </text>
           </g>
         ))}
-        <line x1={kenar.sol} x2={kenar.sol + cw} y1={kenar.ust + ch} y2={kenar.ust + ch} stroke="#c2c2c2" />
-        <line x1={kenar.sol} x2={kenar.sol} y1={kenar.ust} y2={kenar.ust + ch} stroke="#c2c2c2" />
+        <line x1={kenar.sol} x2={kenar.sol + cw} y1={kenar.ust + ch} y2={kenar.ust + ch} stroke="var(--eksen)" />
+        
 
         {/* Eksen adları */}
-        <text x={kenar.sol + cw / 2} y={yukseklik - 8} textAnchor="middle" fontSize={12} fill="#666666">
+        <text x={kenar.sol + cw / 2} y={yukseklik - 8} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--metin-2)">
           {xAdi}
         </text>
         <text
           transform={`translate(14 ${kenar.ust + ch / 2}) rotate(-90)`}
           textAnchor="middle"
           fontSize={12}
-          fill="#666666"
+          fill="var(--metin-2)"
         >
           {yAdi}
         </text>
@@ -192,21 +192,21 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
 
         <g clipPath="url(#cizim-alani)">
           {sifirCizgisi && (
-            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(0)} y2={py(0)} stroke="#666666" strokeDasharray="4 4" />
+            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(0)} y2={py(0)} stroke="var(--metin-3)" strokeDasharray="4 4" />
           )}
           {ortalamaCizgileri && (
-            <g stroke="#9c9c9c" strokeDasharray="2 4">
+            <g stroke="var(--metin-3)" strokeDasharray="2 4">
               <line x1={px(ortalamaCizgileri.x)} x2={px(ortalamaCizgileri.x)} y1={kenar.ust} y2={kenar.ust + ch} />
               <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(ortalamaCizgileri.y)} y2={py(ortalamaCizgileri.y)} />
             </g>
           )}
-          {sinirYolu && <path d={sinirYolu} fill="none" stroke="#00b894" strokeWidth={2} strokeDasharray="6 4" />}
-          {egriYolu && <path d={egriYolu} fill="none" stroke="#191919" strokeWidth={2} />}
+          {sinirYolu && <path d={sinirYolu} fill="none" stroke="var(--seri-3)" strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
+          {egriYolu && <path d={egriYolu} fill="none" stroke="var(--egri)" strokeWidth={2} strokeLinecap="round" />}
 
           {noktalar.map((n) => (
             <g key={n.id}>
               {n.isaretli && (
-                <circle cx={px(n.x)} cy={py(n.y)} r={9} fill="none" stroke="#dc3c3d" strokeWidth={2} />
+                <circle cx={px(n.x)} cy={py(n.y)} r={9} fill="none" stroke="var(--kritik)" strokeWidth={2} />
               )}
               <circle
                 cx={px(n.x)}
@@ -214,7 +214,7 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
                 r={uzerinde?.id === n.id ? 7 : 5}
                 fill={n.renk}
                 fillOpacity={0.85}
-                stroke="#ffffff"
+                stroke="var(--yuzey)"
                 strokeWidth={1.5}
               />
             </g>
@@ -224,7 +224,7 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
 
       {uzerinde && (
         <div
-          className="pointer-events-none absolute z-10 min-w-40 rounded-lg bg-white px-3 py-2 text-xs shadow-lg ring-1 ring-black/10"
+          className="pointer-events-none absolute z-10 min-w-44 rounded-[12px] bg-yuzey/90 px-3 py-2 text-[12px] shadow-[0_8px_30px_rgba(0,0,0,0.16)] ring-1 ring-ayrac/60 backdrop-blur-xl"
           style={{
             left: Math.min(px(uzerinde.x) + 12, genislik - 190),
             top: Math.max(py(uzerinde.y) - 70, 0),

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FrekansSatiri } from "@/lib/istatistik";
 import { guzelAraliklar } from "./SacilimGrafigi";
 
-export default function Histogram({ satirlar, renk = "#257de0", yukseklik = 220 }: { satirlar: FrekansSatiri[]; renk?: string; yukseklik?: number }) {
+export default function Histogram({ satirlar, renk = "var(--seri-1)", yukseklik = 220 }: { satirlar: FrekansSatiri[]; renk?: string; yukseklik?: number }) {
   const kapRef = useRef<HTMLDivElement>(null);
   const [genislik, setGenislik] = useState(480);
   const [secili, setSecili] = useState<number | null>(null);
@@ -29,21 +29,21 @@ export default function Histogram({ satirlar, renk = "#257de0", yukseklik = 220 
 
   return (
     <div ref={kapRef} className="relative w-full">
-      <svg width={genislik} height={yukseklik} role="img" aria-label="Frekans histogramı" className="block" onPointerLeave={() => setSecili(null)}>
+      <svg width={genislik} height={yukseklik} role="img" aria-label="Dağılım grafiği" className="block" fontFamily="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" onPointerLeave={() => setSecili(null)}>
         {tikler.map((t) => (
           <g key={t}>
-            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(t)} y2={py(t)} stroke="#e7e7e7" />
-            <text x={kenar.sol - 6} y={py(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="#666666">
+            <line x1={kenar.sol} x2={kenar.sol + cw} y1={py(t)} y2={py(t)} stroke="var(--izgara)" />
+            <text x={kenar.sol - 6} y={py(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--metin-2)">
               {t}
             </text>
           </g>
         ))}
         {satirlar.map((s, i) => {
-          const x = kenar.sol + i * bw + 1;
-          const w = Math.max(1, bw - 2);
+          const x = kenar.sol + i * bw + Math.min(3, bw * 0.08);
+          const w = Math.max(1, bw - 2 * Math.min(3, bw * 0.08));
           const y = py(s.sayi);
           const h = kenar.ust + ch - y;
-          const r = Math.min(4, w / 2, h);
+          const r = Math.min(6, w / 2, h);
           return (
             <g key={i} onPointerEnter={() => setSecili(i)} onPointerDown={() => setSecili(i)}>
               <rect x={kenar.sol + i * bw} y={kenar.ust} width={bw} height={ch} fill="transparent" />
@@ -60,7 +60,7 @@ export default function Histogram({ satirlar, renk = "#257de0", yukseklik = 220 
                   y={kenar.ust + ch + 14}
                   textAnchor="middle"
                   fontSize={10}
-                  fill="#666666"
+                  fill="var(--metin-2)"
                 >
                   {s.etiket.length > 14 ? s.etiket.slice(0, 13) + "…" : s.etiket.split(" – ")[0]}
                 </text>
@@ -68,11 +68,11 @@ export default function Histogram({ satirlar, renk = "#257de0", yukseklik = 220 
             </g>
           );
         })}
-        <line x1={kenar.sol} x2={kenar.sol + cw} y1={kenar.ust + ch} y2={kenar.ust + ch} stroke="#c2c2c2" />
+        <line x1={kenar.sol} x2={kenar.sol + cw} y1={kenar.ust + ch} y2={kenar.ust + ch} stroke="var(--eksen)" />
       </svg>
       {secili !== null && satirlar[secili] && (
         <div
-          className="pointer-events-none absolute rounded-lg bg-white px-3 py-2 text-xs shadow-lg ring-1 ring-black/10"
+          className="pointer-events-none absolute rounded-[12px] bg-yuzey/90 px-3 py-2 text-[12px] shadow-[0_8px_30px_rgba(0,0,0,0.16)] ring-1 ring-ayrac/60 backdrop-blur-xl"
           style={{ left: Math.min(kenar.sol + secili * bw + bw / 2, genislik - 150), top: 0 }}
         >
           <div className="font-semibold">{satirlar[secili].etiket}</div>

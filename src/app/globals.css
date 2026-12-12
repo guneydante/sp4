@@ -1,19 +1,62 @@
 @import "tailwindcss";
 
+/* Apple İnsan Arayüzü Yönergeleri'ne (HIG) yakın sistem renkleri.
+   Grafik serileri renk körlüğü denetiminden geçirildi (dataviz doğrulayıcı, tüm çiftler). */
 :root {
-  color-scheme: light;
-  --zemin: #f6f7f9;
+  color-scheme: light dark;
+  --zemin: #f2f2f7;
   --yuzey: #ffffff;
-  --metin: #191919;
-  --metin-2: #666666;
-  --cizgi: #e7e7e7;
-  --eksen: #c2c2c2;
-  --seri-1: #257de0;
-  --seri-2: #f47230;
-  --seri-3: #00b894;
-  --diger: #9c9c9c;
-  --kritik: #dc3c3d;
-  --iyi-metin: #006c10;
+  --yuzey-ust: rgba(255, 255, 255, 0.72);
+  --metin: #1d1d1f;
+  --metin-2: #6e6e73;
+  --metin-3: #8e8e93;
+  --ayrac: #d1d1d6;
+  --dolgu: rgba(118, 118, 128, 0.12);
+  --dolgu-2: rgba(118, 118, 128, 0.08);
+  --izgara: #e5e5ea;
+  --eksen: #c7c7cc;
+  --vurgu: #007aff;
+  --vurgu-zemin: rgba(0, 122, 255, 0.1);
+  --seri-1: #007aff;
+  --seri-2: #ff9500;
+  --seri-3: #30b0c7;
+  --diger: #8e8e93;
+  --egri: #1d1d1f;
+  --kritik: #ff3b30;
+  --kritik-zemin: rgba(255, 59, 48, 0.1);
+  --notr: #f2f2f7;
+  --golge: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  --secili: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin: #000000;
+    --yuzey: #1c1c1e;
+    --yuzey-ust: rgba(28, 28, 30, 0.72);
+    --metin: #f5f5f7;
+    --metin-2: #98989f;
+    --metin-3: #7c7c80;
+    --ayrac: #38383a;
+    --dolgu: rgba(118, 118, 128, 0.24);
+    --dolgu-2: rgba(118, 118, 128, 0.16);
+    --izgara: #2c2c2e;
+    --eksen: #48484a;
+    --vurgu: #0a84ff;
+    --vurgu-zemin: rgba(10, 132, 255, 0.18);
+    --seri-1: #0a84ff;
+    --seri-2: #e07b00;
+    --seri-3: #30b0c7;
+    --diger: #8e8e93;
+    --egri: #f5f5f7;
+    --kritik: #ff453a;
+    --kritik-zemin: rgba(255, 69, 58, 0.16);
+    --notr: #2c2c2e;
+    --golge: none;
+    --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.3);
+    --secili: #636366;
+  }
 }
 
 @theme inline {
@@ -21,18 +64,46 @@
   --color-yuzey: var(--yuzey);
   --color-metin: var(--metin);
   --color-metin-2: var(--metin-2);
-  --color-cizgi: var(--cizgi);
-  --color-vurgu: var(--seri-1);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-metin-3: var(--metin-3);
+  --color-ayrac: var(--ayrac);
+  --color-dolgu: var(--dolgu);
+  --color-dolgu-2: var(--dolgu-2);
+  --color-vurgu: var(--vurgu);
+  --color-vurgu-zemin: var(--vurgu-zemin);
+  --color-kritik: var(--kritik);
+  --color-kritik-zemin: var(--kritik-zemin);
+  --color-secili: var(--secili);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-kart: var(--golge);
+  --shadow-secili: var(--secili-golge);
 }
 
 body {
   background: var(--zemin);
   color: var(--metin);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
 }
 
 .sayi {
   font-variant-numeric: tabular-nums;
+}
+
+/* Apple tarzı açılır menü: dolgu zemin + chevron */
+.acilir {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+input[type="range"] {
+  accent-color: var(--vurgu);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--vurgu) 50%, transparent);
+  outline-offset: 1px;
 }

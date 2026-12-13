@@ -113,7 +113,22 @@ export type SecimSoru = {
   secenekler: { ad: string; puan: number | null }[];
 };
 
-export type Soru = LikertSoru | SecimSoru;
+export type SenaryoSecenek = {
+  ad: string;
+  puan: Partial<Record<Boyut, number>>;
+};
+
+export type SenaryoSoru = {
+  id: string;
+  tur: "senaryo";
+  metin: string;
+  secenekler: SenaryoSecenek[];
+  /** Satış alanı seçildiyse bunlar kullanılır. */
+  metinSatis?: string;
+  seceneklerSatis?: SenaryoSecenek[];
+};
+
+export type Soru = LikertSoru | SecimSoru | SenaryoSoru;
 
 const L = (
   id: string,
@@ -144,6 +159,50 @@ export const SORULAR: Soru[] = [
     "iliski",
     "Yeni tanıştığım biriyle kısa sürede güven ilişkisi kurarım.",
   ),
+  {
+    id: "sc1",
+    tur: "senaryo",
+    metin:
+      "Yöneticin teslimden bir gün önce işi büyütmeni istiyor. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Bir şey demeden kabul eder, gece de çalışırım.",
+        puan: { sonuc: 60, dayaniklilik: 50, duzen: 25 },
+      },
+      {
+        ad: "Neyin öncelikli olduğunu konuşur, neyin yetişeceğini birlikte belirleriz.",
+        puan: { iliski: 80, duzen: 80, sonuc: 75 },
+      },
+      {
+        ad: "Bu sürede mümkün olmadığını açıkça söylerim.",
+        puan: { dayaniklilik: 70, iliski: 40, sonuc: 40 },
+      },
+      {
+        ad: "Kabul ederim ama ekipten yardım isterim.",
+        puan: { iliski: 70, sonuc: 65 },
+      },
+    ],
+    metinSatis:
+      "Büyük bir müşteri imzadan bir gün önce ek indirim istiyor. Ne yaparsın?",
+    seceneklerSatis: [
+      {
+        ad: "Müşteriyi kaçırmamak için kabul ederim.",
+        puan: { iliski: 75, sonuc: 25 },
+      },
+      {
+        ad: "Nedenini sorar, indirim yerine başka bir değer öneririm.",
+        puan: { iliski: 85, sonuc: 85 },
+      },
+      {
+        ad: "Kibarca hayır derim, fiyat bu.",
+        puan: { sonuc: 70, dayaniklilik: 75, iliski: 40 },
+      },
+      {
+        ad: "Karar vermeden önce yöneticime danışırım.",
+        puan: { duzen: 60, sonuc: 35 },
+      },
+    ],
+  },
   L("d1", "duzen", "Haftamı önceden planlarım."),
   L(
     "o1",
@@ -151,21 +210,101 @@ export const SORULAR: Soru[] = [
     "Son 6 ayda işimle ilgili yeni bir şey öğrendim ve uyguladım.",
   ),
   L("y1", "dayaniklilik", "Bir “hayır” duyduğumda moralim çabuk düzelir."),
+  {
+    id: "sc2",
+    tur: "senaryo",
+    metin:
+      "Haftanın bitmesine 2 gün var ve hedefinin %60'ındasın. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Kalan işi gün gün bölüp plan yaparım.",
+        puan: { duzen: 90, sonuc: 75 },
+      },
+      {
+        ad: "En büyük fırsata yüklenirim.",
+        puan: { sonuc: 90, dayaniklilik: 70 },
+      },
+      {
+        ad: "Bu hafta olmadı, haftaya telafi ederim.",
+        puan: { sonuc: 20, dayaniklilik: 55 },
+      },
+      {
+        ad: "Önce neden geride kaldığıma bakarım.",
+        puan: { ogrenme: 85, sonuc: 45 },
+      },
+    ],
+  },
   L("s2", "sonuc", "Hedefim belli değilse kendime bir hedef koyarım."),
   L("i2", "iliski", "Karşımdakinin ne istediğini o söylemeden anlarım."),
-  L("d2", "duzen", "Yaptığım işi ölçer, rakamlarını takip ederim."),
-  L("o2", "ogrenme", "Bir şey ters gittiğinde önce kendi payıma bakarım."),
-  L("y2", "dayaniklilik", "Baskı arttıkça daha iyi odaklanırım."),
-  L(
-    "s3",
-    "sonuc",
-    "Çok çalıştıysam, iş bitmese de günü yeterli sayarım.",
-    true,
-  ),
-  L("i3", "iliski", "Zor bir konuşmayı olabildiğince ertelerim.", true),
+  {
+    id: "sc3",
+    tur: "senaryo",
+    metin:
+      "Bir sunumun kötü geçti, yöneticin herkesin önünde eleştirdi. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Sonra yanına gidip neyi yanlış yaptığımı sorar, not alırım.",
+        puan: { ogrenme: 95, dayaniklilik: 70 },
+      },
+      {
+        ad: "Haksızlık olduğunu düşünürüm ama sesimi çıkarmam.",
+        puan: { ogrenme: 30, dayaniklilik: 35 },
+      },
+      { ad: "Orada kendimi savunurum.", puan: { ogrenme: 40, iliski: 45 } },
+      {
+        ad: "Moralimi bozmadan işime devam ederim.",
+        puan: { dayaniklilik: 85, ogrenme: 50 },
+      },
+    ],
+  },
   L("d3", "duzen", "Takip etmem gereken şeyleri bazen unuturum.", true),
-  L("o3", "ogrenme", "Benden iyi yapanlardan geri bildirim isterim."),
+  L("o2", "ogrenme", "Bir şey ters gittiğinde önce kendi payıma bakarım."),
+  {
+    id: "sc4",
+    tur: "senaryo",
+    metin:
+      "Yeni gelen bir ekip arkadaşın sana sürekli soru soruyor. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Ona zaman ayırıp işi baştan anlatırım.",
+        puan: { iliski: 85, duzen: 70 },
+      },
+      {
+        ad: "Sık sorulanları yazıya döker, ona veririm.",
+        puan: { duzen: 90, ogrenme: 65 },
+      },
+      {
+        ad: "Kendi işime odaklanır, kısa cevaplar veririm.",
+        puan: { sonuc: 65, iliski: 35 },
+      },
+      {
+        ad: "Anlatırken ben de onun bakışından bir şey öğrenmeye çalışırım.",
+        puan: { ogrenme: 80, iliski: 75 },
+      },
+    ],
+  },
   L("y3", "dayaniklilik", "Kötü geçen bir gün ertesi günümü de etkiler.", true),
+  {
+    id: "sc5",
+    tur: "senaryo",
+    metin: "Arka arkaya üç işin ters gitti. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Ara verip neyin işe yaramadığına bakarım.",
+        puan: { ogrenme: 80, dayaniklilik: 65 },
+      },
+      {
+        ad: "Hemen bir sonrakine geçerim.",
+        puan: { dayaniklilik: 90, sonuc: 70 },
+      },
+      {
+        ad: "Günü kapatır, ertesi güne bırakırım.",
+        puan: { dayaniklilik: 30 },
+      },
+      { ad: "Güvendiğim birine danışırım.", puan: { iliski: 70, ogrenme: 65 } },
+    ],
+    metinSatis: "Arka arkaya üç müşteriden “hayır” aldın. Ne yaparsın?",
+  },
   {
     id: "deneyim",
     tur: "secim",
@@ -196,7 +335,17 @@ export type Profil = {
   deneyim: number;
 };
 
-export function profilHesapla(c: Cevaplar): Profil {
+/** Seçilen alana göre senaryo metinleri (satışçıya satış örneği). */
+export function soruyuUyarla(s: Soru, satis: boolean): Soru {
+  if (s.tur !== "senaryo" || !satis) return s;
+  return {
+    ...s,
+    metin: s.metinSatis ?? s.metin,
+    secenekler: s.seceneklerSatis ?? s.secenekler,
+  };
+}
+
+export function profilHesapla(c: Cevaplar, satis = false): Profil {
   const boyut = {} as Record<Boyut, number>;
   for (const b of BOYUTLAR) {
     const ss = SORULAR.filter(
@@ -207,6 +356,15 @@ export function profilHesapla(c: Cevaplar): Profil {
       const d = s.ters ? 6 - v : v;
       return ((d - 1) / 4) * 100;
     });
+    // Senaryo soruları: seçilen cevabın bu boyuta verdiği puan, bir soru gibi sayılır.
+    for (const s0 of SORULAR) {
+      if (s0.tur !== "senaryo") continue;
+      const s = soruyuUyarla(s0, satis) as SenaryoSoru;
+      const i = c[s.id];
+      if (i == null) continue;
+      const p = s.secenekler[i]?.puan[b];
+      if (p != null) puanlar.push(p);
+    }
     boyut[b] = puanlar.reduce((a, x) => a + x, 0) / puanlar.length;
   }
   return {

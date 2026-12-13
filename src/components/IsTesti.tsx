@@ -17,6 +17,7 @@ import {
   KAYNAKLAR,
   LIKERT_ETIKET,
   SORULAR,
+  soruyuUyarla,
   gucluVeGelisim,
   karsilastirmaOnerisi,
   konum,
@@ -52,7 +53,9 @@ export default function IsTesti() {
   const azHareket = useReducedMotion();
 
   const alanAdi = alan ? alan.ad : digerMetin.trim();
-  const soru = adim >= 1 && adim <= N ? SORULAR[adim - 1] : null;
+  const satis = !!alan?.satis;
+  const soru =
+    adim >= 1 && adim <= N ? soruyuUyarla(SORULAR[adim - 1], satis) : null;
   const sonucAdimi = adim > N;
 
   function sec(deger: number | null) {
@@ -158,8 +161,13 @@ export default function IsTesti() {
 
           {soru && (
             <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-9">
-              <div className="text-[13px] font-medium text-metin-3">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-metin-3">
                 {adim} / {N}
+                {soru.tur === "senaryo" && (
+                  <span className="rounded-full bg-vurgu-zemin px-2 py-0.5 text-[12px] text-vurgu">
+                    Durum sorusu
+                  </span>
+                )}
               </div>
               <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight sm:text-[27px]">
                 {soru.metin}
@@ -172,6 +180,23 @@ export default function IsTesti() {
 
               {soru.tur === "likert" ? (
                 <Likert secili={cevap[soru.id] ?? null} onSec={sec} />
+              ) : soru.tur === "senaryo" ? (
+                <div className="mt-6 grid gap-2">
+                  {soru.secenekler.map((s, i) => (
+                    <button
+                      key={s.ad}
+                      type="button"
+                      onClick={() => sec(i)}
+                      className={`bas rounded-[14px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+                        cevap[soru.id] === i
+                          ? "bg-vurgu text-white"
+                          : "bg-dolgu-2 hover:bg-dolgu"
+                      }`}
+                    >
+                      {s.ad}
+                    </button>
+                  ))}
+                </div>
               ) : (
                 <div className="mt-6 grid gap-2">
                   {soru.secenekler.map((s) => (
@@ -214,7 +239,7 @@ export default function IsTesti() {
 
           {sonucAdimi && (
             <SonucEkrani
-              profil={profilHesapla(cevap)}
+              profil={profilHesapla(cevap, satis)}
               alan={alan}
               alanAdi={alanAdi}
               onYeniden={yeniden}

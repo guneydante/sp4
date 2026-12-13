@@ -119,3 +119,8 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
   - Kendini değerlendirme iyimserliği düzeltmesi: karşılaştırmada boyut puanı 0,85*v+2, hedef puanı *0,9 (lib/isTesti.ts kalibre). Profil çubukları ham puanı gösterir.
   - Başlık artık tahmini yüzdelik: her ortalama grubun etrafında standart sapma 14 puanlık dağılım varsayılır; "Tahmini sıran: ilk %Y" ya da "100 kişiden X kişinin önündesin".
 - Ana sayfa sırası: başlık, dosya yükleme, sonra lacivert test kartı.
+
+## Test: durum (senaryo) soruları (2026-12-13)
+- 5 Likert soru (s3, i3, o3, d2, y2) çıkarıldı, yerine 5 durum sorusu geldi (sc1..sc5). Toplam yine 17.
+- Her seçenek birkaç boyuta puan verir; hesapta bir Likert soru gibi sayılır (profilHesapla).
+- Satış alanı seçilince sc1 ve sc5 satış örneğiyle sorulur (soruyuUyarla).

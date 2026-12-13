@@ -1,0 +1,805 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  DownloadSimpleIcon,
+  LinkedinLogoIcon,
+} from "@phosphor-icons/react";
+import {
+  ALANLAR,
+  BOYUT,
+  BOYUTLAR,
+  KAYNAKLAR,
+  LIKERT_ETIKET,
+  SORULAR,
+  gucluVeGelisim,
+  karsilastirmaOnerisi,
+  konum,
+  profilHesapla,
+  referanslar,
+  tipBul,
+  type Alan,
+  type Cevaplar,
+  type Profil,
+  type Tip,
+} from "@/lib/isTesti";
+import { Belir } from "./Hareket";
+import { SP4_YOL } from "./SP4Logo";
+
+const EGRI = [0.16, 1, 0.3, 1] as const;
+const SITE = "https://sp4.live/test";
+const N = SORULAR.length;
+
+export default function IsTesti() {
+  const [alan, setAlan] = useState<Alan | null>(null);
+  const [digerAcik, setDigerAcik] = useState(false);
+  const [digerMetin, setDigerMetin] = useState("");
+  const [adim, setAdim] = useState(0); // 0 = alan, 1..N = sorular, N+1 = sonuç
+  const [cevap, setCevap] = useState<Cevaplar>({});
+  const azHareket = useReducedMotion();
+
+  const alanAdi = alan ? alan.ad : digerMetin.trim();
+  const soru = adim >= 1 && adim <= N ? SORULAR[adim - 1] : null;
+  const sonucAdimi = adim > N;
+
+  function sec(deger: number | null) {
+    if (!soru) return;
+    setCevap((c) => ({ ...c, [soru.id]: deger }));
+    setTimeout(() => setAdim((a) => a + 1), azHareket ? 0 : 220);
+  }
+
+  function alanSec(a: Alan | null) {
+    setAlan(a);
+    setAdim(1);
+  }
+
+  function yeniden() {
+    setAlan(null);
+    setDigerAcik(false);
+    setDigerMetin("");
+    setCevap({});
+    setAdim(0);
+  }
+
+  return (
+    <div className={`mx-auto w-full ${sonucAdimi ? "max-w-5xl" : "max-w-2xl"}`}>
+      {!sonucAdimi && (
+        <div className="mb-5 h-1 overflow-hidden rounded-full bg-dolgu">
+          <motion.div
+            className="h-full rounded-full bg-vurgu"
+            animate={{ width: `${(adim / (N + 1)) * 100}%` }}
+            transition={{ duration: 0.5, ease: EGRI }}
+          />
+        </div>
+      )}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={sonucAdimi ? "sonuc" : adim}
+          initial={azHareket ? { opacity: 0 } : { opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={azHareket ? { opacity: 0 } : { opacity: 0, x: -24 }}
+          transition={{ duration: 0.3, ease: EGRI }}
+        >
+          {adim === 0 && (
+            <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
+              <h2 className="text-[24px] font-semibold tracking-tight">
+                Hangi alanda çalışıyorsun?
+              </h2>
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {ALANLAR.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => alanSec(a)}
+                    className={`bas flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                      alan?.id === a.id
+                        ? "bg-vurgu-zemin text-vurgu"
+                        : "bg-dolgu-2 hover:bg-dolgu"
+                    }`}
+                  >
+                    {a.ad}
+                    <ArrowRightIcon size={15} className="text-metin-3" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setDigerAcik(true)}
+                  className={`bas flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                    digerAcik
+                      ? "bg-vurgu-zemin text-vurgu"
+                      : "bg-dolgu-2 hover:bg-dolgu"
+                  }`}
+                >
+                  Diğer
+                  <ArrowRightIcon size={15} className="text-metin-3" />
+                </button>
+              </div>
+              {digerAcik && (
+                <form
+                  className="mt-4 flex flex-wrap items-center gap-2.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (digerMetin.trim()) alanSec(null);
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={digerMetin}
+                    onChange={(e) => setDigerMetin(e.target.value)}
+                    placeholder="Alanını yaz, örneğin gazetecilik"
+                    aria-label="Alanını yaz"
+                    maxLength={40}
+                    className="min-w-0 flex-1 rounded-[12px] bg-dolgu px-4 py-3 text-[16px] outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!digerMetin.trim()}
+                    className="bas flex items-center gap-1.5 rounded-full bg-vurgu px-5 py-3 text-[15px] font-semibold text-white disabled:opacity-40"
+                  >
+                    Başla <ArrowRightIcon size={15} weight="bold" />
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {soru && (
+            <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-9">
+              <div className="text-[13px] font-medium text-metin-3">
+                {adim} / {N}
+              </div>
+              <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight sm:text-[27px]">
+                {soru.metin}
+              </h2>
+              {soru.tur === "secim" && soru.aciklama && (
+                <p className="mt-1.5 text-[15px] text-metin-2">
+                  {soru.aciklama}
+                </p>
+              )}
+
+              {soru.tur === "likert" ? (
+                <Likert secili={cevap[soru.id] ?? null} onSec={sec} />
+              ) : (
+                <div className="mt-6 grid gap-2">
+                  {soru.secenekler.map((s) => (
+                    <button
+                      key={s.ad}
+                      type="button"
+                      onClick={() => sec(s.puan)}
+                      className={`bas rounded-[14px] px-4 py-3 text-left text-[16px] font-medium transition-colors ${
+                        soru.id in cevap && cevap[soru.id] === s.puan
+                          ? "bg-vurgu text-white"
+                          : "bg-dolgu-2 hover:bg-dolgu"
+                      }`}
+                    >
+                      {s.ad}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-7 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setAdim((a) => a - 1)}
+                  className="flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] text-metin-2 hover:bg-dolgu-2"
+                >
+                  <ArrowLeftIcon size={15} /> Geri
+                </button>
+                {soru.id in cevap && (
+                  <button
+                    type="button"
+                    onClick={() => setAdim((a) => a + 1)}
+                    className="flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] text-vurgu hover:bg-vurgu-zemin"
+                  >
+                    İleri <ArrowRightIcon size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {sonucAdimi && (
+            <SonucEkrani
+              profil={profilHesapla(cevap)}
+              alan={alan}
+              alanAdi={alanAdi}
+              onYeniden={yeniden}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Likert({
+  secili,
+  onSec,
+}: {
+  secili: number | null;
+  onSec: (v: number) => void;
+}) {
+  const boy = [46, 38, 30, 38, 46];
+  return (
+    <div className="mt-8">
+      <div
+        role="radiogroup"
+        aria-label="Ne kadar uyuyor?"
+        className="flex items-center justify-between gap-2 px-1 sm:px-6"
+      >
+        {boy.map((b, i) => {
+          const v = i + 1;
+          const aktif = secili === v;
+          const renk =
+            i < 2 ? "var(--seri-2)" : i > 2 ? "var(--vurgu)" : "var(--metin-3)";
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={aktif}
+              aria-label={LIKERT_ETIKET[i]}
+              title={LIKERT_ETIKET[i]}
+              onClick={() => onSec(v)}
+              className="grid h-12 w-12 place-items-center rounded-full"
+            >
+              <span
+                className="block rounded-full border-2 transition-[transform,background-color] duration-200 hover:scale-110"
+                style={{
+                  width: b,
+                  height: b,
+                  borderColor: renk,
+                  background: aktif ? renk : "transparent",
+                }}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex justify-between text-[13px] font-medium">
+        <span style={{ color: "var(--seri-2)" }}>Bana hiç uymuyor</span>
+        <span className="text-vurgu">Tam olarak ben</span>
+      </div>
+    </div>
+  );
+}
+
+function SonucEkrani({
+  profil,
+  alan,
+  alanAdi,
+  onYeniden,
+}: {
+  profil: Profil;
+  alan: Alan | null;
+  alanAdi: string;
+  onYeniden: () => void;
+}) {
+  const tip = tipBul(profil);
+  const { guclu, gelisim } = gucluVeGelisim(profil);
+  const paylasimMetni = `SP4 "İşinde ne kadar iyisin?" testinde profilim: ${tip.ad}. En güçlü yanım ${BOYUT[guclu[0]].ad.toLocaleLowerCase("tr")}. Sen hangisisin? ${SITE}`;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-5">
+      <Belir className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
+        <div className="text-[13px] font-medium text-metin-3">
+          Profilin, {alanAdi}
+        </div>
+        <h2 className="mt-1 text-[34px] font-bold leading-tight tracking-tight text-vurgu">
+          {tip.ad}
+        </h2>
+        <p className="mt-2 text-[16px] leading-snug">{tip.aciklama}</p>
+
+        <div className="mt-6 space-y-3">
+          {BOYUTLAR.map((b, i) => (
+            <div key={b}>
+              <div className="flex items-baseline justify-between text-[14px]">
+                <span className="font-medium">{BOYUT[b].ad}</span>
+                <span className="sayi text-metin-2">
+                  {Math.round(profil.boyut[b])}
+                </span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-dolgu">
+                <div
+                  className="cubuk-yatay h-full rounded-full"
+                  style={{
+                    width: `${Math.max(3, profil.boyut[b])}%`,
+                    background:
+                      gelisim.includes(b) && profil.boyut[b] < 60
+                        ? "var(--seri-2)"
+                        : "var(--vurgu)",
+                    animationDelay: `${250 + i * 100}ms`,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <h3 className="mt-7 text-[17px] font-semibold">Çok iyi yaptığın</h3>
+        <ul className="mt-2 space-y-2">
+          {guclu.map((b) => (
+            <li key={b} className="rounded-[14px] bg-vurgu-zemin px-4 py-3">
+              <div className="text-[14px] font-semibold text-vurgu">
+                {BOYUT[b].ad}
+              </div>
+              <div className="text-[15px] leading-snug">{BOYUT[b].guclu}</div>
+            </li>
+          ))}
+        </ul>
+
+        <h3 className="mt-6 text-[17px] font-semibold">Geliştirebileceğin</h3>
+        <ul className="mt-2 space-y-2">
+          {gelisim.map((b) => (
+            <li key={b} className="rounded-[14px] bg-dolgu-2 px-4 py-3">
+              <div className="text-[14px] font-semibold">{BOYUT[b].ad}</div>
+              <div className="text-[15px] leading-snug text-metin-2">
+                {BOYUT[b].gelisim}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Belir>
+
+      <div className="flex flex-col gap-4 lg:gap-5">
+        <Belir
+          sira={1}
+          className="rounded-[22px] bg-yuzey p-5 shadow-kart sm:p-7"
+        >
+          <h3 className="text-[20px] font-semibold tracking-tight">
+            Dünyada neredesin?
+          </h3>
+          <p className="mt-1 text-[14px] text-metin-2">
+            Gri noktaların üstüne gel ya da dokun: o gruba yetişmek için neyi
+            geliştirmen gerektiğini gör.
+          </p>
+          <KonumGrafigi profil={profil} alan={alan} alanAdi={alanAdi} />
+          <p className="mt-3 text-[12px] leading-snug text-metin-3">
+            Gri noktalar temsilidir, gerçek ölçüm değildir: tipik profillere
+            göre yerleştirildi. Puanlama SP4&apos;ün kendi modelidir, bilimsel
+            bir kişilik testi değildir.
+          </p>
+        </Belir>
+
+        <Belir
+          sira={2}
+          className="rounded-[22px] bg-yuzey p-5 shadow-kart sm:p-7"
+        >
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => gorselIndir(profil, tip, alanAdi)}
+              className="bas flex items-center gap-2 rounded-full bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
+            >
+              <DownloadSimpleIcon size={16} weight="bold" />
+              Sonuç görselini indir
+            </button>
+            <a
+              href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(paylasimMetni)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bas flex items-center gap-2 rounded-full bg-vurgu-zemin px-5 py-2.5 text-[15px] font-semibold text-vurgu"
+            >
+              <LinkedinLogoIcon size={17} weight="fill" />
+              LinkedIn&apos;de paylaş
+            </a>
+            <button
+              type="button"
+              onClick={onYeniden}
+              className="rounded-full px-4 py-2.5 text-[15px] text-metin-2 hover:bg-dolgu-2"
+            >
+              Yeniden başla
+            </button>
+          </div>
+          <p className="mt-2 text-[12px] text-metin-3">
+            LinkedIn&apos;de paylaşırken indirdiğin görseli gönderine
+            ekleyebilirsin.
+          </p>
+          {alan?.satis && (
+            <div className="mt-5 border-t border-ayrac pt-3">
+              <h4 className="text-[13px] font-semibold text-metin-2">
+                Satış noktalarında dikkate alınan kaynaklar
+              </h4>
+              <ul className="mt-1 space-y-1 text-[12px] leading-snug text-metin-3">
+                {KAYNAKLAR.map((k) => (
+                  <li key={k.url}>
+                    <a
+                      href={k.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-vurgu hover:underline"
+                    >
+                      {k.ad}
+                    </a>
+                    . {k.aciklama}.
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="mt-3 text-[12px] text-metin-3">
+            Cevapların sadece tarayıcında işlenir, hiçbir yere gönderilmez.
+          </p>
+        </Belir>
+      </div>
+    </div>
+  );
+}
+
+const MAX = 100;
+
+type Etiket = { x: number; y: number; hiza: "start" | "end" | "middle" };
+type Kutu = { x1: number; y1: number; x2: number; y2: number };
+
+/** Etiketleri sağ, sol, üst, alt sırasıyla dener; çakışan yerleşimi atlar. */
+function etiketYerlestir(
+  sen: { x: number; y: number; genislik: number },
+  noktalar: { x: number; y: number; genislik: number }[],
+  sagSinir: number,
+  solSinir: number,
+): (Etiket | null)[] {
+  const dolu: Kutu[] = [
+    {
+      x1: sen.x - 11,
+      y1: sen.y - 11,
+      x2: sen.x + 14 + sen.genislik,
+      y2: sen.y + 11,
+    },
+    ...noktalar.map((n) => ({
+      x1: n.x - 7,
+      y1: n.y - 7,
+      x2: n.x + 7,
+      y2: n.y + 7,
+    })),
+  ];
+  const cakisir = (k: Kutu) =>
+    k.x1 < solSinir ||
+    k.x2 > sagSinir ||
+    dolu.some((d) => k.x1 < d.x2 && k.x2 > d.x1 && k.y1 < d.y2 && k.y2 > d.y1);
+  return noktalar.map((n) => {
+    const g = n.genislik;
+    const adaylar: [Etiket, Kutu][] = [
+      [
+        { x: n.x + 10, y: n.y + 4, hiza: "start" },
+        { x1: n.x + 9, y1: n.y - 7, x2: n.x + 10 + g, y2: n.y + 7 },
+      ],
+      [
+        { x: n.x - 10, y: n.y + 4, hiza: "end" },
+        { x1: n.x - 10 - g, y1: n.y - 7, x2: n.x - 9, y2: n.y + 7 },
+      ],
+      [
+        { x: n.x, y: n.y - 12, hiza: "middle" },
+        { x1: n.x - g / 2, y1: n.y - 23, x2: n.x + g / 2, y2: n.y - 9 },
+      ],
+      [
+        { x: n.x, y: n.y + 21, hiza: "middle" },
+        { x1: n.x - g / 2, y1: n.y + 9, x2: n.x + g / 2, y2: n.y + 23 },
+      ],
+    ];
+    for (const [e, k] of adaylar)
+      if (!cakisir(k)) {
+        dolu.push(k);
+        return e;
+      }
+    return null;
+  });
+}
+
+function KonumGrafigi({
+  profil,
+  alan,
+  alanAdi,
+}: {
+  profil: Profil;
+  alan: Alan | null;
+  alanAdi: string;
+}) {
+  const [secili, setSecili] = useState<number | null>(null);
+  const refs = referanslar(alan, alanAdi || "Alanın");
+  const sen = konum(profil);
+  const W = 560;
+  const H = 400;
+  const sol = 44;
+  const alt = 40;
+  const ust = 14;
+  const sag = 14;
+  const hepsi = [sen, ...refs.map((r) => konum(r.profil))];
+  const altSinir = (d: number[]) =>
+    Math.max(0, Math.floor((Math.min(...d) - 6) / 10) * 10);
+  const xMin = altSinir(hepsi.map((k) => k.x));
+  const yMin = altSinir(hepsi.map((k) => k.y));
+  const sx = (v: number) =>
+    sol +
+    ((Math.min(MAX, Math.max(xMin, v)) - xMin) / (MAX - xMin)) *
+      (W - sol - sag);
+  const sy = (v: number) =>
+    H -
+    alt -
+    ((Math.min(MAX, Math.max(yMin, v)) - yMin) / (MAX - yMin)) *
+      (H - alt - ust);
+  const xIzgara = Array.from(
+    { length: (MAX - xMin) / 10 + 1 },
+    (_, i) => xMin + i * 10,
+  );
+  const yIzgara = Array.from(
+    { length: (MAX - yMin) / 10 + 1 },
+    (_, i) => yMin + i * 10,
+  );
+  const etiketler = etiketYerlestir(
+    { x: sx(sen.x), y: sy(sen.y), genislik: 30 },
+    refs.map((r) => {
+      const k = konum(r.profil);
+      return { x: sx(k.x), y: sy(k.y), genislik: r.kisa.length * 6.3 };
+    }),
+    W - sag,
+    sol,
+  );
+  const sec = secili !== null ? refs[secili] : null;
+  const secK = sec ? konum(sec.profil) : null;
+
+  return (
+    <div className="relative mt-4" onMouseLeave={() => setSecili(null)}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full select-none"
+        role="img"
+        aria-label="Senin konumun ve referans grupları"
+        fontFamily="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+      >
+        {yIzgara.map((g) => (
+          <g key={`y${g}`}>
+            <line
+              x1={sol}
+              x2={W - sag}
+              y1={sy(g)}
+              y2={sy(g)}
+              stroke="var(--ayrac)"
+            />
+            <text
+              x={sol - 8}
+              y={sy(g) + 4}
+              textAnchor="end"
+              fontSize={11}
+              fill="var(--metin-3)"
+            >
+              {g}
+            </text>
+          </g>
+        ))}
+        {xIzgara.map((g) => (
+          <g key={`x${g}`}>
+            <line
+              x1={sx(g)}
+              x2={sx(g)}
+              y1={ust}
+              y2={H - alt}
+              stroke="var(--ayrac)"
+            />
+            <text
+              x={sx(g)}
+              y={H - alt + 16}
+              textAnchor="middle"
+              fontSize={11}
+              fill="var(--metin-3)"
+            >
+              {g}
+            </text>
+          </g>
+        ))}
+        <text
+          x={(sol + W - sag) / 2}
+          y={H - 6}
+          textAnchor="middle"
+          fontSize={12}
+          fill="var(--metin-2)"
+        >
+          Sonuçların (hedef, deneyim, bitiricilik) →
+        </text>
+        <text
+          transform={`translate(13 ${(ust + H - alt) / 2}) rotate(-90)`}
+          textAnchor="middle"
+          fontSize={12}
+          fill="var(--metin-2)"
+        >
+          Çalışma tarzın (ilişki, düzen, öğrenme, dayanıklılık) →
+        </text>
+
+        {refs.map((r, i) => {
+          const k = konum(r.profil);
+          const aktif = secili === i;
+          return (
+            <g
+              key={r.ad}
+              className="nokta-gir cursor-pointer"
+              style={{ animationDelay: `${300 + i * 80}ms` }}
+              onMouseEnter={() => setSecili(i)}
+              onClick={() => setSecili(aktif ? null : i)}
+              tabIndex={0}
+              onFocus={() => setSecili(i)}
+              onBlur={() => setSecili(null)}
+              role="button"
+              aria-label={r.ad}
+            >
+              <circle cx={sx(k.x)} cy={sy(k.y)} r={12} fill="transparent" />
+              {etiketler[i] && (
+                <text
+                  x={etiketler[i]!.x}
+                  y={etiketler[i]!.y}
+                  textAnchor={etiketler[i]!.hiza}
+                  fontSize={11.5}
+                  fontWeight={aktif ? 600 : 400}
+                  fill={aktif ? "var(--metin)" : "var(--metin-2)"}
+                >
+                  {r.kisa}
+                </text>
+              )}
+              <circle
+                cx={sx(k.x)}
+                cy={sy(k.y)}
+                r={aktif ? 8 : 6.5}
+                fill={aktif ? "var(--metin)" : "var(--metin-3)"}
+                stroke="var(--yuzey)"
+                strokeWidth={2}
+              />
+            </g>
+          );
+        })}
+
+        <g className="nokta-gir" style={{ animationDelay: "800ms" }}>
+          <circle
+            cx={sx(sen.x)}
+            cy={sy(sen.y)}
+            r={10}
+            fill="var(--vurgu)"
+            className="vurgu-nabiz"
+          />
+          <circle
+            cx={sx(sen.x)}
+            cy={sy(sen.y)}
+            r={9}
+            fill="var(--vurgu)"
+            stroke="var(--yuzey)"
+            strokeWidth={2.5}
+          />
+          <text
+            x={sx(sen.x) + (sen.x > 85 ? -14 : 14)}
+            y={sy(sen.y) + 5}
+            textAnchor={sen.x > 85 ? "end" : "start"}
+            fontSize={15}
+            fontWeight={700}
+            fill="var(--vurgu)"
+          >
+            Sen
+          </text>
+        </g>
+      </svg>
+
+      {sec && secK && (
+        <div
+          className="pointer-events-none absolute z-10 w-[240px] rounded-[14px] bg-yuzey p-3 text-[13px] leading-snug shadow-[0_8px_30px_rgba(0,0,0,0.16)] ring-1 ring-ayrac"
+          style={{
+            left: `clamp(0px, calc(${(sx(secK.x) / W) * 100}% - 120px), calc(100% - 240px))`,
+            top:
+              secK.y > 60
+                ? `calc(${(sy(secK.y) / H) * 100}% + 16px)`
+                : undefined,
+            bottom:
+              secK.y <= 60
+                ? `calc(${100 - (sy(secK.y) / H) * 100}% + 16px)`
+                : undefined,
+          }}
+        >
+          <div className="font-semibold">{sec.ad}</div>
+          <div className="text-[11px] text-metin-3">Temsili konum</div>
+          <div className="mt-1.5">
+            {karsilastirmaOnerisi(profil, sec.profil)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** LinkedIn gönderisine uygun (1200x627) SP4 logolu sonuç görseli üretir. */
+function gorselIndir(profil: Profil, tip: Tip, alanAdi: string) {
+  const W = 1200;
+  const H = 627;
+  const c = document.createElement("canvas");
+  c.width = W * 2;
+  c.height = H * 2;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.scale(2, 2);
+  const font = (w: number, px: number) =>
+    `${w} ${px}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+
+  g.fillStyle = "#f7f7f8";
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.roundRect(40, 40, W - 80, H - 80, 28);
+  g.fill();
+
+  const yol = new Path2D(SP4_YOL);
+  g.save();
+  g.translate(80, 74);
+  g.scale(0.3, 0.3);
+  g.fillStyle = "#1d1d1f";
+  g.fill(yol, "evenodd");
+  g.restore();
+
+  g.fillStyle = "#8e8e93";
+  g.font = font(500, 20);
+  g.textAlign = "right";
+  g.fillText(alanAdi, W - 80, 104);
+  g.textAlign = "left";
+
+  g.fillStyle = "#6e6e73";
+  g.font = font(500, 22);
+  g.fillText("İşinde ne kadar iyisin? Profilim:", 80, 170);
+  g.fillStyle = "#007aff";
+  g.font = font(800, 58);
+  g.fillText(tip.ad, 80, 232);
+  g.fillStyle = "#1d1d1f";
+  g.font = font(400, 20);
+  satirlaraBol(g, tip.aciklama, 470).forEach((s, i) =>
+    g.fillText(s, 80, 280 + i * 28),
+  );
+
+  const bx = 620;
+  const bw = W - 80 - bx;
+  BOYUTLAR.forEach((b, i) => {
+    const y = 160 + i * 72;
+    g.fillStyle = "#1d1d1f";
+    g.font = font(600, 20);
+    g.fillText(BOYUT[b].ad, bx, y);
+    g.textAlign = "right";
+    g.font = font(700, 20);
+    g.fillText(String(Math.round(profil.boyut[b])), W - 80, y);
+    g.textAlign = "left";
+    g.fillStyle = "rgba(118,118,128,0.14)";
+    g.beginPath();
+    g.roundRect(bx, y + 14, bw, 12, 6);
+    g.fill();
+    g.fillStyle = "#007aff";
+    g.beginPath();
+    g.roundRect(bx, y + 14, Math.max(12, (profil.boyut[b] / 100) * bw), 12, 6);
+    g.fill();
+  });
+
+  g.fillStyle = "#8e8e93";
+  g.font = font(500, 18);
+  g.fillText("Sen hangisisin? sp4.live/test", 80, H - 66);
+
+  c.toBlob((bl) => {
+    if (!bl) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(bl);
+    a.download = "sp4-profilim.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, "image/png");
+}
+
+function satirlaraBol(
+  g: CanvasRenderingContext2D,
+  metin: string,
+  genislik: number,
+): string[] {
+  const kelimeler = metin.split(" ");
+  const satirlar: string[] = [];
+  let s = "";
+  for (const k of kelimeler) {
+    const deneme = s ? `${s} ${k}` : k;
+    if (g.measureText(deneme).width > genislik && s) {
+      satirlar.push(s);
+      s = k;
+    } else s = deneme;
+  }
+  if (s) satirlar.push(s);
+  return satirlar.slice(0, 4);
+}

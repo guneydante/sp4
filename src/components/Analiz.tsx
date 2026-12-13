@@ -25,7 +25,14 @@ import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
-import { AkisYazi, Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
+import {
+  AkisYazi,
+  Belir,
+  EGRI,
+  SegmentliKontrol,
+  SekmeGecisi,
+} from "./Hareket";
+import { motion, useReducedMotion } from "motion/react";
 import {
   CaretRightIcon,
   CheckIcon,
@@ -161,18 +168,28 @@ function OneCikanlar({
   secili: string | null;
   onSec: (baslik: string | null) => void;
 }) {
+  const azalt = useReducedMotion();
   return (
     <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-5">
       <h2 className="px-1 text-[17px] font-semibold tracking-tight">
         Öne çıkanlar
       </h2>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">
-        {liste.map((o) => {
+        {liste.map((o, sira) => {
           const tiklanir = !!o.noktalar?.length;
           const acik = secili === o.baslik;
           const Kap = tiklanir ? "button" : "div";
           return (
-            <li key={o.baslik}>
+            <motion.li
+              key={o.baslik}
+              initial={azalt ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.8,
+                ease: EGRI,
+                delay: 0.25 + sira * 0.12,
+              }}
+            >
               <Kap
                 {...(tiklanir
                   ? {
@@ -218,7 +235,7 @@ function OneCikanlar({
                   )}
                 </span>
               </Kap>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
@@ -358,14 +375,17 @@ export default function Analiz({
   // Veri yüklenince ilk iş grafiği göster: sayfa grafiğe kendiliğinden kayar.
   useEffect(() => {
     const azalt = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const z = setTimeout(
-      () =>
-        grafikRef.current?.scrollIntoView({
-          behavior: azalt ? "auto" : "smooth",
-          block: "start",
-        }),
-      250,
-    );
+    // Sonuçlar zaten ekranın üst yarısındaysa (geniş ekran) kaydırma yok;
+    // böylece giriş animasyonu kaymayla karışmadan görünür.
+    const z = setTimeout(() => {
+      const el = grafikRef.current;
+      if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.4)
+        return;
+      el.scrollIntoView({
+        behavior: azalt ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 250);
     return () => clearTimeout(z);
   }, []);
 
@@ -1427,8 +1447,8 @@ function ModelKarsilastirma({
         <p className="mt-1 text-[15px] text-metin">{kiyas}</p>
         {duzYeter && model !== "dogrusal" && (
           <p className="mt-1 text-metin-2">
-            İstikrarlı büyüme çizgisi de neredeyse aynı uyuyor; anlatması en kolay
-            olan o.
+            İstikrarlı büyüme çizgisi de neredeyse aynı uyuyor; anlatması en
+            kolay olan o.
           </p>
         )}
       </div>

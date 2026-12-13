@@ -89,3 +89,15 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Veriler lib/satisKiyas.ts'te, her biri kaynaklı: RepVue 2025 3Ç (%43 hedef tutturuyor), RAIN Group (ortalama kazanma %47, en iyi %7 ~%75), Ebsta/Pavilion 2025 (yeni müşteri 91 gün), NADA/Roadster (ayda ~10 araç). Kaynağı olmayan rakam eklenmez; FMCG/perakende için kaynak yok, genel veriyle karşılaştırıyor.
 - Sonuç görseli 1200x627 PNG (LinkedIn), "LinkedIn'de paylaş" metinle paylaşım penceresi açar. Üst çubukta "Satışçı testi" bağlantısı.
 - 2. adım (kullanıcı seçti: ikisi birden): cevapları isimsiz toplamak için Vercel'de veritabanı gerekecek, KVKK metni güncellenecek.
+
+## Giriş animasyonu (2026-12-13)
+- "Örnek veriyle dene" sonrası sonuçlar ekranın üst kısmındaysa otomatik kaydırma yapılmaz; animasyon kaydırmayla karışmıyordu.
+- "Öne çıkanlar" maddeleri sırayla belirir (motion, azaltılmış hareket ayarına uyar).
+
+## "İşinde ne kadar iyisin?" testi (2026-12-13, yeni hali)
+- Satışçıya özel değil, her meslek için. Ana sayfada büyük mavi kart ile girilir (üst çubuktaki link kaldırıldı). Adres yine /test.
+- Alan seçimi (18 alan + "Diğer", serbest yazı), sonra 17 soru: 2 seçmeli (hedef tutturma, deneyim), 15 "ne kadar uyuyor" sorusu, 5 boyut (sonuca gitme, ilişki, düzen ve takip, öğrenme, dayanıklılık), 3'er soru, bazıları ters puanlı.
+- Sonuç: profil tipi (en güçlü boyuta göre: Bitirici, Köprü Kurucu, Sistemci, Hep Öğrenen, Sarsılmaz, hepsi yüksekse Tam Paket), 2 güçlü yan, 2 gelişim alanı ve öneri.
+- Saçılım grafiği: X sonuçlar, Y çalışma tarzı. Gri referans noktaları TEMSİLİDİR (ekranda yazıyor); satış seçilince sektör/bölge noktaları, diğer alanlarda Türkiye/Avrupa/ABD ortalaması, ilk %10, yeni başlayan. Üstüne gelince "şunu geliştirirsen rekabet edersin" önerisi.
+- Puanlama SP4'ün kendi modeli (lib/isTesti.ts), bilimsel kişilik testi değil. İleride toplanan gerçek cevaplarla temsili noktalar değiştirilecek.
+- Eski SatisTesti.tsx ve satisKiyas.ts silindi.

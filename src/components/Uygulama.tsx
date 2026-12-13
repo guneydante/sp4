@@ -3,12 +3,12 @@
 import { useState } from "react";
 import type { Tablo } from "@/lib/veri";
 import VeriGirisi from "./VeriGirisi";
+import TestGirisi from "./TestGirisi";
 import Analiz from "./Analiz";
 import TemaDugmesi from "./TemaDugmesi";
 import { Belir } from "./Hareket";
 import SP4Logo from "./SP4Logo";
 import KvkkMetni from "./KvkkMetni";
-import Link from "next/link";
 
 export default function Uygulama() {
   const [veri, setVeri] = useState<{
@@ -34,13 +34,6 @@ export default function Uygulama() {
             <SP4Logo yukseklik={28} />
           </button>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <Link
-              href="/test"
-              className="whitespace-nowrap rounded-full px-2.5 py-1 text-[14px] text-metin-2 hover:bg-dolgu-2 hover:text-metin sm:px-3"
-            >
-              <span className="sm:hidden">Test</span>
-              <span className="hidden sm:inline">Satışçı testi</span>
-            </Link>
             <KvkkMetni />
             {veri && (
               <button
@@ -75,11 +68,14 @@ export default function Uygulama() {
             onYeni={() => setVeri(null)}
           />
         ) : (
-          <VeriGirisi
-            onYukle={(tablo, kaynak) =>
-              setVeri({ tablo, kaynak, anahtar: Date.now() })
-            }
-          />
+          <>
+            <TestGirisi />
+            <VeriGirisi
+              onYukle={(tablo, kaynak) =>
+                setVeri({ tablo, kaynak, anahtar: Date.now() })
+              }
+            />
+          </>
         )}
 
         <footer className="mt-12 text-[12px] text-metin-3">

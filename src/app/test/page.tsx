@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SatisTesti from "@/components/SatisTesti";
+import IsTesti from "@/components/IsTesti";
 import SP4Logo from "@/components/SP4Logo";
 import TemaDugmesi from "@/components/TemaDugmesi";
 import KvkkMetni from "@/components/KvkkMetni";
 
 export const metadata: Metadata = {
-  title: "SP4 | Satışçılar arasında neredesin?",
+  title: "SP4 | İşinde ne kadar iyisin?",
   description:
-    "Birkaç soruyu cevapla, satış performansını dünyadaki satışçılarla karşılaştır. Kaynaklı veriler, paylaşılabilir sonuç.",
+    "17 kısa soru. Çalışma profilini, güçlü yanlarını ve gelişim alanlarını gör, kendini dünyadaki meslektaşlarınla karşılaştır.",
   openGraph: {
-    title: "Satışçılar arasında neredesin?",
+    title: "İşinde ne kadar iyisin?",
     description:
-      "Birkaç soruyu cevapla, satış performansını dünyadaki satışçılarla karşılaştır.",
+      "17 kısa soru. Çalışma profilini gör, kendini dünyadaki meslektaşlarınla karşılaştır.",
     url: "https://sp4.live/test",
     siteName: "SP4",
     locale: "tr_TR",
@@ -41,14 +41,14 @@ export default function TestSayfasi() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-8 sm:px-6 sm:pt-12">
         <div className="mx-auto mb-7 max-w-2xl">
           <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">
-            Satışçılar arasında neredesin?
+            İşinde ne kadar iyisin?
           </h1>
           <p className="mt-2 text-[17px] leading-snug text-metin-2">
-            3 kısa soruyu cevapla, işini ne kadar iyi yaptığını dünyadaki
-            satışçılarla karşılaştır.
+            17 kısa soru, yaklaşık 3 dakika. Sonunda çalışma profilini, güçlü
+            yanlarını ve dünyadaki yerini göreceksin.
           </p>
         </div>
-        <SatisTesti />
+        <IsTesti />
       </main>
     </>
   );

@@ -8,6 +8,8 @@ export type Icgoru = {
   tur: "getiri" | "iyi" | "grup" | "dikkat";
   baslik: string;
   metin: string;
+  /** Grafikte vurgulanacak satırlar (satirlar dizisindeki sıra). */
+  noktalar?: number[];
 };
 
 type Satir = { x: number; y: number; etiket: string; grup: string };
@@ -69,6 +71,7 @@ export function oneCikanlar(
     const sapma = satirlar.map((s, i) => {
       const bek = reg.tahminler[i];
       return {
+        i,
         s,
         bek,
         oran: bek > 0 ? (s.y - bek) / bek : NaN,
@@ -86,6 +89,7 @@ export function oneCikanlar(
         tur: "iyi",
         baslik: `${enIyi.s.etiket} öne çıkıyor`,
         metin: `Aynı ${xK} olan tipik bir yere göre ${yK} %${yaz(enIyi.oran * 100, 0)} daha yüksek.`,
+        noktalar: [enIyi.i],
       });
     }
     if (enZayif && enZayif.art < -1.5 * ss && enZayif.oran <= -0.1) {
@@ -93,6 +97,7 @@ export function oneCikanlar(
         tur: "dikkat",
         baslik: `${enZayif.s.etiket} geride kalıyor`,
         metin: `Aynı ${xK} olan tipik bir yere göre ${yK} %${yaz(Math.abs(enZayif.oran) * 100, 0)} daha düşük. Bakmaya değer.`,
+        noktalar: [enZayif.i],
       });
     }
   }
@@ -122,6 +127,7 @@ export function oneCikanlar(
           metin:
             `Her ${xTekil} başına ${yaz(a)}${birim} ${yK}. Diğerlerinin ortalaması ${yaz(b)}${birim}.` +
             (p < 0.05 ? "" : " Fark henüz kesin değil."),
+          noktalar: satirlar.flatMap((s, i) => (s.grup === ad ? [i] : [])),
         });
       }
     }

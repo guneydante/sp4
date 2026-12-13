@@ -129,6 +129,24 @@ input[type="range"] {
     transform-origin: bottom;
     animation: cubuk-buyu 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+  @keyframes vurgu-gir {
+    from { opacity: 0; transform: scale(0.4); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes vurgu-nabiz {
+    0% { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(2.4); }
+  }
+  .vurgu-gir circle:last-of-type {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: vurgu-gir 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .vurgu-nabiz {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: vurgu-nabiz 1.4s cubic-bezier(0.16, 1, 0.3, 1) 3 both;
+  }
   @keyframes baloncuk-gir {
     from { opacity: 0; }
     to { opacity: 1; }

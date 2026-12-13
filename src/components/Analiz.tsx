@@ -35,6 +35,7 @@ import {
   StarIcon,
   TrendUpIcon,
   WarningCircleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 
 const SERI = ["var(--seri-1)", "var(--seri-2)", "var(--seri-3)"];
@@ -151,42 +152,75 @@ const ICGORU_IKON: Record<Icgoru["tur"], React.ReactNode> = {
 };
 
 /** İlk bakışta okunacak birkaç kısa bulgu. */
-function OneCikanlar({ liste }: { liste: Icgoru[] }) {
+function OneCikanlar({
+  liste,
+  secili,
+  onSec,
+}: {
+  liste: Icgoru[];
+  secili: string | null;
+  onSec: (baslik: string | null) => void;
+}) {
   return (
     <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-5">
       <h2 className="px-1 text-[17px] font-semibold tracking-tight">
         Öne çıkanlar
       </h2>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">
-        {liste.map((o) => (
-          <li
-            key={o.baslik}
-            className="flex gap-3 rounded-[14px] bg-dolgu-2 px-3.5 py-3"
-          >
-            <span
-              className="mt-0.5 shrink-0"
-              style={{
-                color:
-                  o.tur === "dikkat"
-                    ? "var(--kritik)"
-                    : o.tur === "iyi"
-                      ? "var(--seri-2)"
-                      : "var(--vurgu)",
-              }}
-              aria-hidden
-            >
-              {ICGORU_IKON[o.tur]}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[15px] font-semibold leading-snug">
-                {o.baslik}
-              </span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
-                {o.metin}
-              </span>
-            </span>
-          </li>
-        ))}
+        {liste.map((o) => {
+          const tiklanir = !!o.noktalar?.length;
+          const acik = secili === o.baslik;
+          const Kap = tiklanir ? "button" : "div";
+          return (
+            <li key={o.baslik}>
+              <Kap
+                {...(tiklanir
+                  ? {
+                      type: "button" as const,
+                      "aria-pressed": acik,
+                      title: acik
+                        ? "Grafikteki vurguyu kaldır"
+                        : "Grafikte göster",
+                      onClick: () => onSec(acik ? null : o.baslik),
+                    }
+                  : {})}
+                className={`flex w-full gap-3 rounded-[14px] px-3.5 py-3 text-left transition-[background-color,box-shadow] duration-300 ${
+                  acik ? "bg-vurgu-zemin ring-2 ring-vurgu/60" : "bg-dolgu-2"
+                } ${tiklanir ? "bas cursor-pointer hover:bg-dolgu" : ""}`}
+              >
+                <span
+                  className="mt-0.5 shrink-0"
+                  style={{
+                    color:
+                      o.tur === "dikkat"
+                        ? "var(--kritik)"
+                        : o.tur === "iyi"
+                          ? "var(--seri-2)"
+                          : "var(--vurgu)",
+                  }}
+                  aria-hidden
+                >
+                  {ICGORU_IKON[o.tur]}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold leading-snug">
+                    {o.baslik}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
+                    {o.metin}
+                  </span>
+                  {tiklanir && (
+                    <span className="mt-1 block text-[12px] font-medium text-vurgu">
+                      {acik
+                        ? "Grafikte gösteriliyor. Kapatmak için tıklayın"
+                        : "Grafikte göster"}
+                    </span>
+                  )}
+                </span>
+              </Kap>
+            </li>
+          );
+        })}
       </ul>
     </Belir>
   );
@@ -313,6 +347,9 @@ export default function Analiz({
   );
   const [model, setModel] = useState<ModelTuru>("dogrusal");
   const [sekme, setSekme] = useState<Sekme>("ozet");
+  const [seciliIcgoru, setSeciliIcgoru] = useState<string | null>(null);
+  const [filtreGrup, setFiltreGrup] = useState<string | null>(null);
+  const grafikKartRef = useRef<HTMLDivElement>(null);
   const [dagilimK, setDagilimK] = useState(
     sayisalKolonlar[1] ?? sayisalKolonlar[0] ?? 0,
   );
@@ -384,10 +421,48 @@ export default function Analiz({
     [veri, yeterli, xK, yK, xAdi, yAdi, grupK, tablo],
   );
 
+  // Seçili bulgu artık yoksa (ör. sütun değişti) vurgu kendiliğinden kalkar.
+  const aktifIcgoru =
+    icgoruler.find((o) => o.baslik === seciliIcgoru && o.noktalar?.length) ??
+    null;
+  const vurguKume = new Set(aktifIcgoru?.noktalar ?? []);
+
+  useEffect(() => {
+    if (!seciliIcgoru) return;
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setSeciliIcgoru(null);
+    };
+    document.addEventListener("keydown", tus);
+    return () => document.removeEventListener("keydown", tus);
+  }, [seciliIcgoru]);
+
+  function icgoruSec(baslik: string | null) {
+    setSeciliIcgoru(baslik);
+    if (!baslik) return;
+    // Grafik ekranda değilse (telefonda) grafiğe kaydır.
+    const el = grafikKartRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.top > window.innerHeight * 0.5) {
+      const azalt = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      el.scrollIntoView({
+        behavior: azalt ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  }
+
   const grupSirasi = useMemo(
     () => (grupK < 0 ? [] : kategorikFrekans(veri.map((v) => v.grup))),
     [veri, grupK],
   );
+  // Seçili grup artık yoksa (ör. renk sütunu değişti) filtre kalkar.
+  const aktifFiltre =
+    filtreGrup && grupSirasi.some((g) => g.etiket === filtreGrup)
+      ? filtreGrup
+      : null;
   const grupRenk = useMemo(
     () =>
       new Map(grupSirasi.map((g, i) => [g.etiket, i < 3 ? SERI[i] : DIGER])),
@@ -452,6 +527,8 @@ export default function Analiz({
       grup: grupK >= 0 ? v.grup : undefined,
       renk: grupK >= 0 ? (grupRenk.get(v.grup) ?? DIGER) : SERI[0],
       isaretli: sekme === "dikkat" && dikkatKume.has(i),
+      vurgu: vurguKume.has(i),
+      gizli: !!aktifFiltre && v.grup !== aktifFiltre,
       ekBilgi: ek,
     };
   });
@@ -538,7 +615,11 @@ export default function Analiz({
     >
       {icgoruler.length > 0 && (
         <div className="2xl:col-start-1 2xl:row-start-1">
-          <OneCikanlar liste={icgoruler} />
+          <OneCikanlar
+            liste={icgoruler}
+            secili={aktifIcgoru?.baslik ?? null}
+            onSec={icgoruSec}
+          />
         </div>
       )}
       {/* Neyi neyle karşılaştırıyoruz */}
@@ -599,7 +680,10 @@ export default function Analiz({
       ) : (
         <>
           {/* Grafik */}
-          <div className="2xl:col-start-2 2xl:row-span-2 2xl:row-start-1">
+          <div
+            ref={grafikKartRef}
+            className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
+          >
             <Belir sira={1}>
               <Kart className="p-4 sm:p-6">
                 <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
@@ -607,16 +691,59 @@ export default function Analiz({
                     <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
                       {xAdi} ve {yAdi}
                     </h2>
+                    {grupSirasi.length > 1 && grupSirasi.length <= 12 && (
+                      <p className="mt-1 text-[12px] text-metin-3">
+                        {aktifFiltre
+                          ? `Sadece ${aktifFiltre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
+                          : "Birine tıklayın, grafikte sadece o görünsün."}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2">
-                      {efsane.map((e) => (
-                        <span key={e.ad} className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block h-2.5 w-2.5 rounded-full"
-                            style={{ background: e.renk }}
-                          />
-                          {e.ad}
-                        </span>
-                      ))}
+                      {grupSirasi.length > 1 && grupSirasi.length <= 12
+                        ? grupSirasi.map((g) => {
+                            const acik = aktifFiltre === g.etiket;
+                            const soluk = !!aktifFiltre && !acik;
+                            return (
+                              <button
+                                key={g.etiket}
+                                type="button"
+                                aria-pressed={acik}
+                                title={
+                                  acik
+                                    ? "Hepsini göster"
+                                    : `Sadece ${g.etiket} göster`
+                                }
+                                onClick={() =>
+                                  setFiltreGrup(acik ? null : g.etiket)
+                                }
+                                className={`bas -mx-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 transition-[background-color,opacity] duration-300 ${
+                                  acik
+                                    ? "bg-vurgu-zemin font-medium text-vurgu"
+                                    : "hover:bg-dolgu-2"
+                                } ${soluk ? "opacity-45" : ""}`}
+                              >
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full"
+                                  style={{
+                                    background: grupRenk.get(g.etiket) ?? DIGER,
+                                  }}
+                                />
+                                {g.etiket}
+                              </button>
+                            );
+                          })
+                        : efsane.map((e) => (
+                            <span
+                              key={e.ad}
+                              className="flex items-center gap-1.5"
+                            >
+                              <span
+                                className="inline-block h-2.5 w-2.5 rounded-full"
+                                style={{ background: e.renk }}
+                              />
+                              {e.ad}
+                            </span>
+                          ))}
                       {!reg.hata && !verimlilikGorunumu && (
                         <span className="flex items-center gap-1.5">
                           <span
@@ -649,6 +776,17 @@ export default function Analiz({
                           />
                           Dikkat çeken
                         </span>
+                      )}
+                      {aktifIcgoru && (
+                        <button
+                          type="button"
+                          onClick={() => icgoruSec(null)}
+                          className="bas flex items-center gap-1.5 rounded-full bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
+                        >
+                          Gösterilen: {aktifIcgoru.baslik}
+                          <XIcon size={12} weight="bold" aria-hidden />
+                          <span className="sr-only">Vurguyu kaldır</span>
+                        </button>
                       )}
                     </div>
                   </div>

@@ -67,3 +67,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Windows'un kendi açılır listesi yerine AcilirListe.tsx: yumuşak köşeli, animasyonlu, klavyeyle (oklar, Enter, Esc, harfle atlama) kullanılır, odak modunda da uyumlu.
 - İlk görünümde "Öne çıkanlar" kartı (lib/icgoru.ts): bir birim daha ne getirir, beklenenden en çok yukarıda ve aşağıda kalan satır (1,5 standart sapma ve %10 eşiği), en verimli grup (en az 3 satırlı gruplar, Welch testi; kesin değilse "Fark henüz kesin değil" yazar).
 - 4 rakam kutusu kaldırıldı (bilgileri Özet sekmesinde var). Seviye kutuları ve Notlar katlanır bölüme alındı.
+
+## Grafikte gösterme ve filtre (2026-12-13)
+- "Öne çıkanlar"daki bir bulguya tıklayınca ilgili noktalar grafikte büyür, adı yazılır, 3 kez nabız atar, diğerleri solar. Yeniden tıklama, grafikteki "Gösterilen" çipi ya da Esc kapatır. Telefonda grafik ekranda değilse grafiğe kayar.
+- Grafiğin üstündeki şehir/bölge adlarına tıklayınca sadece o grup görünür (eksenler ve çizgi aynı kalır, çizgi tüm veriden). Yeniden tıklayınca hepsi döner. 12'den fazla grup varsa eski sabit açıklama gösterilir.

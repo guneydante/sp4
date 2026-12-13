@@ -51,12 +51,10 @@ export default function Uygulama() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 2xl:max-w-[1840px] 2xl:px-10 2xl:pt-6">
         <Belir className="mb-6 sm:mb-8 2xl:mb-5 2xl:flex 2xl:items-baseline 2xl:gap-6">
           <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">
-            Rakamlarınız ne anlatıyor?
+            Tablonuz size ne anlatıyor?
           </h1>
           <p className="mt-1.5 max-w-xl 2xl:mt-0 2xl:max-w-3xl text-[16px] leading-snug text-metin-2">
-            Excel dosyanızı yükleyin, iki sütun seçin. Örneğin çalışan sayısı
-            arttıkça ciro ne kadar artıyor, bir kişi daha almak kazandırır mı,
-            hemen görün.
+            Excel&apos;inizi yükleyin, iki sütun seçin, içgörüler otomatik oluşsun.
           </p>
         </Belir>
 

@@ -16,12 +16,17 @@ export default function Uygulama() {
     anahtar: number;
   } | null>(null);
 
+  function basaDon() {
+    setVeri(null);
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <>
       <nav className="sticky top-0 z-20 border-b border-ayrac/70 bg-[var(--yuzey-ust)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6 2xl:max-w-[1840px] 2xl:px-10">
           <button
-            onClick={() => setVeri(null)}
+            onClick={basaDon}
             className="flex items-center gap-2"
             aria-label="Başa dön"
           >
@@ -31,7 +36,7 @@ export default function Uygulama() {
             <KvkkMetni />
             {veri && (
               <button
-                onClick={() => setVeri(null)}
+                onClick={basaDon}
                 className="whitespace-nowrap rounded-full px-2.5 py-1 text-[14px] text-vurgu hover:bg-vurgu-zemin sm:px-3"
               >
                 Yeni veri

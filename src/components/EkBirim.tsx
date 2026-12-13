@@ -7,6 +7,7 @@ import {
   enKarliSayi,
   guvenilirlik,
   marjinalGetiri,
+  regresyon,
   yuzdelik,
   type Aralik,
 } from "@/lib/istatistik";
@@ -105,7 +106,6 @@ export default function EkBirim({
   const [suAn, setSuAn] = useState(() => yaz(Math.round(ortanca), 2));
   const [ek, setEk] = useState("1");
   const [maliyet, setMaliyet] = useState("");
-  const [marj, setMarj] = useState("");
   const [enIyiIstendi, setEnIyiIstendi] = useState(false);
 
   const birim = birimAyikla(yAdi);
@@ -117,13 +117,10 @@ export default function EkBirim({
   const { carpan, para } = birimCoz(birim);
   // Maliyet tam tutar olarak girilir (ör. 90.000 ₺); hesap verinin birimine çevrilir.
   const girilenMaliyet = tutarOku(maliyet);
-  const marjOrani = sayiOku(marj);
-  const marjGecerli =
-    marjOrani !== null && marjOrani > 0 && marjOrani <= 100 ? marjOrani : null;
   // Bir birimin kendini ödemesi için gereken ek sonuç (verinin biriminde).
   const birimMaliyet =
     girilenMaliyet !== null && girilenMaliyet > 0
-      ? girilenMaliyet / carpan / (marjGecerli ? marjGecerli / 100 : 1)
+      ? girilenMaliyet / carpan
       : null;
   const tamYaz = (v: number) =>
     `${yaz(v * carpan, carpan > 1 ? 0 : 1)}${para ? ` ${para}` : ""}`;
@@ -133,6 +130,13 @@ export default function EkBirim({
       : null;
   const toplamMaliyet =
     birimMaliyet !== null && artis !== null ? birimMaliyet * artis : null;
+  // Şu anki ekip büyüklüğünde verideki tipik satış (eğri üzerindeki değer).
+  const simdikiSatis = (() => {
+    if (bas === null || !m) return null;
+    const r = regresyon(xs, ys, m.egilim === "sabit" ? "dogrusal" : "polinom2");
+    const v = r.hata ? null : r.tahmin(bas);
+    return v !== null && isFinite(v) ? v : null;
+  })();
   const disarida =
     m &&
     bas !== null &&
@@ -243,78 +247,101 @@ export default function EkBirim({
               onChange={setSuAn}
             />
             <SayiKutusu etiket="Eklenecek" deger={ek} onChange={setEk} />
-            <SayiKutusu
-              etiket={`Kişi başı maliyet${para ? ` (${para}/ay)` : " (aylık)"}`}
-              deger={maliyet}
-              onChange={(v) => {
-                setMaliyet(v);
-                setEnIyiIstendi(false);
-              }}
-              ipucu={carpan > 1 ? "ör. 90.000" : "İsteğe bağlı"}
-            />
-            <SayiKutusu
-              etiket="Kâr marjı (%)"
-              deger={marj}
-              onChange={(v) => {
-                setMarj(v);
-                setEnIyiIstendi(false);
-              }}
-              ipucu="ör. 25"
-            />
+            <div className="col-span-2">
+              <SayiKutusu
+                etiket={`Kişi başı aylık maliyet, maaş ve primler dahil${para ? ` (${para})` : ""}`}
+                deger={maliyet}
+                onChange={(v) => {
+                  setMaliyet(v);
+                  setEnIyiIstendi(false);
+                }}
+                ipucu={carpan > 1 ? "ör. 90.000" : "İsteğe bağlı"}
+              />
+            </div>
           </div>
 
           {etki ? (
             <div className="mt-4">
-              <div className="text-[13px] text-metin-2">
-                Beklenen ek {ySade.toLocaleLowerCase("tr")}
-              </div>
-              <div className="sayi mt-0.5 text-[30px] font-semibold tracking-tight">
-                {isaretli(etki.deger)}
-                {birim && (
-                  <span className="ml-1.5 text-[17px] font-medium text-metin-2">
-                    {birim}
-                  </span>
-                )}
-              </div>
-              <p className="text-[13px] text-metin-2">
-                <AralikYazi a={etki} birim={birim} />.
-              </p>
-              {toplamMaliyet !== null && toplamMaliyet > 0 && (
-                <div className="mt-3 border-t border-ayrac pt-3 text-[15px]">
-                  <div className="flex justify-between gap-3">
-                    <span className="text-metin-2">
-                      Ek kişilerin aylık maliyeti
-                    </span>
-                    <span className="sayi">
-                      {tamYaz((girilenMaliyet! / carpan) * (artis ?? 1))}
-                    </span>
-                  </div>
-                  <div className="my-2 rounded-[12px] bg-yuzey px-3 py-2.5">
-                    <div className="text-[13px] text-metin-2">
-                      Kendini ödemesi için {ySade.toLocaleLowerCase("tr")} en az
-                      şu kadar artmalı
+              {toplamMaliyet !== null &&
+              toplamMaliyet > 0 &&
+              simdikiSatis !== null ? (
+                <>
+                  <div className="rounded-[14px] bg-yuzey px-4 py-3.5">
+                    <div className="text-[14px] leading-snug text-metin-2">
+                      {yaz(artis ?? 1, 0)} kişiyi ekleyebilmeniz için ekibin{" "}
+                      {ySade.toLocaleLowerCase("tr")} en az
                     </div>
-                    <div className="sayi text-[22px] font-semibold tracking-tight">
-                      {tamYaz(toplamMaliyet)}
+                    <div className="sayi mt-1 text-[32px] font-semibold leading-tight tracking-tight">
+                      {tamYaz(simdikiSatis + toplamMaliyet)}
                     </div>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-metin-2">Verinize göre beklenen</span>
-                    <span className="sayi">{tamYaz(etki.deger)}</span>
-                  </div>
-                  <p className="mt-1 text-[12px] leading-snug text-metin-3">
-                    {marjGecerli
-                      ? `Satışın %${yaz(marjGecerli)}'i kâr olarak kaldığı için, maliyeti karşılamak üzere maliyetin ${yaz(100 / marjGecerli, 1)} katı satış gerekiyor.`
-                      : "Kâr marjı girilmedi: satış artışı doğrudan maliyetle karşılaştırılıyor. Satışın tamamı kâr değilse marjınızı yazın."}
-                  </p>
-                  {karar && (
-                    <p
-                      className={`mt-2 font-semibold ${karar.ton === "iyi" ? "text-vurgu" : karar.ton === "kotu" ? "text-kritik" : "text-metin"}`}
-                    >
-                      {karar.metin}
+                    <p className="mt-1 text-[13px] leading-snug text-metin-2">
+                      olmalı. Yani şimdikinden{" "}
+                      <b className="font-semibold text-metin">
+                        {tamYaz(toplamMaliyet)} fazla
+                      </b>
+                      .
                     </p>
-                  )}
-                </div>
+                  </div>
+                  <div className="mt-3 space-y-0.5 text-[13px] leading-relaxed">
+                    <div className="flex justify-between gap-3">
+                      <span className="text-metin-2">
+                        Şu an ({yaz(bas ?? 0)} kişi) tipik{" "}
+                        {ySade.toLocaleLowerCase("tr")}
+                      </span>
+                      <span className="sayi shrink-0">
+                        {tamYaz(simdikiSatis)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-metin-2">
+                        Eklenecek kişilerin aylık maliyeti
+                      </span>
+                      <span className="sayi shrink-0">
+                        +{tamYaz(toplamMaliyet)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-metin-2">
+                        Verinize göre bu kişilerin getirmesi beklenen
+                      </span>
+                      <span className="sayi shrink-0">
+                        +{tamYaz(etki.deger)}
+                      </span>
+                    </div>
+                    {karar && (
+                      <p
+                        className={`pt-1 font-medium ${karar.ton === "iyi" ? "text-vurgu" : karar.ton === "kotu" ? "text-kritik" : "text-metin"}`}
+                      >
+                        {karar.metin}
+                      </p>
+                    )}
+                    <p className="pt-1 text-[12px] text-metin-3">
+                      &quot;Tipik satış&quot;, verinizde bu büyüklükteki
+                      ekiplerin ortalamasıdır.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-[13px] text-metin-2">
+                    Beklenen ek {ySade.toLocaleLowerCase("tr")}
+                  </div>
+                  <div className="sayi mt-0.5 text-[30px] font-semibold tracking-tight">
+                    {isaretli(etki.deger)}
+                    {birim && (
+                      <span className="ml-1.5 text-[17px] font-medium text-metin-2">
+                        {birim}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[13px] text-metin-2">
+                    <AralikYazi a={etki} birim={birim} />.
+                  </p>
+                  <p className="mt-2 text-[13px] text-metin-2">
+                    Ekibin satışının ne kadar olması gerektiğini görmek için
+                    kişi başı maliyeti yazın.
+                  </p>
+                </>
               )}
               {disarida && (
                 <p className="mt-3 text-[13px] text-metin-2">
@@ -341,9 +368,10 @@ export default function EkBirim({
                 xs={xs}
                 ys={ys}
                 maliyet={birimMaliyet}
+                suAn={bas}
                 xSade={xSade}
                 ySade={ySade}
-                birim={birim}
+                tamYaz={tamYaz}
               />
             )}
           </div>
@@ -363,52 +391,107 @@ function EnKarliSonucu({
   xs,
   ys,
   maliyet,
+  suAn,
   xSade,
   ySade,
-  birim,
+  tamYaz,
 }: {
   xs: number[];
   ys: number[];
   maliyet: number | null;
+  suAn: number | null;
   xSade: string;
   ySade: string;
-  birim: string;
+  tamYaz: (v: number) => string;
 }) {
   const sonuc = useMemo(
     () =>
       maliyet !== null && maliyet > 0 ? enKarliSayi(xs, ys, maliyet) : null,
     [xs, ys, maliyet],
   );
-  const b = birim ? ` ${birim}` : "";
+  const m = useMemo(() => marjinalGetiri(xs, ys), [xs, ys]);
   const x = xSade.toLocaleLowerCase("tr");
   const y = ySade.toLocaleLowerCase("tr");
-  let baslik = "";
-  let metin = "";
-  if (maliyet === null || maliyet <= 0) {
-    metin =
-      "Önce yukarıya bir birimin maliyetini yazın (ör. bir çalışanın aylık maliyeti).";
-  } else if (!sonuc) {
-    metin = "Bu veriyle hesaplanamadı.";
-  } else if (sonuc.tur === "bulundu") {
-    baslik = `En kârlı ${x}: yaklaşık ${yaz(sonuc.sayi, 0)}`;
-    metin = `Bu sayıya kadar eklenen her birim maliyetinden fazla getiriyor (sonuncusu ${isaretli(sonuc.sonEkGetiri)}${b}). Bundan sonra eklenen her birim ${isaretli(sonuc.sonrakiGetiri)}${b} getiriyor, yani maliyetinin altında kalıyor.`;
-  } else if (sonuc.tur === "hepsi") {
-    baslik = `Verideki en yüksek değere (${yaz(sonuc.ust, 0)}) kadar her ek birim kârlı`;
-    metin = `Elinizdeki satırlarda ${x} arttıkça ${y} artışı yavaşlamıyor, bu yüzden bir tavan görünmüyor. Verideki en yüksek değerin ötesi için bilgi olmadığından daha büyük bir sayı önerilemez.`;
-  } else if (sonuc.tur === "hic") {
-    baslik = "Bir birim daha eklemek kârlı görünmüyor";
-    metin = "Bir birimin getirisi, girdiğiniz maliyetin altında kalıyor.";
-  } else {
-    baslik = "Kesin bir sayı söylenemiyor";
-    metin =
-      "Bir birimin getirisi maliyetinize çok yakın. Eklemek kâr da ettirebilir, zarar da; bu veri ayırt etmeye yetmiyor.";
+  const tekil = x.replace(/\s+(sayısı|adedi|miktarı)$/, "");
+
+  if (maliyet === null || maliyet <= 0 || !m) {
+    return (
+      <p
+        className="mt-3 text-[13px] leading-relaxed text-metin-2"
+        role="status"
+      >
+        Önce yukarıya kişi başı aylık maliyeti yazın (ör. maaş ve sigorta
+        primleri dahil 90.000).
+      </p>
+    );
   }
+  if (!sonuc) {
+    return (
+      <p className="mt-3 text-[13px] text-metin-2" role="status">
+        Bu veriyle hesaplanamadı.
+      </p>
+    );
+  }
+
+  const simdi = suAn ?? Math.round(yuzdelik(xs, 0.5));
+  let ek = 0;
+  let aciklama = "";
+  if (sonuc.tur === "bulundu") {
+    ek = Math.max(0, sonuc.sayi - simdi);
+    aciklama =
+      ek > 0
+        ? `${yaz(sonuc.sayi, 0)} ${tekil} sayısına kadar her yeni kişi kendini ödüyor. Bundan sonrakiler getirdiğinden fazlasına mal oluyor.`
+        : `Verinize göre ${yaz(sonuc.sayi, 0)} ${tekil} sonrasında yeni kişi kendini ödemiyor; şu an ${yaz(simdi, 0)} kişisiniz.`;
+  } else if (sonuc.tur === "hepsi") {
+    ek = Math.max(0, sonuc.ust - simdi);
+    aciklama =
+      ek > 0
+        ? `Verideki en büyük kadroya (${yaz(sonuc.ust, 0)}) kadar her yeni kişi kendini ödüyor. Daha büyük kadrolar için veri yok, o yüzden daha fazlası önerilmiyor.`
+        : `Zaten verideki en büyük kadrodasınız; daha ötesi için veri yok.`;
+  } else if (sonuc.tur === "hic") {
+    aciklama = `Bir kişinin getirdiği ${y}, kendini ödemesi için gerekenin altında kalıyor.`;
+  } else {
+    aciklama = `Bir kişinin getirdiği ${y}, gerekene çok yakın. Kâr da edebilirsiniz zarar da; bu veri ayırt etmeye yetmiyor.`;
+  }
+  const getiri = m.ortalama.deger;
+
   return (
-    <div className="mt-3" role="status">
-      {baslik && (
-        <div className="text-[17px] font-semibold tracking-tight">{baslik}</div>
-      )}
-      <p className="mt-1 text-[13px] leading-relaxed text-metin-2">{metin}</p>
+    <div className="mt-3 space-y-3" role="status">
+      <div className="rounded-[12px] bg-yuzey px-3 py-2.5">
+        <div className="text-[13px] text-metin-2">Önerilen ek {tekil}</div>
+        <div className="sayi text-[30px] font-semibold leading-tight tracking-tight">
+          {ek}
+          <span className="ml-1.5 text-[15px] font-medium text-metin-2">
+            kişi
+          </span>
+        </div>
+        <p className="mt-0.5 text-[13px] leading-snug text-metin-2">
+          {ek === 0 ? "Şu an ek kişi almak önerilmez. " : ""}
+          {aciklama}
+        </p>
+      </div>
+      <div className="text-[13px] leading-relaxed">
+        <div className="flex justify-between gap-3">
+          <span className="text-metin-2">
+            1 kişinin kendini ödemesi için {y} her ay en az
+          </span>
+          <span className="sayi shrink-0 font-semibold">
+            {tamYaz(maliyet)} artmalı
+          </span>
+        </div>
+        {ek > 1 && (
+          <div className="flex justify-between gap-3">
+            <span className="text-metin-2">{ek} kişi için toplam</span>
+            <span className="sayi shrink-0 font-semibold">
+              {tamYaz(maliyet * ek)} artmalı
+            </span>
+          </div>
+        )}
+        <div className="flex justify-between gap-3">
+          <span className="text-metin-2">Verinize göre 1 kişi ortalama</span>
+          <span className="sayi shrink-0">{tamYaz(getiri)} getiriyor</span>
+        </div>
+      </div>
     </div>
   );
 }

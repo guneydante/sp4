@@ -73,7 +73,11 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Grafiğin üstündeki şehir/bölge adlarına tıklayınca sadece o grup görünür (eksenler ve çizgi aynı kalır, çizgi tüm veriden). Yeniden tıklayınca hepsi döner. 12'den fazla grup varsa eski sabit açıklama gösterilir.
 
 ## Kendini ödeme hesabı ve iş dilinde çizgi adları (2026-12-13)
-- Tahmin kutusu: kişi başı maliyet tam tutar girilir (ör. 90.000 ₺/ay; veri "bin ₺" ise hesapta 1000'e bölünür). İsteğe bağlı kâr marjı (%): gereken ek satış = maliyet / marj. Marj boşsa satış doğrudan maliyetle karşılaştırılır ve bu yazılır. "En kârlı sayıyı bul" da marjı hesaba katar.
+- Tahmin kutusu: girdiler şu anki kişi, eklenecek kişi, kişi başı aylık maliyet (tam tutar, ör. 90.000; veri "bin ₺" ise hesapta 1000'e bölünür). Kâr marjı alanı kullanıcı isteğiyle kaldırıldı; satış artışı doğrudan maliyetle karşılaştırılır.
+- Ana çıktı: "N kişiyi ekleyebilmeniz için ekibin aylık satışı en az X olmalı" = şu anki kişi sayısındaki tipik satış (eğri) + ek maliyet. Veriye göre beklenen getiri ve karar küçük yazılır.
+- "En kârlı sayıyı bul" her zaman önerilen ek kişi sayısı verir (0 dahil) ve 1 kişi için gereken satış artışını gösterir.
+- KVKK veri sorumlusu: Ahmet Güney, başvuru e-postası KvkkMetni.tsx'te.
+- SP4 logosu ve Yeni veri başlangıç ekranına döner, sayfa en üste kayar.
 - Çizgi adları: İstikrarlı büyüme, Doyum noktası, Durup yeniden büyüme, Azalan getiri, Hızlanan büyüme. "?" içinde "Ne zaman seçilir" iş senaryosuyla anlatılıyor.
 
 ## KVKK metni (2026-12-13)

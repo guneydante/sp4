@@ -10,9 +10,9 @@ import { XIcon } from "@phosphor-icons/react";
  * Veri sorumlusu bilgileri aşağıya yazılınca metinde görünür; boşken
  * "yakında eklenecek" yazar.
  */
-const VERI_SORUMLUSU = ""; // ör. "Ahmet Yılmaz" ya da "Örnek Ltd. Şti."
+const VERI_SORUMLUSU = "Ahmet Güney";
 const ADRES = ""; // ör. "Kadıköy, İstanbul"
-const EPOSTA = ""; // ör. "kvkk@ornek.com"
+const EPOSTA = "guneyreviews@gmail.com";
 
 function Baslik({ children }: { children: React.ReactNode }) {
   return (

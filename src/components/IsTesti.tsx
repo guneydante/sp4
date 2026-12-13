@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  ArrowClockwiseIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   DownloadSimpleIcon,
@@ -39,6 +40,22 @@ import {
 } from "@/lib/isTesti";
 import { Belir } from "./Hareket";
 import { SP4_YOL } from "./SP4Logo";
+import { paylasilanSonuc } from "@/lib/paylasim";
+
+/** Son test sonucu, sayfa yenilense de kalsın diye yalnızca bu tarayıcıda saklanır. */
+const SAKLA = "sp4-son-sonuc";
+type Saklanan = { p: string; a: string };
+
+function sonSonucuOku() {
+  try {
+    const x = JSON.parse(
+      localStorage.getItem(SAKLA) ?? "null",
+    ) as Saklanan | null;
+    return x ? paylasilanSonuc(x.p, x.a) : null;
+  } catch {
+    return null;
+  }
+}
 
 const EGRI = [0.16, 1, 0.3, 1] as const;
 const KOK = "https://sp4.live";
@@ -68,7 +85,37 @@ export default function IsTesti() {
     setAdim(1);
   }
 
+  // Kayıtlı son sonuç: yenilenince sonuç ekranı geri gelsin.
+  const [kayitli, setKayitli] =
+    useState<ReturnType<typeof paylasilanSonuc>>(null);
+  useEffect(() => {
+    const k = sonSonucuOku();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- yalnızca ilk açılışta tarayıcıdan okunur
+    if (k) setKayitli(k);
+  }, []);
+
+  // Test bitince sonucu sakla (yeni çözüm eskisinin yerine geçer).
+  useEffect(() => {
+    if (!sonucAdimi) return;
+    const p = profilHesapla(cevap);
+    try {
+      localStorage.setItem(
+        SAKLA,
+        JSON.stringify({
+          p: kodla(alan?.id ?? "diger", p),
+          a: alan ? "" : alanAdi,
+        }),
+      );
+    } catch {}
+  }, [sonucAdimi, cevap, alan, alanAdi]);
+
+  const eskiSonuc = !!kayitli && adim === 0;
+
   function yeniden() {
+    try {
+      localStorage.removeItem(SAKLA);
+    } catch {}
+    setKayitli(null);
     setAlan(null);
     setDigerAcik(false);
     setDigerMetin("");
@@ -77,8 +124,10 @@ export default function IsTesti() {
   }
 
   return (
-    <div className={`mx-auto w-full ${sonucAdimi ? "max-w-5xl" : "max-w-2xl"}`}>
-      {!sonucAdimi && (
+    <div
+      className={`mx-auto w-full ${sonucAdimi || eskiSonuc ? "max-w-5xl" : "max-w-2xl"}`}
+    >
+      {!sonucAdimi && !eskiSonuc && (
         <div className="mb-5 h-1 overflow-hidden rounded-full bg-dolgu">
           <motion.div
             className="h-full rounded-full bg-vurgu"
@@ -89,13 +138,13 @@ export default function IsTesti() {
       )}
       <AnimatePresence mode="wait">
         <motion.div
-          key={sonucAdimi ? "sonuc" : adim}
+          key={sonucAdimi ? "sonuc" : eskiSonuc ? "kayitli" : adim}
           initial={azHareket ? { opacity: 0 } : { opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={azHareket ? { opacity: 0 } : { opacity: 0, x: -24 }}
           transition={{ duration: 0.3, ease: EGRI }}
         >
-          {adim === 0 && (
+          {adim === 0 && !eskiSonuc && (
             <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
               <h2 className="text-[24px] font-semibold tracking-tight">
                 Hangi alanda çalışıyorsun?
@@ -236,6 +285,15 @@ export default function IsTesti() {
             </div>
           )}
 
+          {eskiSonuc && kayitli && (
+            <SonucEkrani
+              profil={kayitli.profil}
+              alan={kayitli.alan}
+              alanAdi={kayitli.alanAdi}
+              onYeniden={yeniden}
+            />
+          )}
+
           {sonucAdimi && (
             <SonucEkrani
               profil={profilHesapla(cevap)}
@@ -350,8 +408,19 @@ export function SonucEkrani({
     <div className="grid gap-4 lg:gap-5">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-5">
         <Belir className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
-          <div className="text-[13px] font-medium text-metin-3">
-            Profilin, {alanAdi}
+          <div className="flex items-start justify-between gap-3">
+            <div className="text-[13px] font-medium text-metin-3">
+              Profilin, {alanAdi}
+            </div>
+            {onYeniden && (
+              <button
+                type="button"
+                onClick={onYeniden}
+                className="-mr-2 -mt-1.5 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-medium text-vurgu hover:bg-vurgu-zemin"
+              >
+                <ArrowClockwiseIcon size={15} weight="bold" /> Tekrar çöz
+              </button>
+            )}
           </div>
           <h2 className="mt-1 text-[38px] font-bold leading-tight tracking-tight text-vurgu">
             {tip.ad}
@@ -495,7 +564,7 @@ export function SonucEkrani({
                     onClick={onYeniden}
                     className="mt-3 rounded-full px-3 py-1.5 text-[14px] text-metin-2 hover:bg-dolgu-2"
                   >
-                    Yeniden başla
+                    Tekrar çöz
                   </button>
                 )}
               </>

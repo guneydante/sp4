@@ -60,12 +60,17 @@ export default function Uygulama() {
         </Belir>
 
         {veri ? (
-          <Analiz
-            key={veri.anahtar}
-            tablo={veri.tablo}
-            kaynak={veri.kaynak}
-            onYeni={() => setVeri(null)}
-          />
+          <>
+            <Analiz
+              key={veri.anahtar}
+              tablo={veri.tablo}
+              kaynak={veri.kaynak}
+              onYeni={() => setVeri(null)}
+            />
+            <div className="mt-8">
+              <TestGirisi />
+            </div>
+          </>
         ) : (
           <>
             <VeriGirisi

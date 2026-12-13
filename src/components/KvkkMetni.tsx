@@ -144,10 +144,11 @@ export default function KvkkMetni() {
 
                     <Baslik>Cihazınızda tutulan bilgi</Baslik>
                     <p>
-                      Odak modunu açıp kapattığınızda bu tercih, bir dahaki
-                      ziyaretinizde hatırlanması için sadece kendi tarayıcınızda
-                      (yerel depolama) saklanır. Bu bilgi bize gönderilmez.
-                      Tarayıcı ayarlarınızdan istediğiniz zaman silebilirsiniz.
+                      Odak modu tercihiniz ve “İşinde ne kadar iyisin?”
+                      testindeki son sonucunuz, bir dahaki ziyaretinizde
+                      hatırlanması için sadece kendi tarayıcınızda (yerel
+                      depolama) saklanır. Bu bilgiler bize gönderilmez. Tarayıcı
+                      ayarlarınızdan istediğiniz zaman silebilirsiniz.
                     </p>
 
                     <Baslik>Haklarınız</Baslik>

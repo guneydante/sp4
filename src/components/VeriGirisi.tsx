@@ -3,7 +3,13 @@
 import { useRef, useState } from "react";
 import { FileArrowUpIcon } from "@phosphor-icons/react";
 import { Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
-import { dosyaOku, metinOku, ORNEK_VERI, type Tablo } from "@/lib/veri";
+import {
+  dosyaOku,
+  metinOku,
+  ORNEK_VERI,
+  tablolariBirlestir,
+  type Tablo,
+} from "@/lib/veri";
 
 type Sekme = "dosya" | "elle";
 
@@ -23,14 +29,33 @@ export default function VeriGirisi({
   const [elle, setElle] = useState<Tablo>(BOS_TABLO);
   const dosyaRef = useRef<HTMLInputElement>(null);
 
-  async function dosyaIsle(dosya: File | undefined) {
-    if (!dosya) return;
+  async function dosyaIsle(liste: FileList | null | undefined) {
+    const dosyalar = Array.from(liste ?? []);
+    if (!dosyalar.length) return;
     setHata(null);
     try {
-      const t = await dosyaOku(dosya);
+      const tablolar = await Promise.all(
+        dosyalar.map(async (d) => {
+          try {
+            return await dosyaOku(d);
+          } catch {
+            throw new Error(`${d.name} okunamadı.`);
+          }
+        }),
+      );
+      const t =
+        tablolar.length === 1
+          ? tablolar[0]
+          : tablolariBirlestir(
+              tablolar,
+              dosyalar.map((d) => d.name.replace(/\.[^.]+$/, "")),
+            );
       if (t.satirlar.length < 3)
         throw new Error("Dosyada en az 3 satır veri olmalı.");
-      onYukle(t, dosya.name);
+      onYukle(
+        t,
+        dosyalar.length === 1 ? dosyalar[0].name : `${dosyalar.length} dosya`,
+      );
     } catch (e) {
       setHata(e instanceof Error ? e.message : "Dosya okunamadı.");
     }
@@ -141,7 +166,7 @@ export default function VeriGirisi({
             onDrop={(e) => {
               e.preventDefault();
               setSurukleniyor(false);
-              dosyaIsle(e.dataTransfer.files[0]);
+              dosyaIsle(e.dataTransfer.files);
             }}
           >
             <FileArrowUpIcon
@@ -151,7 +176,7 @@ export default function VeriGirisi({
               aria-hidden
             />
             <p className="mt-3 text-[17px] font-semibold">
-              Dosyayı buraya sürükleyin
+              Dosyaları buraya sürükleyin
             </p>
             <p className="mt-1 text-[15px] text-metin-2">
               ya da{" "}
@@ -160,15 +185,17 @@ export default function VeriGirisi({
               </span>
             </p>
             <p className="mt-3 text-[13px] text-metin-3">
-              Excel (.xlsx), CSV ya da TXT. İlk satırda sütun adları olmalı.
+              Excel (.xlsx), CSV ya da TXT. Birden fazla dosya seçebilirsiniz,
+              aynı sütunlar alt alta birleşir. İlk satırda sütun adları olmalı.
             </p>
             <input
               ref={dosyaRef}
               type="file"
               accept=".xlsx,.csv,.txt,.tsv"
+              multiple
               className="hidden"
               onChange={(e) => {
-                dosyaIsle(e.target.files?.[0]);
+                dosyaIsle(e.target.files);
                 e.target.value = "";
               }}
             />

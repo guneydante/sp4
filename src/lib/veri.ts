@@ -6,10 +6,51 @@ export type Tablo = {
 };
 
 /**
+ * Birden fazla dosyayı alt alta birleştirir. Sütunlar adına göre eşleşir (büyük/küçük harf
+ * ve boşluk fark etmez); bir dosyada olmayan sütun boş kalır. Başa hangi dosyadan geldiğini
+ * gösteren "Dosya" sütunu eklenir, böylece dosyalar grafikte ayrı ayrı görülebilir.
+ */
+export function tablolariBirlestir(tablolar: Tablo[], adlar: string[]): Tablo {
+  const anahtar = (k: string) => k.trim().toLocaleLowerCase("tr");
+  const kolonlar: string[] = [];
+  const yer = new Map<string, number>();
+  for (const t of tablolar)
+    for (const k of t.kolonlar) {
+      const a = anahtar(k);
+      if (!yer.has(a)) {
+        yer.set(a, kolonlar.length);
+        kolonlar.push(k.trim());
+      }
+    }
+  const ortak = kolonlar.filter((k) =>
+    tablolar.every((t) => t.kolonlar.some((x) => anahtar(x) === anahtar(k))),
+  );
+  if (ortak.length < 2)
+    throw new Error(
+      "Dosyaların en az iki ortak sütunu olmalı (aynı sütun adları). Dosyaları tek tek yükleyebilirsiniz.",
+    );
+  const satirlar: string[][] = [];
+  tablolar.forEach((t, i) => {
+    const sira = t.kolonlar.map((k) => yer.get(anahtar(k))!);
+    for (const r of t.satirlar) {
+      const yeni = kolonlar.map(() => "");
+      r.forEach((h, j) => (yeni[sira[j]] = h));
+      satirlar.push([adlar[i] || `Dosya ${i + 1}`, ...yeni]);
+    }
+  });
+  const dosyaAdi = kolonlar.some((k) => anahtar(k) === "dosya")
+    ? "Kaynak dosya"
+    : "Dosya";
+  return { kolonlar: [dosyaAdi, ...kolonlar], satirlar };
+}
+
+/**
  * Türkçe ve İngilizce sayı biçimlerini okur:
  * "3,5" → 3.5, "1.234,5" → 1234.5, "1,234.5" → 1234.5, "%12" → 12.
  */
-export function sayiOku(ham: string | number | null | undefined): number | null {
+export function sayiOku(
+  ham: string | number | null | undefined,
+): number | null {
   if (ham === null || ham === undefined) return null;
   if (typeof ham === "number") return isFinite(ham) ? ham : null;
   let s = ham.trim().replace(/\s|%|₺|\$|€/g, "");
@@ -21,8 +62,8 @@ export function sayiOku(ham: string | number | null | undefined): number | null 
     else s = s.replace(/,/g, "");
   } else if (sonVirgul >= 0) {
     // Tek virgül ondalık ayracıdır; birden çok virgül binlik ayracıdır
-    s = (s.match(/,/g)!.length === 1) ? s.replace(",", ".") : s.replace(/,/g, "");
-  } else if (sonNokta >= 0 && (s.match(/\./g)!.length > 1)) {
+    s = s.match(/,/g)!.length === 1 ? s.replace(",", ".") : s.replace(/,/g, "");
+  } else if (sonNokta >= 0 && s.match(/\./g)!.length > 1) {
     s = s.replace(/\./g, "");
   }
   if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return null;
@@ -44,7 +85,9 @@ export function sayisalMi(t: Tablo, kolon: number): boolean {
 }
 
 function temizle(satirlar: string[][]): Tablo {
-  const dolu = satirlar.filter((s) => s.some((h) => String(h ?? "").trim() !== ""));
+  const dolu = satirlar.filter((s) =>
+    s.some((h) => String(h ?? "").trim() !== ""),
+  );
   if (!dolu.length) return { kolonlar: [], satirlar: [] };
   const genislik = Math.max(...dolu.map((s) => s.length));
   const normal = dolu.map((s) =>
@@ -81,12 +124,20 @@ export async function dosyaOku(dosya: File): Promise<Tablo> {
     const satirlar = await readSheet(dosya);
     return temizle(
       satirlar.map((s) =>
-        s.map((h) => (h === null ? "" : h instanceof Date ? h.toISOString().slice(0, 10) : String(h))),
+        s.map((h) =>
+          h === null
+            ? ""
+            : h instanceof Date
+              ? h.toISOString().slice(0, 10)
+              : String(h),
+        ),
       ),
     );
   }
   if (ad.endsWith(".xls")) {
-    throw new Error("Eski .xls biçimi desteklenmiyor. Dosyayı Excel'de .xlsx veya .csv olarak kaydedin.");
+    throw new Error(
+      "Eski .xls biçimi desteklenmiyor. Dosyayı Excel'de .xlsx veya .csv olarak kaydedin.",
+    );
   }
   return metinOku(await dosya.text());
 }

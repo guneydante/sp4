@@ -124,3 +124,12 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - 5 Likert soru (s3, i3, o3, d2, y2) çıkarıldı, yerine 5 durum sorusu geldi (sc1..sc5). Toplam yine 17.
 - Her seçenek birkaç boyuta puan verir; hesapta bir Likert soru gibi sayılır (profilHesapla).
 - Her meslek (18 alan) kendi durum metinlerini ve hedef açıklamasını alır: src/lib/alanSorulari.ts. Seçenek sırası her meslekte aynı davranış tipine karşılık gelir, puanlar isTesti.ts'deki sc1..sc5'ten gelir; böylece dünya grafiği karşılaştırılabilir kalır. "Diğer" genel metinleri görür. Likert sorular ortak.
+
+## Test: son sonuç saklanır, "Tekrar çöz" (2026-12-13)
+- Test bitince sonuç tarayıcıda (localStorage "sp4-son-sonuc") saklanır; /test yenilenince sonuç ekranı geri gelir. KVKK metnine eklendi.
+- Sonuç kartının sağ üstünde "Tekrar çöz": kaydı siler, test baştan başlar, yeni cevaplar eskinin yerine geçer.
+- Test kartı artık veri yüklendikten sonra analiz ekranının altında da görünür (önceden kayboluyordu).
+
+## Birden fazla dosya yükleme (2026-12-13)
+- Dosya seçerken ya da sürüklerken birden fazla dosya verilebilir. Sütunlar adına göre eşleşip alt alta birleşir (tablolariBirlestir, veri.ts); başa "Dosya" sütunu eklenir ve grafikte "Renkle ayır" ile dosyalar ayrı renkte görünür.
+- En az iki ortak sütun yoksa hata verir, dosyaları tek tek yüklemek önerilir.

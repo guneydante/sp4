@@ -62,3 +62,8 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - 2xl (1536px ve üstü) ekranda sayfa 1840px genişliğe yayılır: solda Karşılaştırma ve 4 rakam kutusu, ortada grafik ve çizgi seçici, sağda "Bir birim daha ne getirir?". Sekmeler altta tam genişlik.
 - Daha küçük ekranlarda (laptop, telefon) eski alt alta düzen aynen duruyor. Telefon optimizasyonu sonra yapılacak.
 - Çizgi şekli "?" baloncuklarında personel ve aylık satış örneği ve şekli gösteren minik çizim var.
+
+## Açılır listeler ve Öne çıkanlar (2026-12-13)
+- Windows'un kendi açılır listesi yerine AcilirListe.tsx: yumuşak köşeli, animasyonlu, klavyeyle (oklar, Enter, Esc, harfle atlama) kullanılır, odak modunda da uyumlu.
+- İlk görünümde "Öne çıkanlar" kartı (lib/icgoru.ts): bir birim daha ne getirir, beklenenden en çok yukarıda ve aşağıda kalan satır (1,5 standart sapma ve %10 eşiği), en verimli grup (en az 3 satırlı gruplar, Welch testi; kesin değilse "Fark henüz kesin değil" yazar).
+- 4 rakam kutusu kaldırıldı (bilgileri Özet sekmesinde var). Seviye kutuları ve Notlar katlanır bölüme alındı.

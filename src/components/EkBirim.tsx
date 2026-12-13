@@ -1,5 +1,6 @@
 "use client";
 
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import {
   artisEtkisi,
@@ -160,8 +161,17 @@ export default function EkBirim({
           </p>
 
           {m.kademeler.length > 0 && (
-            <>
-              <div className="mt-5 grid grid-cols-3 gap-2">
+            <details className="group mt-4">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[15px] font-medium text-vurgu">
+                <CaretRightIcon
+                  size={12}
+                  weight="bold"
+                  className="transition group-open:rotate-90"
+                  aria-hidden
+                />
+                Küçük ve büyük yerlerde fark var mı?
+              </summary>
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 {m.kademeler.map((k, i) => (
                   <Belir
                     key={k.ad}
@@ -184,7 +194,7 @@ export default function EkBirim({
               <p className="mt-3 text-[13px] leading-relaxed text-metin-2">
                 {egilimCumle}
               </p>
-            </>
+            </details>
           )}
         </div>
 

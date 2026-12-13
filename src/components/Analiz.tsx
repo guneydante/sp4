@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
+import AcilirListe from "./AcilirListe";
 import {
   aykiriDegerler,
   guvenilirlik,
@@ -23,12 +24,16 @@ import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
+import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
 import { AkisYazi, Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
 import {
   CaretRightIcon,
   CheckIcon,
   DownloadSimpleIcon,
+  MapPinIcon,
   QuestionIcon,
+  StarIcon,
+  TrendUpIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 
@@ -106,39 +111,6 @@ function Rozet({
   );
 }
 
-function Gosterge({
-  baslik,
-  deger,
-  alt,
-  ipucu,
-  sira = 0,
-}: {
-  baslik: string;
-  deger: string;
-  alt?: string;
-  ipucu?: string;
-  sira?: number;
-}) {
-  return (
-    <Belir
-      sira={sira}
-      className="kalk rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-5"
-    >
-      <div title={ipucu}>
-        <div className="text-[13px] font-medium text-metin-2">{baslik}</div>
-        <div className="sayi mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px] 2xl:text-[26px]">
-          {deger}
-        </div>
-        {alt && (
-          <div className="mt-1 text-[13px] leading-snug text-metin-2">
-            {alt}
-          </div>
-        )}
-      </div>
-    </Belir>
-  );
-}
-
 function Secim({
   etiket,
   deger,
@@ -152,22 +124,71 @@ function Secim({
   onChange: (v: number) => void;
   bosEtiket?: string;
 }) {
+  const etiketId = useId();
+  const liste = bosEtiket
+    ? [{ deger: -1, ad: bosEtiket }, ...secenekler]
+    : secenekler;
   return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className="px-1 text-[13px] text-metin-2">{etiket}</span>
-      <select
-        value={deger}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="acilir w-full rounded-[10px] bg-dolgu px-3 py-2 text-[15px] text-metin outline-none"
-      >
-        {bosEtiket && <option value={-1}>{bosEtiket}</option>}
-        {secenekler.map((s) => (
-          <option key={s.deger} value={s.deger}>
-            {s.ad}
-          </option>
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span id={etiketId} className="px-1 text-[13px] text-metin-2">
+        {etiket}
+      </span>
+      <AcilirListe
+        deger={deger}
+        secenekler={liste}
+        onChange={onChange}
+        etiketId={etiketId}
+      />
+    </div>
+  );
+}
+
+const ICGORU_IKON: Record<Icgoru["tur"], React.ReactNode> = {
+  getiri: <TrendUpIcon size={18} weight="bold" />,
+  iyi: <StarIcon size={18} weight="fill" />,
+  grup: <MapPinIcon size={18} weight="fill" />,
+  dikkat: <WarningCircleIcon size={18} weight="fill" />,
+};
+
+/** İlk bakışta okunacak birkaç kısa bulgu. */
+function OneCikanlar({ liste }: { liste: Icgoru[] }) {
+  return (
+    <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-5">
+      <h2 className="px-1 text-[17px] font-semibold tracking-tight">
+        Öne çıkanlar
+      </h2>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">
+        {liste.map((o) => (
+          <li
+            key={o.baslik}
+            className="flex gap-3 rounded-[14px] bg-dolgu-2 px-3.5 py-3"
+          >
+            <span
+              className="mt-0.5 shrink-0"
+              style={{
+                color:
+                  o.tur === "dikkat"
+                    ? "var(--kritik)"
+                    : o.tur === "iyi"
+                      ? "var(--seri-2)"
+                      : "var(--vurgu)",
+              }}
+              aria-hidden
+            >
+              {ICGORU_IKON[o.tur]}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-snug">
+                {o.baslik}
+              </span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
+                {o.metin}
+              </span>
+            </span>
+          </li>
         ))}
-      </select>
-    </label>
+      </ul>
+    </Belir>
   );
 }
 
@@ -349,6 +370,20 @@ export default function Analiz({
     return { p, s, regler, ay, ver, tx: tanimlayici(xs), ty: tanimlayici(ys) };
   }, [xs, ys, yeterli]);
 
+  const icgoruler = useMemo(
+    () =>
+      yeterli && xK !== yK
+        ? oneCikanlar(
+            veri,
+            adSade(xAdi),
+            adSade(yAdi),
+            birimAyikla(yAdi),
+            grupK >= 0 ? tablo.kolonlar[grupK] : null,
+          )
+        : [],
+    [veri, yeterli, xK, yK, xAdi, yAdi, grupK, tablo],
+  );
+
   const grupSirasi = useMemo(
     () => (grupK < 0 ? [] : kategorikFrekans(veri.map((v) => v.grup))),
     [veri, grupK],
@@ -497,9 +532,23 @@ export default function Analiz({
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start">
+    <div
+      ref={grafikRef}
+      className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start"
+    >
+      {icgoruler.length > 0 && (
+        <div className="2xl:col-start-1 2xl:row-start-1">
+          <OneCikanlar liste={icgoruler} />
+        </div>
+      )}
       {/* Neyi neyle karşılaştırıyoruz */}
-      <Belir className="2xl:col-start-1 2xl:row-start-1">
+      <Belir
+        className={
+          icgoruler.length > 0
+            ? "2xl:col-start-1 2xl:row-start-2"
+            : "2xl:col-start-1 2xl:row-start-1"
+        }
+      >
         <Kart className="p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
             <h2 className="text-[17px] font-semibold tracking-tight">
@@ -550,10 +599,7 @@ export default function Analiz({
       ) : (
         <>
           {/* Grafik */}
-          <div
-            ref={grafikRef}
-            className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
-          >
+          <div className="2xl:col-start-2 2xl:row-span-2 2xl:row-start-1">
             <Belir sira={1}>
               <Kart className="p-4 sm:p-6">
                 <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
@@ -683,42 +729,6 @@ export default function Analiz({
               />
             </div>
           )}
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 2xl:col-start-1 2xl:row-start-2 2xl:grid-cols-2">
-            <Gosterge
-              sira={1}
-              baslik="Satır sayısı"
-              deger={String(veri.length)}
-              alt={xK === yK ? "İki seçim aynı sütun" : "Hesaba giren satır"}
-            />
-            <Gosterge
-              sira={2}
-              baslik="Bağ ne kadar güçlü?"
-              deger={iliskiGucu(sonuc.p.r).replace(/^./, (c) =>
-                c.toLocaleUpperCase("tr"),
-              )}
-              alt={`${sonuc.p.r >= 0 ? "Biri artınca diğeri de artıyor" : "Biri artınca diğeri azalıyor"}. ${guv.etiket}.`}
-            />
-            <Gosterge
-              sira={3}
-              baslik="Farkı ne kadar açıklıyor?"
-              deger={reg.hata ? "-" : yuzdeYaz(reg.r2)}
-              alt={
-                reg.hata ??
-                `${yAdi} farklarının bu kadarı ${xAdi} ile açıklanıyor`
-              }
-            />
-            <Gosterge
-              sira={4}
-              baslik="Sıra dışı satır"
-              deger={String(dikkatKume.size)}
-              alt={
-                dikkatKume.size
-                  ? "Bir göz atmanızı öneririz"
-                  : "Sıra dışı satır yok"
-              }
-            />
-          </div>
 
           <div className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
             <SegmentliKontrol
@@ -1283,8 +1293,16 @@ function ModelKarsilastirma({
           </p>
         )}
       </div>
-      <div>
-        <h4 className="text-[15px] font-semibold text-metin">Notlar</h4>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[15px] font-semibold text-metin">
+          <CaretRightIcon
+            size={12}
+            weight="bold"
+            className="text-metin-3 transition group-open:rotate-90"
+            aria-hidden
+          />
+          Notlar
+        </summary>
         <ul className="mt-1 list-disc space-y-1 pl-4 text-metin-2">
           <li>
             Uyum, çizginin farkların ne kadarını yakaladığını gösterir. Yüksek
@@ -1302,7 +1320,7 @@ function ModelKarsilastirma({
             Puanlar yakınsa basit çizgiyi seçin; karmaşık çizgi veriyi ezberler.
           </li>
         </ul>
-      </div>
+      </details>
     </div>
   );
 }

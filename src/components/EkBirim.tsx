@@ -73,7 +73,7 @@ function SayiKutusu({
   ipucu?: string;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5">
+    <label data-rapor-satir className="flex min-w-0 flex-col gap-1.5">
       <span className="px-1 text-[13px] text-metin-2">{etiket}</span>
       <input
         inputMode="decimal"
@@ -218,15 +218,17 @@ export default function EkBirim({
                     sira={i + 1}
                     className="rounded-[14px] bg-dolgu-2 px-3 py-3"
                   >
-                    <div className="text-[12px] text-metin-2">
-                      {k.ad} seviyede
-                      <span className="sayi"> ({yaz(k.x)})</span>
-                    </div>
-                    <div className="sayi mt-1 text-[20px] font-semibold tracking-tight">
-                      {isaretli(k.deger)}
-                    </div>
-                    <div className="sayi mt-0.5 text-[11px] leading-snug text-metin-3">
-                      {isaretli(k.alt)} ile {isaretli(k.ust)}
+                    <div data-rapor-satir>
+                      <div className="text-[12px] text-metin-2">
+                        {k.ad} seviyede
+                        <span className="sayi"> ({yaz(k.x)})</span>
+                      </div>
+                      <div className="sayi mt-1 text-[20px] font-semibold tracking-tight">
+                        {isaretli(k.deger)}
+                      </div>
+                      <div className="sayi mt-0.5 text-[11px] leading-snug text-metin-3">
+                        {isaretli(k.alt)} ile {isaretli(k.ust)}
+                      </div>
                     </div>
                   </Belir>
                 ))}

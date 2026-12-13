@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  grafikGorseli,
+  raporIndir,
+  tuvaliIndir,
+  type GrafikBilgi,
+} from "@/lib/rapor";
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import AcilirListe from "./AcilirListe";
 import {
@@ -139,7 +145,7 @@ function Secim({
     ? [{ deger: -1, ad: bosEtiket }, ...secenekler]
     : secenekler;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <div data-rapor-satir className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span id={etiketId} className="px-1 text-[13px] text-metin-2">
         {etiket}
       </span>
@@ -229,14 +235,20 @@ function OneCikanlar({
                     {ICGORU_IKON[o.tur]}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-semibold leading-snug">
+                    <span
+                      data-rapor-ara
+                      className="block text-[15px] font-semibold leading-snug"
+                    >
                       {o.baslik}
                     </span>
                     <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
                       {o.metin}
                     </span>
                     {tiklanir && (
-                      <span className="mt-1 block text-[12px] font-medium text-vurgu">
+                      <span
+                        data-rapor-gizle
+                        className="mt-1 block text-[12px] font-medium text-vurgu"
+                      >
                         {acik
                           ? "Grafikte gösteriliyor. Kapatmak için tıklayın"
                           : "Grafikte göster"}
@@ -247,7 +259,9 @@ function OneCikanlar({
                 <details className="group px-3.5 pb-2.5 pl-[42px]">
                   <summary className="cursor-pointer list-none text-[12px] text-metin-3 hover:text-metin-2 [&::-webkit-details-marker]:hidden">
                     <span className="group-open:hidden">Nasıl hesaplandı?</span>
-                    <span className="hidden group-open:inline">Kapat</span>
+                    <span data-rapor-gizle className="hidden group-open:inline">
+                      Kapat
+                    </span>
                   </summary>
                   <p className="mt-1 text-[12px] leading-snug text-metin-2">
                     {o.nasil}
@@ -312,39 +326,6 @@ const thSinif =
   "px-3 py-2 text-left text-[12px] font-medium text-metin-2 border-b border-ayrac";
 const tdSinif = "sayi px-3 py-2.5 text-[15px] border-b border-ayrac/60";
 
-function indir(ad: string, icerik: Blob) {
-  const url = URL.createObjectURL(icerik);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = ad;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function csvHucre(v: string | number): string {
-  const s =
-    typeof v === "number"
-      ? isFinite(v)
-        ? String(v).replace(".", ",")
-        : ""
-      : v;
-  return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-/** SVG'deki CSS değişkenlerini o anki tema renkleriyle değiştirir (PNG'ye aktarmak için). */
-function degiskenleriCoz(metin: string): string {
-  const stil = getComputedStyle(document.documentElement);
-  return metin
-    .replace(
-      /var\((--[\w-]+)\)/g,
-      (_, ad: string) => stil.getPropertyValue(ad).trim() || "#000",
-    )
-    .replace(
-      /font-family="[^"]*"/g,
-      'font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif"',
-    );
-}
-
 // ---------- Ana bileşen ----------
 
 export default function Analiz({
@@ -390,6 +371,9 @@ export default function Analiz({
     sayisalKolonlar[1] ?? sayisalKolonlar[0] ?? 0,
   );
   const svgRef = useRef<SVGSVGElement>(null);
+  const [hazirlaniyor, setHazirlaniyor] = useState<"rapor" | "grafik" | null>(
+    null,
+  );
   const grafikRef = useRef<HTMLDivElement>(null);
   // Veri yüklenince ilk iş grafiği göster: sayfa grafiğe kendiliğinden kayar.
   useEffect(() => {
@@ -573,77 +557,65 @@ export default function Analiz({
     };
   });
 
-  function pngIndir() {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const w = svg.width.baseVal.value;
-    const h = svg.height.baseVal.value;
-    const metin = degiskenleriCoz(new XMLSerializer().serializeToString(svg));
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      c.width = w * 2;
-      c.height = h * 2;
-      const ctx = c.getContext("2d")!;
-      ctx.scale(2, 2);
-      ctx.fillStyle =
-        getComputedStyle(document.documentElement)
-          .getPropertyValue("--yuzey")
-          .trim() || "#ffffff";
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0);
-      c.toBlob((b) => b && indir(`sacilim-${xAdi}-${yAdi}.png`, b));
+  function grafikBilgisi(): GrafikBilgi {
+    const cizgi = reg && !reg.hata && !verimlilikGorunumu;
+    return {
+      baslik: `${xAdi} ve ${yAdi}`,
+      altBaslik: `${kaynak}, ${veri.length} kayıt${aktifFiltre ? `. Gösterilen: ${aktifFiltre}` : ""}${
+        aktifIcgoru ? `. Vurgulanan: ${aktifIcgoru.baslik}` : ""
+      }`,
+      efsane: [
+        ...(grupK >= 0 ? efsane : []),
+        ...(cizgi
+          ? [
+              {
+                ad: `Çizgi: ${MODEL_ADLARI[model].toLocaleLowerCase("tr")}`,
+                renk: "#1d1d1f",
+                cizgi: true,
+              },
+            ]
+          : []),
+      ].map((e) => ({
+        ...e,
+        renk: e.renk.startsWith("var(")
+          ? getComputedStyle(document.documentElement)
+              .getPropertyValue(e.renk.slice(4, -1))
+              .trim() || "#0a66d8"
+          : e.renk,
+      })),
+      not: `Her nokta bir kayıt. Yatay: ${xAdi}, dikey: ${yAdi}.${
+        sonuc
+          ? ` Bağın gücü: ${guvenilirlik(sonuc.p.p).etiket.toLocaleLowerCase("tr")}.`
+          : ""
+      }`,
     };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(metin);
   }
 
-  function csvIndir() {
-    if (!sonuc) return;
-    const r = sonuc.regler[model];
-    const tahminHarita = new Map(
-      r.kullanilanIndeksler.map((idx, j) => [idx, j]),
-    );
-    const baslik = [
-      "Kayıt",
-      ...(grupK >= 0 ? [tablo.kolonlar[grupK]] : []),
-      xAdi,
-      yAdi,
-      "Beklenen değer",
-      "Fark (gerçek − beklenen)",
-      "Sonuca etkisi",
-      "Dikkat çekiyor",
-      "Birim başına sonuç",
-      "Verimlilik puanı %",
-      "Verimlilik sırası",
-      "Verimlilik bölgesi",
-      "En iyiler çizgisinde",
-    ];
-    const satirlar = veri.map((v, i) => {
-      const j = tahminHarita.get(i);
-      const vs = verHarita.get(i);
-      return [
-        v.etiket,
-        ...(grupK >= 0 ? [v.grup] : []),
-        v.x,
-        v.y,
-        j !== undefined ? r.tahminler[j] : NaN,
-        j !== undefined ? r.artiklar[j] : NaN,
-        j !== undefined ? r.cook[j] : NaN,
-        dikkatKume.has(i) ? "Evet" : "Hayır",
-        vs?.oran ?? NaN,
-        vs?.goreliVerimlilik ?? NaN,
-        vs?.sira ?? NaN,
-        vs?.bolge ?? "",
-        vs?.sinirda ? "Evet" : "Hayır",
-      ];
-    });
-    const metin =
-      "﻿" +
-      [baslik, ...satirlar].map((s) => s.map(csvHucre).join(";")).join("\r\n");
-    indir(
-      "sp4-analiz-sonuclari.csv",
-      new Blob([metin], { type: "text/csv;charset=utf-8" }),
-    );
+  async function grafigiIndir() {
+    if (!svgRef.current || hazirlaniyor) return;
+    setHazirlaniyor("grafik");
+    try {
+      const c = await grafikGorseli(svgRef.current, grafikBilgisi());
+      tuvaliIndir(c, `sp4-grafik-${xAdi}-${yAdi}.png`);
+    } finally {
+      setHazirlaniyor(null);
+    }
+  }
+
+  async function raporuIndir() {
+    if (!grafikRef.current || hazirlaniyor) return;
+    setHazirlaniyor("rapor");
+    try {
+      await raporIndir(grafikRef.current, svgRef.current, {
+        kaynak,
+        kayit: veri.length,
+        xAdi,
+        yAdi,
+        grafik: grafikBilgisi(),
+      });
+    } finally {
+      setHazirlaniyor(null);
+    }
   }
 
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
@@ -732,13 +704,19 @@ export default function Analiz({
                       {xAdi} ve {yAdi}
                     </h2>
                     {grupSirasi.length > 1 && grupSirasi.length <= 12 && (
-                      <p className="mt-1 text-[12px] text-metin-3">
+                      <p
+                        data-rapor-gizle
+                        className="mt-1 text-[12px] text-metin-3"
+                      >
                         {aktifFiltre
                           ? `Sadece ${aktifFiltre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
                           : "Birine tıklayın, grafikte sadece o görünsün."}
                       </p>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2">
+                    <div
+                      data-rapor-gizle
+                      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2"
+                    >
                       {grupSirasi.length > 1 && grupSirasi.length <= 12
                         ? grupSirasi.map((g) => {
                             const acik = aktifFiltre === g.etiket;
@@ -831,14 +809,22 @@ export default function Analiz({
                     </div>
                   </div>
                   <div className="ml-auto flex gap-2">
-                    <Dugme onClick={pngIndir}>
+                    <Dugme onClick={grafigiIndir}>
                       <IndirIkonu />
-                      Grafik
+                      {hazirlaniyor === "grafik"
+                        ? "Hazırlanıyor"
+                        : "Grafiği indir"}
                     </Dugme>
-                    <Dugme onClick={csvIndir}>
+                    <button
+                      type="button"
+                      onClick={raporuIndir}
+                      className="bas flex items-center gap-1.5 rounded-full bg-vurgu px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90"
+                    >
                       <IndirIkonu />
-                      Excel (CSV)
-                    </Dugme>
+                      {hazirlaniyor === "rapor"
+                        ? "Hazırlanıyor"
+                        : "Raporu indir"}
+                    </button>
                   </div>
                 </div>
                 <div
@@ -1359,7 +1345,7 @@ function ModelListesi({
       <h3 className="text-[17px] font-semibold tracking-tight">
         Çizginin şekli
       </h3>
-      <p className="mb-3 mt-0.5 text-[13px] text-metin-2">
+      <p data-rapor-gizle className="mb-3 mt-0.5 text-[13px] text-metin-2">
         Birine dokunun, grafikteki çizgi değişsin.
       </p>
       <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
@@ -1373,6 +1359,7 @@ function ModelListesi({
               disabled={!!r.hata}
               onClick={() => setModel(m)}
               aria-pressed={secili}
+              data-rapor-metin={`${MODEL_ADLARI[m]}${secili ? " (seçili)" : ""}${m === enIyiModel ? " (en uygun)" : ""}: ${r.hata ?? `uyum ${yuzdeYaz(r.duzeltilmisR2)}${g.guvenli ? "" : ", zayıf"}. ${MODEL_TEKNIK[m].aciklama}`}`}
               className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition ${i ? "border-t border-ayrac/60" : ""} ${
                 r.hata ? "opacity-50" : "hover:bg-dolgu"
               }`}

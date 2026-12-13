@@ -133,3 +133,10 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Birden fazla dosya yükleme (2026-12-13)
 - Dosya seçerken ya da sürüklerken birden fazla dosya verilebilir. Sütunlar adına göre eşleşip alt alta birleşir (tablolariBirlestir, veri.ts); başa "Dosya" sütunu eklenir ve grafikte "Renkle ayır" ile dosyalar ayrı renkte görünür.
 - En az iki ortak sütun yoksa hata verir, dosyaları tek tek yüklemek önerilir.
+
+## Raporu indir ve Grafiği indir (2026-12-13)
+- Analiz ekranındaki eski "Grafik" (PNG) ve "Excel (CSV)" düğmeleri kaldırıldı (kullanıcı: indirilen grafik ve Excel tek başına anlaşılmıyordu).
+- "Raporu indir": tarayıcıda jsPDF ile SP4 logolu A4 PDF (src/lib/rapor.ts). Ekrandaki kartların metninden kurulur (ekranda ne yazıyorsa raporda o): öne çıkanlar ve nasıl hesaplandı, karşılaştırma seçimleri, grafik, çizgiler, notlar, bir birim daha, tahmin, açık sekme. Türkçe harfler için public/fonts/Inter-*.ttf yalnızca tıklanınca indirilir.
+- Rapora girmesin istenen öğeye data-rapor-gizle, "etiket: değer" tek satır olsun istenene data-rapor-satir, alt başlığa data-rapor-ara, özel metne data-rapor-metin konur.
+- "Grafiği indir": başlık, kaynak, efsane, çizgi adı ve açıklama notlu, 3 kat çözünürlükte PNG. Odak modu açık olsa da rapor ve grafik beyaz zeminli çıkar.
+- İndirilen dosya adları Türkçe harfsiz (ör. sp4-rapor-personel-sayisi-aylik-satis.pdf).

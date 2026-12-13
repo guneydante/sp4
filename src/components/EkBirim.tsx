@@ -144,7 +144,7 @@ export default function EkBirim({
         {xSade} 1 arttığında {ySade} ne kadar değişiyor?
       </p>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.15fr] 2xl:grid-cols-1">
         <div>
           <div className="sayi text-[44px] font-semibold leading-none tracking-tight sm:text-[52px]">
             {isaretli(m.ortalama.deger)}
@@ -190,14 +190,14 @@ export default function EkBirim({
 
         <div className="rounded-[16px] bg-dolgu-2 p-4 sm:p-5">
           <h3 className="text-[17px] font-semibold tracking-tight">Tahmin</h3>
-          <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-3 2xl:grid-cols-2">
             <SayiKutusu
               etiket={`Şu anki ${xSade.toLocaleLowerCase("tr")}`}
               deger={suAn}
               onChange={setSuAn}
             />
             <SayiKutusu etiket="Eklenecek" deger={ek} onChange={setEk} />
-            <div className="col-span-2 sm:col-span-1">
+            <div className="col-span-2 sm:col-span-1 2xl:col-span-2">
               <SayiKutusu
                 etiket={`Birim başı maliyet${birim ? ` (${birim})` : ""}`}
                 deger={maliyet}

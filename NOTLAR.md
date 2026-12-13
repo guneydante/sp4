@@ -57,3 +57,8 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - "En kârlı sayıyı bul" (Tahmin kutusu, EkBirim.tsx): getiri azalıyorsa (x² terimi anlamlı ve eksi) ek birimin getirisinin maliyetin altına indiği sayı; azalma yoksa veri bir en iyi sayı göstermez ve bu açıkça yazılır. Verideki aralığın dışına çıkılmaz.
 - Tema anahtarı yerine "Odak modu"; açılıp kapanırken renkler 1,4 sn'de yumuşakça değişir (`.tema-gecis`). Hareket azaltma açıksa anında değişir.
 - Logo artık vektör (`SP4Logo.tsx`, potrace ile çizildi); PNG maskeler kaldırıldı. Sekme simgeleri vektörden üretildi.
+
+## 1920x1080 geniş pano (2026-12-13)
+- 2xl (1536px ve üstü) ekranda sayfa 1840px genişliğe yayılır: solda Karşılaştırma ve 4 rakam kutusu, ortada grafik ve çizgi seçici, sağda "Bir birim daha ne getirir?". Sekmeler altta tam genişlik.
+- Daha küçük ekranlarda (laptop, telefon) eski alt alta düzen aynen duruyor. Telefon optimizasyonu sonra yapılacak.
+- Çizgi şekli "?" baloncuklarında personel ve aylık satış örneği ve şekli gösteren minik çizim var.

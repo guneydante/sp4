@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   aykiriDegerler,
   guvenilirlik,
@@ -126,7 +126,7 @@ function Gosterge({
     >
       <div title={ipucu}>
         <div className="text-[13px] font-medium text-metin-2">{baslik}</div>
-        <div className="sayi mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+        <div className="sayi mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px] 2xl:text-[26px]">
           {deger}
         </div>
         {alt && (
@@ -296,6 +296,20 @@ export default function Analiz({
     sayisalKolonlar[1] ?? sayisalKolonlar[0] ?? 0,
   );
   const svgRef = useRef<SVGSVGElement>(null);
+  const grafikRef = useRef<HTMLDivElement>(null);
+  // Veri yüklenince ilk iş grafiği göster: sayfa grafiğe kendiliğinden kayar.
+  useEffect(() => {
+    const azalt = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const z = setTimeout(
+      () =>
+        grafikRef.current?.scrollIntoView({
+          behavior: azalt ? "auto" : "smooth",
+          block: "start",
+        }),
+      250,
+    );
+    return () => clearTimeout(z);
+  }, []);
 
   const kolonSecenek = (liste: number[]) =>
     liste.map((i) => ({ deger: i, ad: tablo.kolonlar[i] }));
@@ -483,9 +497,9 @@ export default function Analiz({
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start">
       {/* Neyi neyle karşılaştırıyoruz */}
-      <Belir>
+      <Belir className="2xl:col-start-1 2xl:row-start-1">
         <Kart className="p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
             <h2 className="text-[17px] font-semibold tracking-tight">
@@ -497,7 +511,7 @@ export default function Analiz({
                 `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 2xl:grid-cols-1">
             <Secim
               etiket="Ne koyuyorsunuz? (ör. çalışan)"
               deger={xK}
@@ -529,23 +543,148 @@ export default function Analiz({
       </Belir>
 
       {!yeterli || !sonuc || !reg || !guv ? (
-        <Kart className="p-6 text-[15px]">
+        <Kart className="p-6 text-[15px] 2xl:col-start-2 2xl:col-end-4 2xl:row-start-1">
           Seçilen sütunlarda en az 3 dolu satır gerekiyor. Şu an {veri.length}{" "}
           kayıt var.
         </Kart>
       ) : (
         <>
+          {/* Grafik */}
+          <div
+            ref={grafikRef}
+            className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
+          >
+            <Belir sira={1}>
+              <Kart className="p-4 sm:p-6">
+                <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
+                      {xAdi} ve {yAdi}
+                    </h2>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2">
+                      {efsane.map((e) => (
+                        <span key={e.ad} className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-2.5 w-2.5 rounded-full"
+                            style={{ background: e.renk }}
+                          />
+                          {e.ad}
+                        </span>
+                      ))}
+                      {!reg.hata && !verimlilikGorunumu && (
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-[2px] w-4 rounded"
+                            style={{ background: "var(--egri)" }}
+                          />
+                          Çizgi: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
+                        </span>
+                      )}
+                      {verimlilikGorunumu && (
+                        <>
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className="inline-block w-4 border-t-2 border-dashed"
+                              style={{ borderColor: "var(--seri-3)" }}
+                            />
+                            En iyiler çizgisi
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="inline-block w-4 border-t border-dotted border-metin-2" />
+                            Ortalamalar
+                          </span>
+                        </>
+                      )}
+                      {sekme === "dikkat" && (
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-3 w-3 rounded-full border-2"
+                            style={{ borderColor: "var(--kritik)" }}
+                          />
+                          Dikkat çeken
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="ml-auto flex gap-2">
+                    <Dugme onClick={pngIndir}>
+                      <IndirIkonu />
+                      Grafik
+                    </Dugme>
+                    <Dugme onClick={csvIndir}>
+                      <IndirIkonu />
+                      Excel (CSV)
+                    </Dugme>
+                  </div>
+                </div>
+                <div
+                  className={
+                    verimlilikGorunumu
+                      ? ""
+                      : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
+                  }
+                >
+                  <div className="min-w-0">
+                    <SacilimGrafigi
+                      ref={svgRef}
+                      yukseklik={verimlilikGorunumu ? 420 : 460}
+                      noktalar={noktalar}
+                      xAdi={xAdi}
+                      yAdi={yAdi}
+                      egri={
+                        !reg.hata && !verimlilikGorunumu
+                          ? reg.tahmin
+                          : undefined
+                      }
+                      sinir={
+                        verimlilikGorunumu
+                          ? sonuc.ver.sinirIndeksleri.map((i) => ({
+                              x: xs[i],
+                              y: ys[i],
+                            }))
+                          : undefined
+                      }
+                      ortalamaCizgileri={
+                        verimlilikGorunumu
+                          ? { x: sonuc.ver.xOrt, y: sonuc.ver.yOrt }
+                          : undefined
+                      }
+                    />
+                  </div>
+                  {!verimlilikGorunumu && (
+                    <ModelListesi
+                      sonuc={sonuc}
+                      model={model}
+                      setModel={setModel}
+                      enIyiModel={enIyiModel}
+                      yAdi={yAdi}
+                    />
+                  )}
+                </div>
+                {!verimlilikGorunumu && (
+                  <ModelKarsilastirma
+                    sonuc={sonuc}
+                    model={model}
+                    enIyiModel={enIyiModel}
+                  />
+                )}
+              </Kart>
+            </Belir>
+          </div>
+
           {xK !== yK && (
-            <EkBirim
-              key={`${xK}-${yK}`}
-              xs={xs}
-              ys={ys}
-              xAdi={xAdi}
-              yAdi={yAdi}
-            />
+            <div className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+              <EkBirim
+                key={`${xK}-${yK}`}
+                xs={xs}
+                ys={ys}
+                xAdi={xAdi}
+                yAdi={yAdi}
+              />
+            </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 2xl:col-start-1 2xl:row-start-2 2xl:grid-cols-2">
             <Gosterge
               sira={1}
               baslik="Satır sayısı"
@@ -581,182 +720,68 @@ export default function Analiz({
             />
           </div>
 
-          {/* Grafik */}
-          <Belir sira={2}>
-            <Kart className="p-4 sm:p-6">
-              <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
-                <div className="min-w-0">
-                  <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
-                    {xAdi} ve {yAdi}
-                  </h2>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2">
-                    {efsane.map((e) => (
-                      <span key={e.ad} className="flex items-center gap-1.5">
-                        <span
-                          className="inline-block h-2.5 w-2.5 rounded-full"
-                          style={{ background: e.renk }}
-                        />
-                        {e.ad}
-                      </span>
-                    ))}
-                    {!reg.hata && !verimlilikGorunumu && (
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className="inline-block h-[2px] w-4 rounded"
-                          style={{ background: "var(--egri)" }}
-                        />
-                        Çizgi: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
-                      </span>
-                    )}
-                    {verimlilikGorunumu && (
-                      <>
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block w-4 border-t-2 border-dashed"
-                            style={{ borderColor: "var(--seri-3)" }}
-                          />
-                          En iyiler çizgisi
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-4 border-t border-dotted border-metin-2" />
-                          Ortalamalar
-                        </span>
-                      </>
-                    )}
-                    {sekme === "dikkat" && (
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className="inline-block h-3 w-3 rounded-full border-2"
-                          style={{ borderColor: "var(--kritik)" }}
-                        />
-                        Dikkat çeken
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="ml-auto flex gap-2">
-                  <Dugme onClick={pngIndir}>
-                    <IndirIkonu />
-                    Grafik
-                  </Dugme>
-                  <Dugme onClick={csvIndir}>
-                    <IndirIkonu />
-                    Excel (CSV)
-                  </Dugme>
-                </div>
-              </div>
-              <div
-                className={
-                  verimlilikGorunumu
-                    ? ""
-                    : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
-                }
-              >
-                <div className="min-w-0">
-                  <SacilimGrafigi
-                    ref={svgRef}
-                    yukseklik={verimlilikGorunumu ? 420 : 460}
-                    noktalar={noktalar}
+          <div className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
+            <SegmentliKontrol
+              secenekler={SEKMELER}
+              deger={sekme}
+              onChange={setSekme}
+            />
+
+            <Kart className="overflow-hidden p-4 sm:p-6">
+              <SekmeGecisi anahtar={sekme}>
+                {sekme === "ozet" && (
+                  <OzetSekmesi
+                    sonuc={sonuc}
                     xAdi={xAdi}
                     yAdi={yAdi}
-                    egri={
-                      !reg.hata && !verimlilikGorunumu ? reg.tahmin : undefined
-                    }
-                    sinir={
-                      verimlilikGorunumu
-                        ? sonuc.ver.sinirIndeksleri.map((i) => ({
-                            x: xs[i],
-                            y: ys[i],
-                          }))
-                        : undefined
-                    }
-                    ortalamaCizgileri={
-                      verimlilikGorunumu
-                        ? { x: sonuc.ver.xOrt, y: sonuc.ver.yOrt }
+                    model={model}
+                    enIyiModel={enIyiModel}
+                    dikkatSayisi={dikkatKume.size}
+                    enVerimli={
+                      sonuc.ver.satirlar[0]
+                        ? veri[sonuc.ver.satirlar[0].indeks].etiket
                         : undefined
                     }
                   />
-                </div>
-                {!verimlilikGorunumu && (
-                  <ModelListesi
+                )}
+                {sekme === "iliski" && (
+                  <IliskiSekmesi
                     sonuc={sonuc}
                     model={model}
-                    setModel={setModel}
-                    enIyiModel={enIyiModel}
+                    tablo={tablo}
+                    sayisalKolonlar={sayisalKolonlar}
+                    xAdi={xAdi}
                     yAdi={yAdi}
                   />
                 )}
-              </div>
-              {!verimlilikGorunumu && (
-                <ModelKarsilastirma
-                  sonuc={sonuc}
-                  model={model}
-                  enIyiModel={enIyiModel}
-                />
-              )}
+                {sekme === "dagilim" && (
+                  <DagilimSekmesi
+                    tablo={tablo}
+                    kolon={dagilimK}
+                    setKolon={setDagilimK}
+                    sayisalKolonlar={sayisalKolonlar}
+                  />
+                )}
+                {sekme === "dikkat" && (
+                  <DikkatSekmesi
+                    sonuc={sonuc}
+                    veri={veri}
+                    xAdi={xAdi}
+                    yAdi={yAdi}
+                  />
+                )}
+                {sekme === "verimlilik" && (
+                  <VerimlilikSekmesi
+                    sonuc={sonuc}
+                    veri={veri}
+                    xAdi={xAdi}
+                    yAdi={yAdi}
+                    grupVar={grupK >= 0}
+                  />
+                )}
+              </SekmeGecisi>
             </Kart>
-          </Belir>
-
-          <SegmentliKontrol
-            secenekler={SEKMELER}
-            deger={sekme}
-            onChange={setSekme}
-          />
-
-          <Kart className="overflow-hidden p-4 sm:p-6">
-            <SekmeGecisi anahtar={sekme}>
-              {sekme === "ozet" && (
-                <OzetSekmesi
-                  sonuc={sonuc}
-                  xAdi={xAdi}
-                  yAdi={yAdi}
-                  model={model}
-                  enIyiModel={enIyiModel}
-                  dikkatSayisi={dikkatKume.size}
-                  enVerimli={
-                    sonuc.ver.satirlar[0]
-                      ? veri[sonuc.ver.satirlar[0].indeks].etiket
-                      : undefined
-                  }
-                />
-              )}
-              {sekme === "iliski" && (
-                <IliskiSekmesi
-                  sonuc={sonuc}
-                  model={model}
-                  tablo={tablo}
-                  sayisalKolonlar={sayisalKolonlar}
-                  xAdi={xAdi}
-                  yAdi={yAdi}
-                />
-              )}
-              {sekme === "dagilim" && (
-                <DagilimSekmesi
-                  tablo={tablo}
-                  kolon={dagilimK}
-                  setKolon={setDagilimK}
-                  sayisalKolonlar={sayisalKolonlar}
-                />
-              )}
-              {sekme === "dikkat" && (
-                <DikkatSekmesi
-                  sonuc={sonuc}
-                  veri={veri}
-                  xAdi={xAdi}
-                  yAdi={yAdi}
-                />
-              )}
-              {sekme === "verimlilik" && (
-                <VerimlilikSekmesi
-                  sonuc={sonuc}
-                  veri={veri}
-                  xAdi={xAdi}
-                  yAdi={yAdi}
-                  grupVar={grupK >= 0}
-                />
-              )}
-            </SekmeGecisi>
-          </Kart>
+          </div>
         </>
       )}
     </div>
@@ -1016,35 +1041,94 @@ function OzetSekmesi({
 
 const MODEL_OGRET: Record<
   ModelTuru,
-  { varsayar: string; soyler: string; ne: string }
+  {
+    varsayar: string;
+    soyler: string;
+    ne: string;
+    ornek: string;
+    f: (x: number) => number;
+  }
 > = {
   dogrusal: {
     varsayar: "Her ek birim aynı katkıyı yapar.",
     soyler: "1 birim artınca sonucun ortalama ne kadar arttığını.",
     ne: "Noktalar kabaca düz bir şerit gibi diziliyorsa. Çoğu iş sorusu için ilk tercih.",
+    ornek:
+      "Örnek: her yeni çalışan ayda yaklaşık 27 bin ₺ ciro ekler. 10. kişi de 20. kişi de aynı katkıyı yapar.",
+    f: (x) => x,
   },
   polinom2: {
     varsayar:
       "Katkı bir noktadan sonra azalır ya da artar; çizgi bir kez kıvrılır.",
     soyler: "Bir doyma ya da tepe noktası olup olmadığını.",
     ne: "Noktalar bir yerden sonra yatıklaşıyor ya da dikleşiyorsa. Verinin dışında yanıltabilir.",
+    ornek:
+      "Örnek: 12 kişiye kadar her yeni çalışan ciroyu artırır, sonrasında dükkân dolar ve katkı düşer.",
+    f: (x) => 1 - (1 - x) * (1 - x),
   },
   polinom3: {
     varsayar: "Katkı iniş çıkış yapar; çizgi iki kez kıvrılır.",
     soyler: "Dalgalı bir ilişkiyi.",
     ne: "Gerçekten dalgalı ve çok satırlı bir veride. Az veride ezber yapar.",
+    ornek:
+      "Örnek: ciro önce artar, bir dönem durgunlaşır, kadro büyüyünce yeniden artar.",
+    f: (x) =>
+      0.5 +
+      1.6 * (x - 0.5) * (x - 0.5) * (x - 0.5) * 4 * 0.5 +
+      0.15 * (x - 0.5),
   },
   logaritmik: {
     varsayar: "İlk birimler çok, sonrakiler az katkı yapar; sonuç hiç düşmez.",
     soyler: "Büyüdükçe ek yatırımın getirisinin ne kadar azaldığını.",
     ne: '"Bir noktadan sonra pek fark etmiyor" diyorsanız. Ör. çalışan sayısı, reklam bütçesi.',
+    ornek:
+      "Örnek: ilk 3 çalışan ciroyu çok artırır, 15. kişi ise sadece biraz ekler.",
+    f: (x) => Math.log(1 + 9 * x) / Math.log(10),
   },
   ustel: {
     varsayar: "Her ek birim bir öncekinden daha çok katkı yapar.",
     soyler: "Kartopu gibi hızlanan bir büyümeyi.",
     ne: "Büyüme giderek hızlanıyorsa (ör. üye sayısı). Ciro ile çalışan arasında nadiren doğrudur.",
+    ornek:
+      "Örnek: her yeni satışçı bir öncekinden daha çok ciro getirir. Mağazada pek görülmez.",
+    f: (x) => (Math.exp(2.5 * x) - 1) / (Math.exp(2.5) - 1),
   },
 };
+
+/** Çizginin şeklini gösteren minik resim (sadece şekil, veri değil). */
+function SekilCizimi({ f }: { f: (x: number) => number }) {
+  const g = 56;
+  const y = 30;
+  const n = 24;
+  const d = Array.from({ length: n + 1 }, (_, i) => {
+    const x = i / n;
+    const v = Math.min(1, Math.max(0, f(x)));
+    return `${i ? "L" : "M"}${(2 + x * (g - 4)).toFixed(1)},${(y - 3 - v * (y - 6)).toFixed(1)}`;
+  }).join("");
+  return (
+    <svg
+      width={g}
+      height={y}
+      viewBox={`0 0 ${g} ${y}`}
+      aria-hidden
+      className="shrink-0"
+    >
+      <path
+        d={`M2,${y - 2}H${g - 2}M2,2V${y - 2}`}
+        stroke="currentColor"
+        strokeOpacity={0.25}
+        fill="none"
+      />
+      <path
+        d={d}
+        stroke="var(--egri)"
+        strokeWidth={2}
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function ModelOgretici({ tur }: { tur: ModelTuru }) {
   const o = MODEL_OGRET[tur];
@@ -1059,6 +1143,10 @@ function ModelOgretici({ tur }: { tur: ModelTuru }) {
       </span>
       <span className="block">
         <b className="font-medium">Ne zaman seçilir:</b> {o.ne}
+      </span>
+      <span className="mt-2 flex items-center gap-2.5 rounded-[10px] bg-dolgu-2 px-2.5 py-2">
+        <SekilCizimi f={o.f} />
+        <span className="block text-[12px] leading-snug">{o.ornek}</span>
       </span>
     </span>
   );

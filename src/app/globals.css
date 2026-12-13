@@ -129,6 +129,14 @@ input[type="range"] {
     transform-origin: bottom;
     animation: cubuk-buyu 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+  @keyframes cubuk-yatay {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .cubuk-yatay {
+    transform-origin: left;
+    animation: cubuk-yatay 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
   @keyframes vurgu-gir {
     from { opacity: 0; transform: scale(0.4); }
     to { opacity: 1; transform: scale(1); }

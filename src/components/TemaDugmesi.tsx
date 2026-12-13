@@ -54,7 +54,7 @@ export default function TemaDugmesi() {
       className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ayrac bg-yuzey py-1 pl-2.5 pr-1 text-[13px] text-metin-2 transition hover:text-metin"
     >
       <EyeIcon size={14} weight={koyu ? "fill" : "bold"} />
-      <span>Odak modu</span>
+      <span className="hidden sm:inline">Odak modu</span>
       <span
         className={`relative block h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-500 ${koyu ? "bg-vurgu" : "bg-dolgu"}`}
       >

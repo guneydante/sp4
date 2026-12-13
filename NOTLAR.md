@@ -83,3 +83,9 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## KVKK metni (2026-12-13)
 - Üst çubukta "KVKK" bağlantısı, açılır pencere (KvkkMetni.tsx). Veri sorumlusu adı, adresi ve e-postası dosyanın başındaki sabitlere yazılınca metinde görünür; boşken "yakında eklenecek" yazar.
 - Metin gerçeğe dayanır: veriler tarayıcıda işlenir, çerez/analiz yok, sadece Odak modu tercihi localStorage'da, Vercel teknik kayıtları. Yayından önce hukukçu kontrolü önerildi.
+
+## Satışçı testi, /test (2026-12-13)
+- "Satışçılar arasında neredesin?" testi: sektör seçimi, 2-3 soru (hedef tutturma, 10 teklifin kaçı satışa dönüşüyor, satış süresi, otomotivde aylık araç), sonuçta her ölçü için çubuk, ortalama ve kaynak.
+- Veriler lib/satisKiyas.ts'te, her biri kaynaklı: RepVue 2025 3Ç (%43 hedef tutturuyor), RAIN Group (ortalama kazanma %47, en iyi %7 ~%75), Ebsta/Pavilion 2025 (yeni müşteri 91 gün), NADA/Roadster (ayda ~10 araç). Kaynağı olmayan rakam eklenmez; FMCG/perakende için kaynak yok, genel veriyle karşılaştırıyor.
+- Sonuç görseli 1200x627 PNG (LinkedIn), "LinkedIn'de paylaş" metinle paylaşım penceresi açar. Üst çubukta "Satışçı testi" bağlantısı.
+- 2. adım (kullanıcı seçti: ikisi birden): cevapları isimsiz toplamak için Vercel'de veritabanı gerekecek, KVKK metni güncellenecek.

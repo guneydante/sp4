@@ -71,3 +71,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Grafikte gösterme ve filtre (2026-12-13)
 - "Öne çıkanlar"daki bir bulguya tıklayınca ilgili noktalar grafikte büyür, adı yazılır, 3 kez nabız atar, diğerleri solar. Yeniden tıklama, grafikteki "Gösterilen" çipi ya da Esc kapatır. Telefonda grafik ekranda değilse grafiğe kayar.
 - Grafiğin üstündeki şehir/bölge adlarına tıklayınca sadece o grup görünür (eksenler ve çizgi aynı kalır, çizgi tüm veriden). Yeniden tıklayınca hepsi döner. 12'den fazla grup varsa eski sabit açıklama gösterilir.
+
+## Kendini ödeme hesabı ve iş dilinde çizgi adları (2026-12-13)
+- Tahmin kutusu: kişi başı maliyet tam tutar girilir (ör. 90.000 ₺/ay; veri "bin ₺" ise hesapta 1000'e bölünür). İsteğe bağlı kâr marjı (%): gereken ek satış = maliyet / marj. Marj boşsa satış doğrudan maliyetle karşılaştırılır ve bu yazılır. "En kârlı sayıyı bul" da marjı hesaba katar.
+- Çizgi adları: İstikrarlı büyüme, Doyum noktası, Durup yeniden büyüme, Azalan getiri, Hızlanan büyüme. "?" içinde "Ne zaman seçilir" iş senaryosuyla anlatılıyor.

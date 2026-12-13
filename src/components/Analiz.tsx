@@ -1200,7 +1200,7 @@ const MODEL_OGRET: Record<
   dogrusal: {
     varsayar: "Her ek birim aynı katkıyı yapar.",
     soyler: "1 birim artınca sonucun ortalama ne kadar arttığını.",
-    ne: "Noktalar kabaca düz bir şerit gibi diziliyorsa. Çoğu iş sorusu için ilk tercih.",
+    ne: "İşler oturmuş, büyüme düzenli giden dönemler. Her yeni kişi bir öncekine yakın katkı yapıyorsa. Çoğu iş sorusu için ilk tercih.",
     ornek:
       "Örnek: her yeni çalışan ayda yaklaşık 27 bin ₺ ciro ekler. 10. kişi de 20. kişi de aynı katkıyı yapar.",
     f: (x) => x,
@@ -1209,7 +1209,7 @@ const MODEL_OGRET: Record<
     varsayar:
       "Katkı bir noktadan sonra azalır ya da artar; çizgi bir kez kıvrılır.",
     soyler: "Bir doyma ya da tepe noktası olup olmadığını.",
-    ne: "Noktalar bir yerden sonra yatıklaşıyor ya da dikleşiyorsa. Verinin dışında yanıltabilir.",
+    ne: "Kapasite dolmaya başladığında: dükkân, depo ya da müşteri sayısı sınırlıysa, belli bir kadrodan sonra yeni kişi eskisi kadar katkı yapmaz.",
     ornek:
       "Örnek: 12 kişiye kadar her yeni çalışan ciroyu artırır, sonrasında dükkân dolar ve katkı düşer.",
     f: (x) => 1 - (1 - x) * (1 - x),
@@ -1217,7 +1217,7 @@ const MODEL_OGRET: Record<
   polinom3: {
     varsayar: "Katkı iniş çıkış yapar; çizgi iki kez kıvrılır.",
     soyler: "Dalgalı bir ilişkiyi.",
-    ne: "Gerçekten dalgalı ve çok satırlı bir veride. Az veride ezber yapar.",
+    ne: "Kadro büyürken bir dönem durgunluk (alışma, yatırım ya da düzen kurma dönemi) yaşanıp ardından yeniden büyüme geldiyse. Çok satırlı veride seçin; az veride yanıltır.",
     ornek:
       "Örnek: ciro önce artar, bir dönem durgunlaşır, kadro büyüyünce yeniden artar.",
     f: (x) =>
@@ -1228,7 +1228,7 @@ const MODEL_OGRET: Record<
   logaritmik: {
     varsayar: "İlk birimler çok, sonrakiler az katkı yapar; sonuç hiç düşmez.",
     soyler: "Büyüdükçe ek yatırımın getirisinin ne kadar azaldığını.",
-    ne: '"Bir noktadan sonra pek fark etmiyor" diyorsanız. Ör. çalışan sayısı, reklam bütçesi.',
+    ne: "Pazar ya da bölge doymaya yakınsa: ilk kişiler çok iş getirir, sonrakiler daha az. Satış ekipleri ve reklam bütçeleri için sık görülür.",
     ornek:
       "Örnek: ilk 3 çalışan ciroyu çok artırır, 15. kişi ise sadece biraz ekler.",
     f: (x) => Math.log(1 + 9 * x) / Math.log(10),
@@ -1236,7 +1236,7 @@ const MODEL_OGRET: Record<
   ustel: {
     varsayar: "Her ek birim bir öncekinden daha çok katkı yapar.",
     soyler: "Kartopu gibi hızlanan bir büyümeyi.",
-    ne: "Büyüme giderek hızlanıyorsa (ör. üye sayısı). Ciro ile çalışan arasında nadiren doğrudur.",
+    ne: "Ekip büyüdükçe birbirini besliyorsa (ör. her yeni satışçı yeni müşteri ağı getiriyorsa). Mağaza ve şube verilerinde nadirdir.",
     ornek:
       "Örnek: her yeni satışçı bir öncekinden daha çok ciro getirir. Mağazada pek görülmez.",
     f: (x) => (Math.exp(2.5 * x) - 1) / (Math.exp(2.5) - 1),
@@ -1427,7 +1427,8 @@ function ModelKarsilastirma({
         <p className="mt-1 text-[15px] text-metin">{kiyas}</p>
         {duzYeter && model !== "dogrusal" && (
           <p className="mt-1 text-metin-2">
-            Düz artış da neredeyse aynı uyuyor; anlatması en kolay olan o.
+            İstikrarlı büyüme çizgisi de neredeyse aynı uyuyor; anlatması en kolay
+            olan o.
           </p>
         )}
       </div>
@@ -1447,12 +1448,12 @@ function ModelKarsilastirma({
             olan daha iyi.
           </li>
           <li>
-            Düz artış: her ek birim aynı katkıyı yapar. Giderek yavaşlayan: ilk
-            birimler çok, sonrakiler az katkı yapar.
+            İstikrarlı büyüme: her ek birim aynı katkıyı yapar. Azalan getiri:
+            ilk birimler çok, sonrakiler az katkı yapar.
           </li>
           <li>
-            Dönen çizgiler, belli bir noktadan sonra düşüş de gösterebilir; az
-            veride yanıltabilir.
+            Doyum noktası ve duraklayıp yeniden büyüme çizgileri, belli bir
+            noktadan sonra düşüş de gösterebilir; az veride yanıltabilir.
           </li>
           <li>
             Puanlar yakınsa basit çizgiyi seçin; karmaşık çizgi veriyi ezberler.

@@ -253,11 +253,11 @@ export type ModelTuru =
 
 /** Arayüzde görünen sade adlar. */
 export const MODEL_ADLARI: Record<ModelTuru, string> = {
-  dogrusal: "Düz artış",
-  polinom2: "Bir noktada dönen",
-  polinom3: "İki kez dönen",
-  logaritmik: "Giderek yavaşlayan",
-  ustel: "Giderek hızlanan",
+  dogrusal: "İstikrarlı büyüme",
+  polinom2: "Doyum noktası",
+  polinom3: "Durup yeniden büyüme",
+  logaritmik: "Azalan getiri",
+  ustel: "Hızlanan büyüme",
 };
 
 /** Teknik adlar ve tek cümlelik iş dili açıklaması. */
@@ -270,11 +270,11 @@ export const MODEL_TEKNIK: Record<ModelTuru, { ad: string; aciklama: string }> =
     polinom2: {
       ad: "2. derece polinom",
       aciklama:
-        "Katkı bir noktadan sonra hızlanır ya da yavaşlar.",
+        "Bir noktadan sonra yeni birim eskisi kadar katkı yapmaz.",
     },
     polinom3: {
       ad: "3. derece polinom",
-      aciklama: "Katkı iniş çıkış yapabilir.",
+      aciklama: "Büyüme bir süre durur, sonra yeniden başlar.",
     },
     logaritmik: {
       ad: "Logaritmik",

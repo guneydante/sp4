@@ -28,6 +28,7 @@ import {
   CaretRightIcon,
   CheckIcon,
   DownloadSimpleIcon,
+  QuestionIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 
@@ -44,9 +45,9 @@ const MODELLER: ModelTuru[] = [
 type Sekme = "ozet" | "iliski" | "dagilim" | "dikkat" | "verimlilik";
 const SEKMELER: { id: Sekme; ad: string }[] = [
   { id: "ozet", ad: "Özet" },
-  { id: "iliski", ad: "İlişki ve tahmin" },
-  { id: "dagilim", ad: "Dağılım" },
-  { id: "dikkat", ad: "Dikkat çekenler" },
+  { id: "iliski", ad: "Bağ ve tahmin" },
+  { id: "dagilim", ad: "Değer aralıkları" },
+  { id: "dikkat", ad: "Sıra dışı olanlar" },
   { id: "verimlilik", ad: "Verimlilik" },
 ];
 
@@ -356,10 +357,10 @@ export default function Analiz({
     return (
       <Kart className="p-6">
         <p className="text-[17px] font-semibold">
-          Bu veride karşılaştırılacak iki sayı kolonu bulunamadı.
+          Bu veride karşılaştırılacak iki sayı sütunu bulunamadı.
         </p>
         <p className="mt-1 text-[15px] text-metin-2">
-          Grafik için en az iki sayısal kolon gerekir. Bulunan kolonlar:{" "}
+          Grafik için en az iki sütunda sayı olmalı. Bulunan sütunlar:{" "}
           {tablo.kolonlar.join(", ")}
         </p>
         <button
@@ -393,7 +394,7 @@ export default function Analiz({
       ek.push(
         `Verimlilik puanı %${vs.goreliVerimlilik.toFixed(0)}, ${vs.bolge.toLocaleLowerCase("tr")}`,
       );
-    if (sekme === "dikkat" && dikkatKume.has(i)) ek.push("Dikkat çeken kayıt");
+    if (sekme === "dikkat" && dikkatKume.has(i)) ek.push("Sıra dışı");
     return {
       id: i,
       x: v.x,
@@ -443,7 +444,7 @@ export default function Analiz({
       yAdi,
       "Beklenen değer",
       "Fark (gerçek − beklenen)",
-      "Etki skoru (Cook)",
+      "Sonuca etkisi",
       "Dikkat çekiyor",
       "Birim başına sonuç",
       "Verimlilik puanı %",
@@ -496,56 +497,41 @@ export default function Analiz({
                 `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Secim
-              etiket="Girdi (yatay eksen)"
+              etiket="Ne koyuyorsunuz? (ör. çalışan)"
               deger={xK}
               secenekler={kolonSecenek(sayisalKolonlar)}
               onChange={setXK}
             />
             <Secim
-              etiket="Sonuç (dikey eksen)"
+              etiket="Ne alıyorsunuz? (ör. ciro)"
               deger={yK}
               secenekler={kolonSecenek(sayisalKolonlar)}
               onChange={setYK}
             />
             <Secim
-              etiket="Renklendir"
+              etiket="Renkle ayır"
               deger={grupK}
               secenekler={kolonSecenek(metinKolonlar)}
               onChange={setGrupK}
               bosEtiket="Renk yok"
             />
             <Secim
-              etiket="Nokta adları"
+              etiket="Noktaların adı"
               deger={etiketK}
               secenekler={kolonSecenek(metinKolonlar)}
               onChange={setEtiketK}
               bosEtiket="Satır numarası"
             />
-            <label className="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
-              <span className="px-1 text-[13px] text-metin-2">Eğilim tipi</span>
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value as ModelTuru)}
-                className="acilir w-full rounded-[10px] bg-dolgu px-3 py-2 text-[15px] text-metin outline-none"
-              >
-                {MODELLER.map((m) => (
-                  <option key={m} value={m}>
-                    {MODEL_ADLARI[m]}
-                    {m === enIyiModel ? " (en uygun)" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
         </Kart>
       </Belir>
 
       {!yeterli || !sonuc || !reg || !guv ? (
         <Kart className="p-6 text-[15px]">
-          Seçilen kolonlarda en az 3 eksiksiz kayıt gerekiyor. Şu an{" "}
-          {veri.length} kayıt var.
+          Seçilen sütunlarda en az 3 dolu satır gerekiyor. Şu an {veri.length}{" "}
+          kayıt var.
         </Kart>
       ) : (
         <>
@@ -562,39 +548,35 @@ export default function Analiz({
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Gosterge
               sira={1}
-              baslik="Kayıt sayısı"
+              baslik="Satır sayısı"
               deger={String(veri.length)}
-              alt={
-                xK === yK ? "Girdi ve sonuç aynı kolon" : "Analize giren satır"
-              }
+              alt={xK === yK ? "İki seçim aynı sütun" : "Hesaba giren satır"}
             />
             <Gosterge
               sira={2}
-              baslik="İlişki gücü"
+              baslik="Bağ ne kadar güçlü?"
               deger={iliskiGucu(sonuc.p.r).replace(/^./, (c) =>
                 c.toLocaleUpperCase("tr"),
               )}
               alt={`${sonuc.p.r >= 0 ? "Biri artınca diğeri de artıyor" : "Biri artınca diğeri azalıyor"}. ${guv.etiket}.`}
-              ipucu={`Pearson r = ${sayiBicim(sonuc.p.r, 3)}, p ${pYaz(sonuc.p.p)}`}
             />
             <Gosterge
               sira={3}
-              baslik="Açıklama gücü"
+              baslik="Farkı ne kadar açıklıyor?"
               deger={reg.hata ? "-" : yuzdeYaz(reg.r2)}
               alt={
                 reg.hata ??
                 `${yAdi} farklarının bu kadarı ${xAdi} ile açıklanıyor`
               }
-              ipucu={reg.hata ? undefined : `R² = ${sayiBicim(reg.r2, 3)}`}
             />
             <Gosterge
               sira={4}
-              baslik="Dikkat çeken kayıt"
+              baslik="Sıra dışı satır"
               deger={String(dikkatKume.size)}
               alt={
                 dikkatKume.size
-                  ? "Kontrol etmeniz önerilir"
-                  : "Olağandışı kayıt yok"
+                  ? "Bir göz atmanızı öneririz"
+                  : "Sıra dışı satır yok"
               }
             />
           </div>
@@ -623,7 +605,7 @@ export default function Analiz({
                           className="inline-block h-[2px] w-4 rounded"
                           style={{ background: "var(--egri)" }}
                         />
-                        Eğilim: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
+                        Çizgi: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
                       </span>
                     )}
                     {verimlilikGorunumu && (
@@ -663,26 +645,55 @@ export default function Analiz({
                   </Dugme>
                 </div>
               </div>
-              <SacilimGrafigi
-                ref={svgRef}
-                noktalar={noktalar}
-                xAdi={xAdi}
-                yAdi={yAdi}
-                egri={!reg.hata && !verimlilikGorunumu ? reg.tahmin : undefined}
-                sinir={
+              <div
+                className={
                   verimlilikGorunumu
-                    ? sonuc.ver.sinirIndeksleri.map((i) => ({
-                        x: xs[i],
-                        y: ys[i],
-                      }))
-                    : undefined
+                    ? ""
+                    : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
                 }
-                ortalamaCizgileri={
-                  verimlilikGorunumu
-                    ? { x: sonuc.ver.xOrt, y: sonuc.ver.yOrt }
-                    : undefined
-                }
-              />
+              >
+                <div className="min-w-0">
+                  <SacilimGrafigi
+                    ref={svgRef}
+                    yukseklik={verimlilikGorunumu ? 420 : 460}
+                    noktalar={noktalar}
+                    xAdi={xAdi}
+                    yAdi={yAdi}
+                    egri={
+                      !reg.hata && !verimlilikGorunumu ? reg.tahmin : undefined
+                    }
+                    sinir={
+                      verimlilikGorunumu
+                        ? sonuc.ver.sinirIndeksleri.map((i) => ({
+                            x: xs[i],
+                            y: ys[i],
+                          }))
+                        : undefined
+                    }
+                    ortalamaCizgileri={
+                      verimlilikGorunumu
+                        ? { x: sonuc.ver.xOrt, y: sonuc.ver.yOrt }
+                        : undefined
+                    }
+                  />
+                </div>
+                {!verimlilikGorunumu && (
+                  <ModelListesi
+                    sonuc={sonuc}
+                    model={model}
+                    setModel={setModel}
+                    enIyiModel={enIyiModel}
+                    yAdi={yAdi}
+                  />
+                )}
+              </div>
+              {!verimlilikGorunumu && (
+                <ModelKarsilastirma
+                  sonuc={sonuc}
+                  model={model}
+                  enIyiModel={enIyiModel}
+                />
+              )}
             </Kart>
           </Belir>
 
@@ -713,8 +724,6 @@ export default function Analiz({
                 <IliskiSekmesi
                   sonuc={sonuc}
                   model={model}
-                  setModel={setModel}
-                  enIyiModel={enIyiModel}
                   tablo={tablo}
                   sayisalKolonlar={sayisalKolonlar}
                   xAdi={xAdi}
@@ -803,33 +812,33 @@ function OzetSekmesi({
   const guv = guvenilirlik(p.p);
   const egim = sonuc.regler.dogrusal.katsayilar[1]?.deger;
   const satirlar: [string, string, keyof typeof tx, number?][] = [
-    ["Kayıt sayısı", "Hesaba giren, iki değeri de dolu satır sayısı.", "n", 0],
+    ["Satır sayısı", "Hesaba giren, iki değeri de dolu satır sayısı.", "n", 0],
     [
       "Ortalama",
       "Tüm değerlerin toplamının kayıt sayısına bölümü. Birkaç uç değer onu kaydırabilir.",
       "ortalama",
     ],
     [
-      "Ortanca",
+      "Ortadaki değer",
       "Değerler sıralanınca tam ortada kalan. Uç değerlerden etkilenmez; ortalamadan çok farklıysa veride uçlar var demektir.",
       "medyan",
     ],
     [
-      "Tipik sapma",
+      "Ortalamadan uzaklık",
       "Değerler ortalamadan genelde bu kadar uzaklaşıyor. Büyükse kayıtlar birbirinden çok farklı.",
       "stdSapma",
     ],
     [
-      "Oynaklık (%)",
-      "Tipik sapmanın ortalamaya oranı. Farklı birimdeki kolonları karşılaştırmak için: %30'un üstü dalgalı sayılır.",
+      "Dalgalanma (%)",
+      "Değerlerin ne kadar inip çıktığı, yüzde olarak. %30'un üstü dalgalı sayılır.",
       "degiskenlikKatsayisi",
       1,
     ],
     ["En düşük", "Verideki en küçük değer.", "min"],
-    ["Alt çeyrek", "Kayıtların %25'i bunun altında kalıyor.", "q1"],
+    ["Alt %25 sınırı", "Kayıtların %25'i bunun altında kalıyor.", "q1"],
     [
-      "Üst çeyrek",
-      "Kayıtların %25'i bunun üstünde kalıyor. Alt ve üst çeyrek arası, kayıtların ortadaki yarısıdır.",
+      "Üst %25 sınırı",
+      "Kayıtların %25'i bunun üstünde kalıyor. İki sınırın arası, kayıtların ortadaki yarısıdır.",
       "q3",
     ],
     ["En yüksek", "Verideki en büyük değer.", "max"],
@@ -880,7 +889,7 @@ function OzetSekmesi({
                 {xAdi} <b>1 birim</b> arttığında {yAdi} ortalama{" "}
                 <Baloncuk
                   cizgi
-                  icerik={`Eğilim çizgisinin eğimi. ${adSade(xAdi)} 1 arttığında ${adSade(yAdi).toLocaleLowerCase("tr")} ortalama bu kadar ${egim >= 0 ? "artıyor" : "azalıyor"}. Tek tek kayıtlarda daha az ya da daha çok olabilir.`}
+                  icerik={`Grafikteki çizgiye göre: ${adSade(xAdi)} 1 arttığında ${adSade(yAdi).toLocaleLowerCase("tr")} ortalama bu kadar ${egim >= 0 ? "artıyor" : "azalıyor"}. Tek tek kayıtlarda daha az ya da daha çok olabilir.`}
                 >
                   <b>{sayiBicim(Math.abs(egim))}</b>
                 </Baloncuk>{" "}
@@ -901,7 +910,7 @@ function OzetSekmesi({
                 {enIyiModel && enIyiModel !== model && (
                   <>
                     {" "}
-                    Veriye en iyi uyan eğilim:{" "}
+                    Veriye en iyi uyan çizgi:{" "}
                     <b>{MODEL_ADLARI[enIyiModel].toLocaleLowerCase("tr")}</b>.
                   </>
                 )}
@@ -909,12 +918,12 @@ function OzetSekmesi({
             )}
             <Bulgu>
               {dikkatSayisi
-                ? `${dikkatSayisi} kayıt olağandışı görünüyor; "Dikkat çekenler" bölümünden kontrol edin.`
-                : "Olağandışı görünen bir kayıt yok."}
+                ? `${dikkatSayisi} satır sıra dışı görünüyor; "Sıra dışı olanlar" bölümünden bakın.`
+                : "Sıra dışı görünen satır yok."}
             </Bulgu>
             {enVerimli && (
               <Bulgu>
-                Birim girdi başına en çok sonuç alan:{" "}
+                Koyduğunun karşılığını en iyi alan:{" "}
                 <Baloncuk
                   cizgi
                   icerik={`${adSade(yAdi)} / ${adSade(xAdi).toLocaleLowerCase("tr")} oranı en yüksek kayıt. Aynı girdiyle en çok sonucu alıyor; ayrıntısı Verimlilik sekmesinde.`}
@@ -926,8 +935,8 @@ function OzetSekmesi({
             )}
           </ul>
           <Not>
-            İki değerin birlikte değişmesi, birinin diğerine yol açtığını
-            göstermez.
+            İki rakamın birlikte artması, birinin ötekini artırdığını tek başına
+            kanıtlamaz.
           </Not>
         </Bolum>
         <Bolum baslik="Temel rakamlar">
@@ -1005,6 +1014,211 @@ function OzetSekmesi({
 
 // ---------- İlişki ve tahmin ----------
 
+const MODEL_OGRET: Record<
+  ModelTuru,
+  { varsayar: string; soyler: string; ne: string }
+> = {
+  dogrusal: {
+    varsayar: "Her ek birim aynı katkıyı yapar.",
+    soyler: "1 birim artınca sonucun ortalama ne kadar arttığını.",
+    ne: "Noktalar kabaca düz bir şerit gibi diziliyorsa. Çoğu iş sorusu için ilk tercih.",
+  },
+  polinom2: {
+    varsayar:
+      "Katkı bir noktadan sonra azalır ya da artar; çizgi bir kez kıvrılır.",
+    soyler: "Bir doyma ya da tepe noktası olup olmadığını.",
+    ne: "Noktalar bir yerden sonra yatıklaşıyor ya da dikleşiyorsa. Verinin dışında yanıltabilir.",
+  },
+  polinom3: {
+    varsayar: "Katkı iniş çıkış yapar; çizgi iki kez kıvrılır.",
+    soyler: "Dalgalı bir ilişkiyi.",
+    ne: "Gerçekten dalgalı ve çok satırlı bir veride. Az veride ezber yapar.",
+  },
+  logaritmik: {
+    varsayar: "İlk birimler çok, sonrakiler az katkı yapar; sonuç hiç düşmez.",
+    soyler: "Büyüdükçe ek yatırımın getirisinin ne kadar azaldığını.",
+    ne: '"Bir noktadan sonra pek fark etmiyor" diyorsanız. Ör. çalışan sayısı, reklam bütçesi.',
+  },
+  ustel: {
+    varsayar: "Her ek birim bir öncekinden daha çok katkı yapar.",
+    soyler: "Kartopu gibi hızlanan bir büyümeyi.",
+    ne: "Büyüme giderek hızlanıyorsa (ör. üye sayısı). Ciro ile çalışan arasında nadiren doğrudur.",
+  },
+};
+
+function ModelOgretici({ tur }: { tur: ModelTuru }) {
+  const o = MODEL_OGRET[tur];
+  return (
+    <span className="block space-y-1">
+      <span className="block font-semibold">{MODEL_ADLARI[tur]}</span>
+      <span className="block">
+        <b className="font-medium">Ne varsayar:</b> {o.varsayar}
+      </span>
+      <span className="block">
+        <b className="font-medium">Ne söyler:</b> {o.soyler}
+      </span>
+      <span className="block">
+        <b className="font-medium">Ne zaman seçilir:</b> {o.ne}
+      </span>
+    </span>
+  );
+}
+
+/** Grafiğin yanında duran çizgi seçici: tıkladıkça grafikteki çizgi değişir. */
+function ModelListesi({
+  sonuc,
+  model,
+  setModel,
+  enIyiModel,
+  yAdi,
+}: {
+  sonuc: Sonuc;
+  model: ModelTuru;
+  setModel: (m: ModelTuru) => void;
+  enIyiModel?: ModelTuru;
+  yAdi: string;
+}) {
+  return (
+    <div>
+      <h3 className="text-[17px] font-semibold tracking-tight">
+        Çizginin şekli
+      </h3>
+      <p className="mb-3 mt-0.5 text-[13px] text-metin-2">
+        Birine dokunun, grafikteki çizgi değişsin.
+      </p>
+      <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
+        {MODELLER.map((m, i) => {
+          const r = sonuc.regler[m];
+          const g = guvenilirlik(r.fP);
+          const secili = m === model;
+          return (
+            <button
+              key={m}
+              disabled={!!r.hata}
+              onClick={() => setModel(m)}
+              aria-pressed={secili}
+              className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition ${i ? "border-t border-ayrac/60" : ""} ${
+                r.hata ? "opacity-50" : "hover:bg-dolgu"
+              }`}
+            >
+              <span
+                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${secili ? "bg-vurgu" : "border-[1.5px] border-metin-3"}`}
+                aria-hidden
+              >
+                {secili && <CheckIcon size={12} weight="bold" color="#fff" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15px] font-medium">
+                    {MODEL_ADLARI[m]}
+                  </span>
+                  <span onClick={(e) => e.stopPropagation()}>
+                    <Baloncuk
+                      icerik={<ModelOgretici tur={m} />}
+                      className="rounded-full"
+                    >
+                      <QuestionIcon
+                        size={15}
+                        weight="bold"
+                        className="text-metin-3 hover:text-vurgu"
+                        aria-label="Bu çizgi ne anlatır?"
+                      />
+                    </Baloncuk>
+                  </span>
+                  {m === enIyiModel && <Rozet guvenli>En uygun</Rozet>}
+                </span>
+                <span className="block text-[13px] leading-snug text-metin-2">
+                  {r.hata ?? MODEL_TEKNIK[m].aciklama}
+                </span>
+              </span>
+              {!r.hata && (
+                <span className="shrink-0 text-right">
+                  <Baloncuk
+                    icerik={`Bu çizgi, ${adSade(yAdi).toLocaleLowerCase("tr")} farklarının ${yuzdeYaz(r.duzeltilmisR2)} kadarını yakalıyor. Karmaşık eğilimlerin puanı biraz kırpılır ki haksız avantaj almasınlar. ${g.guvenli ? "Eğilim güvenilir." : "Eğilim tesadüf olabilir."}`}
+                  >
+                    <span className="sayi block text-[17px] font-semibold">
+                      {yuzdeYaz(r.duzeltilmisR2)}
+                    </span>
+                  </Baloncuk>
+                  <span className="block text-[12px] text-metin-3">
+                    uyum{g.guvenli ? "" : ", zayıf"}
+                  </span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Seçili çizgiyi en uygun olanla kıyaslar ve çizgilerin farkını sade dille anlatır. */
+function ModelKarsilastirma({
+  sonuc,
+  model,
+  enIyiModel,
+}: {
+  sonuc: Sonuc;
+  model: ModelTuru;
+  enIyiModel?: ModelTuru;
+}) {
+  const secili = sonuc.regler[model];
+  const enIyi = enIyiModel ? sonuc.regler[enIyiModel] : undefined;
+  const duz = sonuc.regler.dogrusal;
+  let kiyas = "";
+  if (secili.hata) kiyas = "Bu çizgi bu veriye uygulanamıyor.";
+  else if (!enIyi || enIyiModel === model)
+    kiyas = `Seçtiğiniz çizgi bu veriye en iyi uyan çizgi (uyum ${yuzdeYaz(secili.duzeltilmisR2)}).`;
+  else {
+    const fark = (enIyi.duzeltilmisR2 - secili.duzeltilmisR2) * 100;
+    kiyas =
+      fark < 3
+        ? `Seçtiğiniz çizgi, "${MODEL_ADLARI[enIyiModel!]}" çizgisiyle neredeyse aynı uyuyor. Aradaki fark önemsiz; anlatması kolay olanı seçin.`
+        : `"${MODEL_ADLARI[enIyiModel!]}" çizgisi ${fark.toFixed(0)} puan daha iyi uyuyor; ona bakmanızı öneririz.`;
+  }
+  const duzYeter =
+    !duz.hata &&
+    enIyi &&
+    !enIyi.hata &&
+    (enIyi.duzeltilmisR2 - duz.duzeltilmisR2) * 100 < 3;
+  return (
+    <div className="mt-6 grid gap-4 border-t border-ayrac/70 pt-5 text-[13px] leading-relaxed md:grid-cols-2 md:gap-8">
+      <div>
+        <h4 className="text-[15px] font-semibold text-metin">
+          Çizgileri karşılaştırma
+        </h4>
+        <p className="mt-1 text-[15px] text-metin">{kiyas}</p>
+        {duzYeter && model !== "dogrusal" && (
+          <p className="mt-1 text-metin-2">
+            Düz artış da neredeyse aynı uyuyor; anlatması en kolay olan o.
+          </p>
+        )}
+      </div>
+      <div>
+        <h4 className="text-[15px] font-semibold text-metin">Notlar</h4>
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-metin-2">
+          <li>
+            Uyum, çizginin farkların ne kadarını yakaladığını gösterir. Yüksek
+            olan daha iyi.
+          </li>
+          <li>
+            Düz artış: her ek birim aynı katkıyı yapar. Giderek yavaşlayan: ilk
+            birimler çok, sonrakiler az katkı yapar.
+          </li>
+          <li>
+            Dönen çizgiler, belli bir noktadan sonra düşüş de gösterebilir; az
+            veride yanıltabilir.
+          </li>
+          <li>
+            Puanlar yakınsa basit çizgiyi seçin; karmaşık çizgi veriyi ezberler.
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function NeOlurAraci({
   sonuc,
   model,
@@ -1037,7 +1251,7 @@ function NeOlurAraci({
           için beklenen {yAdi}:
         </div>
         <Baloncuk
-          icerik={`Seçili eğilim çizgisine göre bu girdinin karşılığı. Gerçek kayıtlar bu tür tahminlerden genelde ±${sayiBicim(reg.rmse, 2)} sapıyor; tek bir tahmini kesin sonuç gibi okumayın.`}
+          icerik={`Seçili çizgiye göre bu girdinin karşılığı. Gerçek kayıtlar bu tür tahminlerden genelde ±${sayiBicim(reg.rmse, 2)} sapıyor; tek bir tahmini kesin sonuç gibi okumayın.`}
         >
           <span className="sayi block pb-0.5 text-[28px] font-semibold tracking-tight">
             {reg.hata ? "-" : sayiBicim(tahmin, 2)}
@@ -1047,7 +1261,7 @@ function NeOlurAraci({
       <p className="mt-2 text-[12px] text-metin-3">
         {aralikDisi
           ? "Dikkat: bu değer verinizdeki aralığın dışında; tahmin güvenilir olmayabilir."
-          : `"${MODEL_ADLARI[model]}" eğilimine göre hesaplanır. Gerçek değerler bu tahminden ortalama ±${sayiBicim(reg.rmse, 2)} sapıyor.`}
+          : `"${MODEL_ADLARI[model]}" çizgisine göre hesaplanır. Gerçek değerler bu tahminden ortalama ±${sayiBicim(reg.rmse, 2)} sapıyor.`}
       </p>
     </div>
   );
@@ -1056,8 +1270,6 @@ function NeOlurAraci({
 function IliskiSekmesi({
   sonuc,
   model,
-  setModel,
-  enIyiModel,
   tablo,
   sayisalKolonlar,
   xAdi,
@@ -1065,8 +1277,6 @@ function IliskiSekmesi({
 }: {
   sonuc: Sonuc;
   model: ModelTuru;
-  setModel: (m: ModelTuru) => void;
-  enIyiModel?: ModelTuru;
   tablo: Tablo;
   sayisalKolonlar: number[];
   xAdi: string;
@@ -1086,34 +1296,32 @@ function IliskiSekmesi({
   return (
     <div className="flex flex-col gap-10">
       <Bolum
-        baslik="İlişki gücü"
-        alt="Puan -1 ile +1 arasında. 0 ilişki yok, ±1 kusursuz ilişki demek."
+        baslik="Bağ ne kadar güçlü?"
+        alt="Puan 0 ile 1 arasında: 0 hiç bağ yok, 1 tam bağ. Eksi işaret, biri artarken ötekinin azaldığını gösterir."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
               [
-                "Genel eğilim",
-                "Değerler birlikte düz bir çizgide mi hareket ediyor?",
+                "Birlikte hareket",
+                "İki rakam birlikte artıp azalıyor mu?",
                 sonuc.p,
                 "Pearson r",
               ],
               [
-                "Sıralama tutarlılığı",
-                "Girdide üst sıradakiler sonuçta da üst sırada mı? Uç değerlerden az etkilenir.",
+                "Sıralama",
+                "Birinde öndekiler ötekinde de önde mi? Birkaç uç satırdan az etkilenir.",
                 sonuc.s,
                 "Spearman ρ",
               ],
             ] as const
-          ).map(([ad, aciklama, k, teknik]) => {
+          ).map(([ad, aciklama, k]) => {
             const g = guvenilirlik(k.p);
             return (
               <div key={ad} className="rounded-[14px] bg-dolgu-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{ad}</span>
-                  <Baloncuk
-                    icerik={`${g.aciklama} Teknik değer: p ${pYaz(k.p)}.`}
-                  >
+                  <Baloncuk icerik={`${g.aciklama}`}>
                     <Rozet guvenli={g.guvenli}>{g.etiket}</Rozet>
                   </Baloncuk>
                 </div>
@@ -1122,7 +1330,7 @@ function IliskiSekmesi({
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
                   <Baloncuk
-                    icerik={`Puan ${sayiBicim(k.r, 2)}: ${iliskiGucu(k.r)} ve ${k.r >= 0 ? "aynı yönde (biri artınca diğeri de artıyor)" : "ters yönde (biri artınca diğeri azalıyor)"}. Daha çok veriyle gerçek puan büyük ihtimalle ${sayiBicim(k.gaAlt, 2)} ile ${sayiBicim(k.gaUst, 2)} arasında çıkar. Teknik adı: ${teknik}.`}
+                    icerik={`Puan ${sayiBicim(k.r, 2)}: ${iliskiGucu(k.r)} ve ${k.r >= 0 ? "aynı yönde (biri artınca diğeri de artıyor)" : "ters yönde (biri artınca diğeri azalıyor)"}. Daha çok veriyle gerçek puan büyük ihtimalle ${sayiBicim(k.gaAlt, 2)} ile ${sayiBicim(k.gaUst, 2)} arasında çıkar.`}
                   >
                     <span className="sayi text-[28px] font-semibold tracking-tight">
                       {isFinite(k.r)
@@ -1138,75 +1346,16 @@ function IliskiSekmesi({
                   </span>
                 </div>
                 <div className="sayi mt-1 text-[12px] text-metin-3">
-                  Olası aralık {sayiBicim(k.gaAlt, 2)} ile{" "}
-                  {sayiBicim(k.gaUst, 2)} ({teknik})
+                  Daha çok veriyle büyük ihtimalle {sayiBicim(k.gaAlt, 2)} ile{" "}
+                  {sayiBicim(k.gaUst, 2)} arası
                 </div>
               </div>
             );
           })}
         </div>
         <Not>
-          İki puan birbirinden çok farklıysa ilişki düz bir çizgi değildir ya da
-          birkaç uç kayıt sonucu etkiliyordur. Olası aralık %95 güven
-          aralığıdır.
-        </Not>
-      </Bolum>
-
-      <Bolum baslik="Eğilim modelleri" alt="Grafikte görmek için birini seçin.">
-        <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
-          {MODELLER.map((m, i) => {
-            const r = sonuc.regler[m];
-            const g = guvenilirlik(r.fP);
-            const secili = m === model;
-            return (
-              <button
-                key={m}
-                disabled={!!r.hata}
-                onClick={() => setModel(m)}
-                aria-pressed={secili}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${i ? "border-t border-ayrac/60" : ""} ${
-                  r.hata ? "opacity-50" : "hover:bg-dolgu"
-                }`}
-              >
-                <span
-                  className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${secili ? "bg-vurgu" : "border-[1.5px] border-metin-3"}`}
-                  aria-hidden
-                >
-                  {secili && <CheckIcon size={12} weight="bold" color="#fff" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-medium">
-                      {MODEL_ADLARI[m]}
-                    </span>
-                    {m === enIyiModel && <Rozet guvenli>En uygun</Rozet>}
-                  </span>
-                  <span className="block text-[13px] leading-snug text-metin-2">
-                    {r.hata ?? MODEL_TEKNIK[m].aciklama}
-                  </span>
-                </span>
-                {!r.hata && (
-                  <span className="shrink-0 text-right">
-                    <Baloncuk
-                      icerik={`Bu eğilim, ${adSade(yAdi).toLocaleLowerCase("tr")} farklarının ${yuzdeYaz(r.duzeltilmisR2)} kadarını yakalıyor. Karmaşık eğilimlerin puanı biraz kırpılır ki haksız avantaj almasınlar. ${g.guvenli ? "Eğilim güvenilir." : "Eğilim tesadüf olabilir."}`}
-                    >
-                      <span className="sayi block text-[17px] font-semibold">
-                        {yuzdeYaz(r.duzeltilmisR2)}
-                      </span>
-                    </Baloncuk>
-                    <span className="block text-[12px] text-metin-3">
-                      uyum{g.guvenli ? "" : ", zayıf"}
-                    </span>
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <Not>
-          Uyum, eğilimin {yAdi} farklarının ne kadarını yakaladığını gösterir
-          (düzeltilmiş R²). Karmaşık eğilimler kâğıt üzerinde biraz daha iyi
-          görünür; bu puan bunu dengeler.
+          İki puan birbirinden çok farklıysa birkaç uç satır sonucu
+          etkiliyordur.
         </Not>
       </Bolum>
 
@@ -1330,8 +1479,8 @@ function IliskiHaritasi({
   );
   return (
     <Bolum
-      baslik="Kolonlar arası ilişki"
-      alt="Mavi birlikte artıyor, kırmızı biri artarken diğeri azalıyor demek. Renk koyulaştıkça ilişki güçlenir."
+      baslik="Diğer sütunlarla bağ"
+      alt="Mavi: birlikte artıyor. Kırmızı: biri artarken öteki azalıyor. Renk koyulaştıkça bağ güçlenir."
     >
       <div className="overflow-x-auto">
         <table className="border-separate border-spacing-[3px]">
@@ -1373,7 +1522,7 @@ function IliskiHaritasi({
                         className="flex h-12 items-center justify-center"
                         icerik={
                           i === j
-                            ? "Bir kolonun kendisiyle ilişkisi her zaman 1'dir."
+                            ? "Bir sütunun kendisiyle bağı her zaman tamdır."
                             : k
                               ? `${adSade(tablo.kolonlar[a])} ile ${adSade(tablo.kolonlar[b]).toLocaleLowerCase("tr")}: ${iliskiGucu(r)}, ${r >= 0 ? "aynı yönde" : "ters yönde"}. ${guvenilirlik(k.p).etiket}.`
                               : "Hesaplamak için yeterli ortak kayıt yok."
@@ -1390,10 +1539,7 @@ function IliskiHaritasi({
           </tbody>
         </table>
       </div>
-      <Not>
-        Değerler Pearson r. * işareti güvenilir (tesadüf ihtimali %5&apos;ten
-        az) ilişkileri gösterir.
-      </Not>
+      <Not>* işareti: bu bağ tesadüf değil.</Not>
     </Bolum>
   );
 }
@@ -1431,10 +1577,13 @@ function DagilimSekmesi({
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <Bolum baslik="Dağılım" alt="Kayıtların hangi aralıklarda toplandığı.">
+      <Bolum
+        baslik="Değerler nerede toplanıyor?"
+        alt="Satırlar hangi aralıkta yoğunlaşıyor."
+      >
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <Secim
-            etiket="Gösterge"
+            etiket="Sütun"
             deger={kolon}
             secenekler={tablo.kolonlar.map((k, i) => ({ deger: i, ad: k }))}
             onChange={(k) => {
@@ -1445,7 +1594,7 @@ function DagilimSekmesi({
           {sayisal && (
             <label className="flex flex-col gap-1.5">
               <span className="px-1 text-[13px] text-metin-2">
-                Aralık sayısı: {sinif ?? varsayilanSinif}
+                Kaç parçaya bölünsün: {sinif ?? varsayilanSinif}
               </span>
               <input
                 type="range"
@@ -1473,7 +1622,7 @@ function DagilimSekmesi({
         <Histogram satirlar={satirlar.slice(0, 30)} />
         <Not>
           {sayisal
-            ? "Değerler eşit genişlikte aralıklara bölündü (başlangıç sayısı Sturges kuralıyla). Her aralık alt sınırı içerir, üst sınırı içermez; son aralık en yüksek değeri de içerir."
+            ? "Değerler eşit genişlikte parçalara bölündü."
             : `Her farklı değer bir grup. ${satirlar.length > 30 ? "Grafikte en kalabalık 30 grup gösteriliyor." : ""}`}
         </Not>
       </Bolum>
@@ -1482,9 +1631,9 @@ function DagilimSekmesi({
           <thead>
             <tr>
               <th className={thSinif}>{sayisal ? "Aralık" : "Grup"}</th>
-              <th className={`${thSinif} text-right`}>Kayıt</th>
-              <th className={`${thSinif} text-right`}>Pay</th>
-              <th className={`${thSinif} text-right`}>Birikimli pay</th>
+              <th className={`${thSinif} text-right`}>Satır</th>
+              <th className={`${thSinif} text-right`}>Oran</th>
+              <th className={`${thSinif} text-right`}>Buraya kadar</th>
             </tr>
           </thead>
           <tbody>
@@ -1562,11 +1711,11 @@ function DikkatSekmesi({
   );
   return (
     <Bolum
-      baslik="Olağandışı kayıtlar"
-      alt="Hata olabilir ya da gerçekten özel bir durum olabilir; her biri ayrıca incelenmeli."
+      baslik="Sıra dışı satırlar"
+      alt="Yanlış girilmiş olabilir ya da gerçekten özel bir durum vardır. Her birine ayrıca bakın."
     >
       {liste.length === 0 ? (
-        <p className="text-[15px]">Hiçbir kayıt olağandışı görünmüyor.</p>
+        <p className="text-[15px]">Sıra dışı görünen satır yok.</p>
       ) : (
         <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
           {liste.map((i, sira) => {
@@ -1581,7 +1730,7 @@ function DikkatSekmesi({
             if (v.y > ay.ySinir[1])
               nedenler.push(`${yAdi} alışılmışın çok üstünde`);
             if (ay.etkili.has(i))
-              nedenler.push("Genel eğilimi tek başına fazla etkiliyor");
+              nedenler.push("Tek başına sonucu fazla etkiliyor");
             return (
               <div
                 key={i}
@@ -1623,11 +1772,9 @@ function DikkatSekmesi({
         </div>
       )}
       <Not>
-        Alışılmış aralık: {xAdi} için {sayiBicim(ay.xSinir[0])} ile{" "}
+        Normal aralık: {xAdi} için {sayiBicim(ay.xSinir[0])} ile{" "}
         {sayiBicim(ay.xSinir[1])}, {yAdi} için {sayiBicim(ay.ySinir[0])} ile{" "}
-        {sayiBicim(ay.ySinir[1])} (IQR kuralı: Q1 − 1,5×IQR ile Q3 + 1,5×IQR).
-        &quot;Eğilimi fazla etkiliyor&quot;: düz çizgi modelinde Cook mesafesi
-        4/n = {sayiBicim(ay.cookEsik, 3)} eşiğini aşıyor.
+        {sayiBicim(ay.ySinir[1])}.
       </Not>
     </Bolum>
   );
@@ -1665,7 +1812,7 @@ function VerimlilikSekmesi({
     <div className="flex flex-col gap-6">
       <Bolum
         baslik="Verimlilik sıralaması"
-        alt={`${xAdi} girdi, ${yAdi} çıktı olarak alındı. Grafikteki kesikli çizgi en iyileri birleştirir: bu kayıtlardan daha azıyla daha fazlasını yapan yok.`}
+        alt={`Kim koyduğunun karşılığını en iyi alıyor? Grafikteki kesikli çizgi en iyileri birleştirir: bunlardan daha azıyla daha fazlasını yapan yok.`}
       >
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {bolgeler.map((b) => (
@@ -1759,11 +1906,9 @@ function VerimlilikSekmesi({
         </table>
       </div>
       <Not>
-        Birim başına sonuç = {yAdi} ÷ {xAdi}. Verimlilik puanı = bu oranın en
-        iyi kayda göre yüzdesi (en iyi = %100). Teknik olarak tek girdili, tek
-        çıktılı veri zarflama analizinin (DEA, CCR) skoruna eşittir. Bölgeler{" "}
-        {xAdi} ve {yAdi} ortalamalarına göre belirlenir (grafikteki noktalı
-        çizgiler).
+        Birim başına sonuç = {yAdi} ÷ {xAdi}. Verimlilik puanı, en verimli
+        satıra göre yüzdedir (en iyi = %100). Bölgeler iki ortalamaya göre
+        ayrılır (grafikteki noktalı çizgiler).
       </Not>
     </div>
   );

@@ -50,3 +50,10 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - `Baloncuk.tsx`: verinin üzerine fareyle gelince, klavyeyle odaklanınca ya da telefonda dokununca açılan kısa açıklama. Dışarı dokununca, Esc ile ya da kaydırınca kapanır. Tablo kaydırma alanlarında kesilmesin diye sayfanın en üstüne çizilir.
 - Özet, İlişki ve tahmin, Dağılım, Dikkat çekenler ve Verimlilik sekmelerindeki sayılarda ve kalın değerlerde var. Açıklaması olan metnin altında noktalı çizgi durur.
 - Temel rakamlar tablosundaki küçük açıklama satırları baloncuğa taşındı.
+
+## Sade dil ve son eklemeler (2026-12-13)
+- Ekrandaki metinler teknik terimsiz yazıldı: "kolon" yerine "sütun", çizgi adları Düz artış / Bir noktada dönen / İki kez dönen / Giderek yavaşlayan / Giderek hızlanan. Teknik adlar yalnızca "Teknik ayrıntılar" katlanır bölümünde.
+- Çizgi seçici grafiğin sağında (telefonda altında); her çizginin yanında "?" baloncuğu (ne varsayar, ne söyler, ne zaman seçilir). Altında "Çizgileri karşılaştırma" ve "Notlar".
+- "En kârlı sayıyı bul" (Tahmin kutusu, EkBirim.tsx): getiri azalıyorsa (x² terimi anlamlı ve eksi) ek birimin getirisinin maliyetin altına indiği sayı; azalma yoksa veri bir en iyi sayı göstermez ve bu açıkça yazılır. Verideki aralığın dışına çıkılmaz.
+- Tema anahtarı yerine "Odak modu"; açılıp kapanırken renkler 1,4 sn'de yumuşakça değişir (`.tema-gecis`). Hareket azaltma açıksa anında değişir.
+- Logo artık vektör (`SP4Logo.tsx`, potrace ile çizildi); PNG maskeler kaldırıldı. Sekme simgeleri vektörden üretildi.

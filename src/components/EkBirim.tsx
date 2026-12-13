@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   artisEtkisi,
+  enKarliSayi,
   guvenilirlik,
   marjinalGetiri,
   yuzdelik,
@@ -86,6 +87,7 @@ export default function EkBirim({
   const [suAn, setSuAn] = useState(() => yaz(Math.round(ortanca), 2));
   const [ek, setEk] = useState("1");
   const [maliyet, setMaliyet] = useState("");
+  const [enIyiIstendi, setEnIyiIstendi] = useState(false);
 
   const birim = birimAyikla(yAdi);
   const xSade = adSade(xAdi);
@@ -187,7 +189,7 @@ export default function EkBirim({
         </div>
 
         <div className="rounded-[16px] bg-dolgu-2 p-4 sm:p-5">
-          <h3 className="text-[17px] font-semibold tracking-tight">Hesapla</h3>
+          <h3 className="text-[17px] font-semibold tracking-tight">Tahmin</h3>
           <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
             <SayiKutusu
               etiket={`Şu anki ${xSade.toLocaleLowerCase("tr")}`}
@@ -199,7 +201,10 @@ export default function EkBirim({
               <SayiKutusu
                 etiket={`Birim başı maliyet${birim ? ` (${birim})` : ""}`}
                 deger={maliyet}
-                onChange={setMaliyet}
+                onChange={(v) => {
+                  setMaliyet(v);
+                  setEnIyiIstendi(false);
+                }}
                 ipucu="İsteğe bağlı"
               />
             </div>
@@ -258,14 +263,87 @@ export default function EkBirim({
               Hesaplamak için şu anki değeri ve eklenecek miktarı girin.
             </p>
           )}
+
+          <div className="mt-4 border-t border-ayrac pt-4">
+            <button
+              onClick={() => setEnIyiIstendi(true)}
+              className="bas rounded-full bg-vurgu px-5 py-2 text-[15px] font-semibold text-white hover:brightness-110"
+            >
+              En kârlı sayıyı bul
+            </button>
+            {enIyiIstendi && (
+              <EnKarliSonucu
+                xs={xs}
+                ys={ys}
+                maliyet={birimMaliyet}
+                xSade={xSade}
+                ySade={ySade}
+                birim={birim}
+              />
+            )}
+          </div>
         </div>
       </div>
 
       <p className="mt-4 text-[12px] leading-relaxed text-metin-3">
         Bu rakamlar mevcut kayıtlar arasındaki farklardan çıkarılır. Yeni bir
         ekleme, konum ve talep gibi diğer koşullar benzerse aynı etkiyi yaratır;
-        kesin bir garanti değildir. Aralıklar %95 güvenle verilmiştir.
+        kesin bir garanti değildir.
       </p>
     </Belir>
+  );
+}
+
+function EnKarliSonucu({
+  xs,
+  ys,
+  maliyet,
+  xSade,
+  ySade,
+  birim,
+}: {
+  xs: number[];
+  ys: number[];
+  maliyet: number | null;
+  xSade: string;
+  ySade: string;
+  birim: string;
+}) {
+  const sonuc = useMemo(
+    () =>
+      maliyet !== null && maliyet > 0 ? enKarliSayi(xs, ys, maliyet) : null,
+    [xs, ys, maliyet],
+  );
+  const b = birim ? ` ${birim}` : "";
+  const x = xSade.toLocaleLowerCase("tr");
+  const y = ySade.toLocaleLowerCase("tr");
+  let baslik = "";
+  let metin = "";
+  if (maliyet === null || maliyet <= 0) {
+    metin =
+      "Önce yukarıya bir birimin maliyetini yazın (ör. bir çalışanın aylık maliyeti).";
+  } else if (!sonuc) {
+    metin = "Bu veriyle hesaplanamadı.";
+  } else if (sonuc.tur === "bulundu") {
+    baslik = `En kârlı ${x}: yaklaşık ${yaz(sonuc.sayi, 0)}`;
+    metin = `Bu sayıya kadar eklenen her birim maliyetinden fazla getiriyor (sonuncusu ${isaretli(sonuc.sonEkGetiri)}${b}). Bundan sonra eklenen her birim ${isaretli(sonuc.sonrakiGetiri)}${b} getiriyor, yani maliyetinin altında kalıyor.`;
+  } else if (sonuc.tur === "hepsi") {
+    baslik = `Verideki en yüksek değere (${yaz(sonuc.ust, 0)}) kadar her ek birim kârlı`;
+    metin = `Elinizdeki satırlarda ${x} arttıkça ${y} artışı yavaşlamıyor, bu yüzden bir tavan görünmüyor. Verideki en yüksek değerin ötesi için bilgi olmadığından daha büyük bir sayı önerilemez.`;
+  } else if (sonuc.tur === "hic") {
+    baslik = "Bir birim daha eklemek kârlı görünmüyor";
+    metin = "Bir birimin getirisi, girdiğiniz maliyetin altında kalıyor.";
+  } else {
+    baslik = "Kesin bir sayı söylenemiyor";
+    metin =
+      "Bir birimin getirisi maliyetinize çok yakın. Eklemek kâr da ettirebilir, zarar da; bu veri ayırt etmeye yetmiyor.";
+  }
+  return (
+    <div className="mt-3" role="status">
+      {baslik && (
+        <div className="text-[17px] font-semibold tracking-tight">{baslik}</div>
+      )}
+      <p className="mt-1 text-[13px] leading-relaxed text-metin-2">{metin}</p>
+    </div>
   );
 }

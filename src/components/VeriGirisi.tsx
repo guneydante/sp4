@@ -96,7 +96,7 @@ export default function VeriGirisi({
     }
     onYukle(
       {
-        kolonlar: elle.kolonlar.map((k, i) => k.trim() || `Kolon ${i + 1}`),
+        kolonlar: elle.kolonlar.map((k, i) => k.trim() || `Sütun ${i + 1}`),
         satirlar,
       },
       "Elle girilen veri",
@@ -160,7 +160,7 @@ export default function VeriGirisi({
               </span>
             </p>
             <p className="mt-3 text-[13px] text-metin-3">
-              Excel (.xlsx), CSV ya da TXT. İlk satırda kolon adları olmalı.
+              Excel (.xlsx), CSV ya da TXT. İlk satırda sütun adları olmalı.
             </p>
             <input
               ref={dosyaRef}
@@ -192,7 +192,7 @@ export default function VeriGirisi({
                         className="border-b border-l border-ayrac p-0"
                       >
                         <input
-                          aria-label={`Kolon ${i + 1} adı`}
+                          aria-label={`Sütun ${i + 1} adı`}
                           value={k}
                           onChange={(e) => baslikDegistir(i, e.target.value)}
                           className="w-full min-w-24 bg-transparent px-2 py-2 font-semibold outline-none focus:bg-vurgu-zemin"
@@ -233,12 +233,12 @@ export default function VeriGirisi({
                 className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"
                 onClick={() =>
                   setElle((t) => ({
-                    kolonlar: [...t.kolonlar, `Kolon ${t.kolonlar.length + 1}`],
+                    kolonlar: [...t.kolonlar, `Sütun ${t.kolonlar.length + 1}`],
                     satirlar: t.satirlar.map((r) => [...r, ""]),
                   }))
                 }
               >
-                + Kolon ekle
+                + Sütun ekle
               </button>
               <button
                 className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"

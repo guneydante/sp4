@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { EyeIcon } from "@phosphor-icons/react";
 
 type Tema = "acik" | "koyu";
 
@@ -11,7 +11,16 @@ function oku(): Tema {
 
 const dinleyiciler = new Set<() => void>();
 
+let gecisZamanlayici: ReturnType<typeof setTimeout> | undefined;
+
 function uygula(t: Tema) {
+  const kok = document.documentElement;
+  // Renkler bir anda değil, Regards. yazılarındaki gibi yavaşça değişsin.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    kok.classList.add("tema-gecis");
+    clearTimeout(gecisZamanlayici);
+    gecisZamanlayici = setTimeout(() => kok.classList.remove("tema-gecis"), 1600);
+  }
   if (t === "koyu") document.documentElement.dataset.tema = "koyu";
   else delete document.documentElement.dataset.tema;
   try {
@@ -20,7 +29,7 @@ function uygula(t: Tema) {
   dinleyiciler.forEach((d) => d());
 }
 
-/** Üst çubuktaki açık/koyu tema anahtarı. Varsayılan açık (beyaz) tema. */
+/** Üst çubuktaki odak modu anahtarı. Açılınca sayfa yavaşça koyulaşır; varsayılan kapalı (beyaz). */
 export default function TemaDugmesi() {
   const tema = useSyncExternalStore(
     (d) => {
@@ -37,15 +46,15 @@ export default function TemaDugmesi() {
       type="button"
       role="switch"
       aria-checked={koyu}
-      aria-label="Koyu tema"
+      aria-label="Odak modu"
       onClick={() => uygula(koyu ? "acik" : "koyu")}
       className="flex items-center gap-2 rounded-full border border-ayrac bg-yuzey py-1 pl-2.5 pr-1 text-[13px] text-metin-2 transition hover:text-metin"
     >
-      {koyu ? <MoonIcon size={14} weight="fill" /> : <SunIcon size={14} weight="bold" />}
-      <span className="hidden sm:inline">{koyu ? "Koyu" : "Açık"}</span>
-      <span className={`relative block h-[18px] w-[30px] shrink-0 rounded-full transition-colors ${koyu ? "bg-vurgu" : "bg-dolgu"}`}>
+      <EyeIcon size={14} weight={koyu ? "fill" : "bold"} />
+      <span>Odak modu</span>
+      <span className={`relative block h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-500 ${koyu ? "bg-vurgu" : "bg-dolgu"}`}>
         <span
-          className={`absolute left-0 top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform ${koyu ? "translate-x-[14px]" : "translate-x-[2px]"}`}
+          className={`absolute left-0 top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${koyu ? "translate-x-[14px]" : "translate-x-[2px]"}`}
         />
       </span>
     </button>

@@ -58,8 +58,7 @@ export function tanimlayici(a: number[]): Tanimlayici {
     m4 += (v - m) ** 4;
   }
   // Örneklem düzeltmeli çarpıklık ve fazla basıklık (Excel ÇARPIKLIK / BASIKLIK)
-  const carpiklik =
-    n > 2 ? ((n / ((n - 1) * (n - 2))) * m3) / sd ** 3 : NaN;
+  const carpiklik = n > 2 ? ((n / ((n - 1) * (n - 2))) * m3) / sd ** 3 : NaN;
   const basiklik =
     n > 3
       ? ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * (m4 / sd ** 4) -
@@ -133,7 +132,11 @@ export function tamamlanmamisBeta(x: number, a: number, b: number): number {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   const bt = Math.exp(
-    lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x),
+    lnGamma(a + b) -
+      lnGamma(a) -
+      lnGamma(b) +
+      a * Math.log(x) +
+      b * Math.log(1 - x),
   );
   if (x < (a + 1) / (a + b + 2)) return (bt * betaSurekliKesir(a, b, x)) / a;
   return 1 - (bt * betaSurekliKesir(b, a, 1 - x)) / b;
@@ -241,25 +244,47 @@ export function spearman(x: number[], y: number[]): Korelasyon {
 
 // ---------- Regresyon ----------
 
-export type ModelTuru = "dogrusal" | "polinom2" | "polinom3" | "logaritmik" | "ustel";
+export type ModelTuru =
+  | "dogrusal"
+  | "polinom2"
+  | "polinom3"
+  | "logaritmik"
+  | "ustel";
 
 /** Arayüzde görünen sade adlar. */
 export const MODEL_ADLARI: Record<ModelTuru, string> = {
-  dogrusal: "Düz çizgi",
-  polinom2: "Tek kıvrımlı eğri",
-  polinom3: "Çift kıvrımlı eğri",
-  logaritmik: "Yavaşlayan artış",
-  ustel: "Katlanan büyüme",
+  dogrusal: "Düz artış",
+  polinom2: "Bir noktada dönen",
+  polinom3: "İki kez dönen",
+  logaritmik: "Giderek yavaşlayan",
+  ustel: "Giderek hızlanan",
 };
 
 /** Teknik adlar ve tek cümlelik iş dili açıklaması. */
-export const MODEL_TEKNIK: Record<ModelTuru, { ad: string; aciklama: string }> = {
-  dogrusal: { ad: "Doğrusal regresyon", aciklama: "Her ek birim girdi, hep aynı miktarda çıktı getirir." },
-  polinom2: { ad: "2. derece polinom", aciklama: "Getiri bir noktaya kadar artar, sonra hızlanır ya da yavaşlar." },
-  polinom3: { ad: "3. derece polinom", aciklama: "Getiri yön değiştirebilir; dalgalı ilişkiler için." },
-  logaritmik: { ad: "Logaritmik", aciklama: "Başta hızlı kazanç, sonra azalan verim (doyma)." },
-  ustel: { ad: "Üstel", aciklama: "Büyüme kendini katlar; her adımda daha hızlı artar." },
-};
+export const MODEL_TEKNIK: Record<ModelTuru, { ad: string; aciklama: string }> =
+  {
+    dogrusal: {
+      ad: "Doğrusal regresyon",
+      aciklama: "Her ek birim hep aynı katkıyı yapar.",
+    },
+    polinom2: {
+      ad: "2. derece polinom",
+      aciklama:
+        "Katkı bir noktadan sonra hızlanır ya da yavaşlar.",
+    },
+    polinom3: {
+      ad: "3. derece polinom",
+      aciklama: "Katkı iniş çıkış yapabilir.",
+    },
+    logaritmik: {
+      ad: "Logaritmik",
+      aciklama: "İlk birimler çok, sonrakiler giderek az katkı yapar.",
+    },
+    ustel: {
+      ad: "Üstel",
+      aciklama: "Her ek birim bir öncekinden daha çok katkı yapar.",
+    },
+  };
 
 export type Katsayi = {
   ad: string;
@@ -337,8 +362,12 @@ function ekk(X: number[][], y: number[]): EkkSonucu | null {
   }
   const ters = tersMatris(xtx);
   if (!ters) return null;
-  const beta = ters.map((satir) => satir.reduce((s, v, j) => s + v * xty[j], 0));
-  const tahmin = X.map((satir) => satir.reduce((s, v, j) => s + v * beta[j], 0));
+  const beta = ters.map((satir) =>
+    satir.reduce((s, v, j) => s + v * xty[j], 0),
+  );
+  const tahmin = X.map((satir) =>
+    satir.reduce((s, v, j) => s + v * beta[j], 0),
+  );
   const artik = y.map((v, i) => v - tahmin[i]);
   const sse = artik.reduce((s, v) => s + v * v, 0);
   return { beta, xtxTers: ters, tahmin, artik, sse };
@@ -346,7 +375,10 @@ function ekk(X: number[][], y: number[]): EkkSonucu | null {
 
 function sayiYaz(v: number): string {
   const a = Math.abs(v);
-  const s = a !== 0 && (a < 0.001 || a >= 1e6) ? v.toExponential(3) : Number(v.toPrecision(4)).toString();
+  const s =
+    a !== 0 && (a < 0.001 || a >= 1e6)
+      ? v.toExponential(3)
+      : Number(v.toPrecision(4)).toString();
   return s.replace(".", ",");
 }
 
@@ -357,7 +389,11 @@ function terim(katsayi: number, ek: string, ilk: boolean): string {
   return ` ${isaret} ${deger}`;
 }
 
-export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regresyon {
+export function regresyon(
+  xHam: number[],
+  yHam: number[],
+  tur: ModelTuru,
+): Regresyon {
   // Modelin tanımlı olduğu noktaları seç
   const kullanilan: number[] = [];
   for (let i = 0; i < xHam.length; i++) {
@@ -390,7 +426,10 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
     kovaryans: [],
   };
   if (n < p + 2) {
-    return { ...bos, hata: `Bu model için en az ${p + 2} uygun nokta gerekir.` };
+    return {
+      ...bos,
+      hata: `Bu model için en az ${p + 2} uygun nokta gerekir.`,
+    };
   }
 
   const ozellik = (v: number): number[] => {
@@ -402,7 +441,10 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
   const yDonusmus = tur === "ustel" ? y.map((v) => Math.log(v)) : y;
   const sonuc = ekk(X, yDonusmus);
   if (!sonuc) {
-    return { ...bos, hata: "X değerleri birbirine çok yakın; model hesaplanamadı." };
+    return {
+      ...bos,
+      hata: "X değerleri birbirine çok yakın; model hesaplanamadı.",
+    };
   }
 
   const sd = n - p;
@@ -411,7 +453,7 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
   const sst = yDonusmus.reduce((s, v) => s + (v - yOrt) ** 2, 0);
   const r2 = sst > 0 ? 1 - sonuc.sse / sst : NaN;
   const duzeltilmisR2 = 1 - ((1 - r2) * (n - 1)) / sd;
-  const f = ((sst - sonuc.sse) / (p - 1)) / s2;
+  const f = (sst - sonuc.sse) / (p - 1) / s2;
   const fP = fSagKuyrukP(f, p - 1, sd);
 
   const adlar =
@@ -423,14 +465,21 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
   const katsayilar: Katsayi[] = sonuc.beta.map((b, j) => {
     const se = Math.sqrt(s2 * sonuc.xtxTers[j][j]);
     const t = b / se;
-    return { ad: adlar[j], deger: b, stdHata: se, t, p: tIkiKuyrukP(Math.abs(t), sd) };
+    return {
+      ad: adlar[j],
+      deger: b,
+      stdHata: se,
+      t,
+      p: tIkiKuyrukP(Math.abs(t), sd),
+    };
   });
 
   // Kaldıraç (hat) ve Cook mesafesi
   const cook = X.map((satir, i) => {
     let h = 0;
     for (let a = 0; a < p; a++)
-      for (let b = 0; b < p; b++) h += satir[a] * sonuc.xtxTers[a][b] * satir[b];
+      for (let b = 0; b < p; b++)
+        h += satir[a] * sonuc.xtxTers[a][b] * satir[b];
     const e = sonuc.artik[i];
     return h < 1 ? ((e * e) / (p * s2)) * (h / (1 - h) ** 2) : Infinity;
   });
@@ -450,7 +499,13 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
     const parcalar = [...b]
       .map((k, j) => ({ k, j }))
       .reverse()
-      .map(({ k, j }, sira) => terim(k, j === 0 ? "" : j === 1 ? "x" : j === 2 ? "x²" : "x³", sira === 0));
+      .map(({ k, j }, sira) =>
+        terim(
+          k,
+          j === 0 ? "" : j === 1 ? "x" : j === 2 ? "x²" : "x³",
+          sira === 0,
+        ),
+      );
     denklem = `y = ${parcalar.join("")}`;
   }
 
@@ -509,8 +564,11 @@ export type MarjinalSonuc = {
 function dogrusalBirlesim(reg: Regresyon, c: number[], guven = 0.95): Aralik {
   const deger = c.reduce((t, ci, j) => t + ci * reg.katsayilar[j].deger, 0);
   let v = 0;
-  for (let a = 0; a < c.length; a++) for (let b = 0; b < c.length; b++) v += c[a] * reg.kovaryans[a][b] * c[b];
-  const yaricap = tKritik(1 - guven, reg.n - reg.katsayilar.length) * Math.sqrt(Math.max(v, 0));
+  for (let a = 0; a < c.length; a++)
+    for (let b = 0; b < c.length; b++) v += c[a] * reg.kovaryans[a][b] * c[b];
+  const yaricap =
+    tKritik(1 - guven, reg.n - reg.katsayilar.length) *
+    Math.sqrt(Math.max(v, 0));
   return { deger, alt: deger - yaricap, ust: deger + yaricap };
 }
 
@@ -526,7 +584,11 @@ export function marjinalGetiri(x: number[], y: number[]): MarjinalSonuc | null {
   const q = regresyon(x, y, "polinom2");
   const egrilikP = q.hata ? NaN : q.katsayilar[2].p;
   const egilim: MarjinalSonuc["egilim"] =
-    q.hata || !(egrilikP < 0.05) ? "sabit" : q.katsayilar[2].deger < 0 ? "azalan" : "artan";
+    q.hata || !(egrilikP < 0.05)
+      ? "sabit"
+      : q.katsayilar[2].deger < 0
+        ? "azalan"
+        : "artan";
   const seviyeler: [number, string][] = [
     [yuzdelik(x, 0.25), "Küçük"],
     [yuzdelik(x, 0.5), "Orta"],
@@ -534,7 +596,11 @@ export function marjinalGetiri(x: number[], y: number[]): MarjinalSonuc | null {
   ];
   const kademeler = q.hata
     ? []
-    : seviyeler.map(([xv, ad]) => ({ x: xv, ad, ...dogrusalBirlesim(q, [0, 1, 2 * xv + 1]) }));
+    : seviyeler.map(([xv, ad]) => ({
+        x: xv,
+        ad,
+        ...dogrusalBirlesim(q, [0, 1, 2 * xv + 1]),
+      }));
   return {
     ortalama: ortalamaEtki,
     p: d.katsayilar[1].p,
@@ -551,7 +617,13 @@ export function marjinalGetiri(x: number[], y: number[]): MarjinalSonuc | null {
  * Şu anki seviyeden k birim artışın beklenen etkisi. Getiri seviyeye göre değişiyorsa
  * ikinci derece eğri, değişmiyorsa düz çizgi kullanılır.
  */
-export function artisEtkisi(x: number[], y: number[], baslangic: number, artis: number, egilim: MarjinalSonuc["egilim"]): Aralik | null {
+export function artisEtkisi(
+  x: number[],
+  y: number[],
+  baslangic: number,
+  artis: number,
+  egilim: MarjinalSonuc["egilim"],
+): Aralik | null {
   if (egilim === "sabit") {
     const d = regresyon(x, y, "dogrusal");
     return d.hata ? null : dogrusalBirlesim(d, [0, artis]);
@@ -560,6 +632,48 @@ export function artisEtkisi(x: number[], y: number[], baslangic: number, artis: 
   if (q.hata) return null;
   const son = baslangic + artis;
   return dogrusalBirlesim(q, [0, artis, son * son - baslangic * baslangic]);
+}
+
+export type EnKarliSonuc =
+  | { tur: "bulundu"; sayi: number; sonEkGetiri: number; sonrakiGetiri: number }
+  | { tur: "hepsi"; ust: number }
+  | { tur: "hic" }
+  | { tur: "belirsiz" };
+
+/**
+ * Bir birim daha eklemek, maliyetinden fazla getirdiği sürece kârlıdır.
+ * Getiri azalıyorsa (ikinci derece eğri) bu, getirinin maliyetin altına indiği noktadır.
+ * Azalma yoksa düz çizginin eğimi aralığıyla maliyet karşılaştırılır; o durumda
+ * veri bir en iyi sayı göstermez. Sonuç verideki aralığın dışına çıkmaz.
+ */
+export function enKarliSayi(
+  x: number[],
+  y: number[],
+  maliyet: number,
+): EnKarliSonuc | null {
+  const m = marjinalGetiri(x, y);
+  if (!m) return null;
+  const bas = Math.ceil(m.xMin);
+  const son = Math.floor(m.xMax);
+  if (m.egilim === "azalan") {
+    const q = regresyon(x, y, "polinom2");
+    const [, b1, b2] = q.katsayilar.map((k) => k.deger);
+    const ek = (n: number) => b1 + b2 * (2 * n + 1); // n'den n+1'e geçişin getirisi
+    if (ek(bas) < maliyet) return { tur: "hic" };
+    for (let n = bas; n < son; n++) {
+      if (ek(n) < maliyet)
+        return {
+          tur: "bulundu",
+          sayi: n,
+          sonEkGetiri: ek(n - 1),
+          sonrakiGetiri: ek(n),
+        };
+    }
+    return { tur: "hepsi", ust: son };
+  }
+  if (m.ortalama.alt > maliyet) return { tur: "hepsi", ust: son };
+  if (m.ortalama.ust < maliyet) return { tur: "hic" };
+  return { tur: "belirsiz" };
 }
 
 // ---------- Aykırı değerler ----------
@@ -574,7 +688,11 @@ export type AykiriSonuc = {
   ySinir: [number, number];
 };
 
-export function aykiriDegerler(x: number[], y: number[], reg: Regresyon): AykiriSonuc {
+export function aykiriDegerler(
+  x: number[],
+  y: number[],
+  reg: Regresyon,
+): AykiriSonuc {
   const sinir = (a: number[]): [number, number] => {
     const q1 = yuzdelik(a, 0.25);
     const q3 = yuzdelik(a, 0.75);
@@ -585,7 +703,8 @@ export function aykiriDegerler(x: number[], y: number[], reg: Regresyon): Aykiri
   const ySinir = sinir(y);
   const iqr = new Set<number>();
   x.forEach((v, i) => {
-    if (v < xSinir[0] || v > xSinir[1] || y[i] < ySinir[0] || y[i] > ySinir[1]) iqr.add(i);
+    if (v < xSinir[0] || v > xSinir[1] || y[i] < ySinir[0] || y[i] > ySinir[1])
+      iqr.add(i);
   });
   const cookEsik = 4 / Math.max(reg.n, 1);
   const etkili = new Set<number>();
@@ -607,13 +726,25 @@ export type FrekansSatiri = {
 };
 
 /** Sayısal veri için Sturges kuralıyla sınıf aralıkları. */
-export function sayisalFrekans(a: number[], sinifSayisi?: number): FrekansSatiri[] {
+export function sayisalFrekans(
+  a: number[],
+  sinifSayisi?: number,
+): FrekansSatiri[] {
   const n = a.length;
   if (!n) return [];
   const min = Math.min(...a);
   const max = Math.max(...a);
   if (min === max) {
-    return [{ etiket: sayiYaz(min), alt: min, ust: max, sayi: n, yuzde: 100, kumulatifYuzde: 100 }];
+    return [
+      {
+        etiket: sayiYaz(min),
+        alt: min,
+        ust: max,
+        sayi: n,
+        yuzde: 100,
+        kumulatifYuzde: 100,
+      },
+    ];
   }
   const k = sinifSayisi ?? Math.max(3, Math.ceil(Math.log2(n) + 1));
   const genislik = (max - min) / k;
@@ -649,7 +780,12 @@ export function kategorikFrekans(a: string[]): FrekansSatiri[] {
     .sort((p, q) => q[1] - p[1])
     .map(([etiket, sayi]) => {
       kum += sayi;
-      return { etiket, sayi, yuzde: (sayi / n) * 100, kumulatifYuzde: (kum / n) * 100 };
+      return {
+        etiket,
+        sayi,
+        yuzde: (sayi / n) * 100,
+        kumulatifYuzde: (kum / n) * 100,
+      };
     });
 }
 
@@ -672,7 +808,10 @@ export type VerimlilikSatiri = {
  * - Sınır (Pareto): daha az girdiyle daha çok çıktı üreten başka birim yoksa sınırdadır.
  * - Bölge: ortalamalara göre dört bölge.
  */
-export function verimlilik(x: number[], y: number[]): {
+export function verimlilik(
+  x: number[],
+  y: number[],
+): {
   satirlar: VerimlilikSatiri[];
   sinirIndeksleri: number[];
   xOrt: number;
@@ -703,7 +842,13 @@ export function verimlilik(x: number[], y: number[]): {
       const azGirdi = x[i] <= xOrt;
       const cokCikti = y[i] >= yOrt;
       const bolge: VerimlilikSatiri["bolge"] =
-        azGirdi && cokCikti ? "Yıldız" : !azGirdi && cokCikti ? "Büyük ölçek" : azGirdi ? "Küçük ölçek" : "Geliştirilmeli";
+        azGirdi && cokCikti
+          ? "Yıldız"
+          : !azGirdi && cokCikti
+            ? "Büyük ölçek"
+            : azGirdi
+              ? "Küçük ölçek"
+              : "Geliştirilmeli";
       return {
         indeks: i,
         oran,
@@ -716,7 +861,13 @@ export function verimlilik(x: number[], y: number[]): {
     .sort((a, b) => b.oran - a.oran);
   satirlar.forEach((s, k) => (s.sira = k + 1));
 
-  return { satirlar, sinirIndeksleri, xOrt, yOrt, dislanan: x.length - gecerli.length };
+  return {
+    satirlar,
+    sinirIndeksleri,
+    xOrt,
+    yOrt,
+    dislanan: x.length - gecerli.length,
+  };
 }
 
 // ---------- Yorum yardımcıları ----------
@@ -731,13 +882,44 @@ export function iliskiGucu(r: number): string {
 }
 
 /** p-değerini iş diline çevirir. */
-export function guvenilirlik(p: number): { etiket: string; aciklama: string; guvenli: boolean } {
-  if (!isFinite(p)) return { etiket: "Belirsiz", aciklama: "Hesaplamak için yeterli veri yok.", guvenli: false };
-  const yuzde = p < 0.001 ? "binde 1'den az" : `yaklaşık %${(p * 100).toFixed(p < 0.1 ? 1 : 0).replace(".", ",")}`;
-  if (p < 0.01) return { etiket: "Çok güvenilir", aciklama: `Tesadüf olma ihtimali ${yuzde}.`, guvenli: true };
-  if (p < 0.05) return { etiket: "Güvenilir", aciklama: `Tesadüf olma ihtimali ${yuzde}.`, guvenli: true };
-  if (p < 0.1) return { etiket: "Zayıf işaret", aciklama: `Tesadüf olma ihtimali ${yuzde}; daha fazla veriyle doğrulanmalı.`, guvenli: false };
-  return { etiket: "Tesadüf olabilir", aciklama: `Tesadüf olma ihtimali ${yuzde}; karar için yeterli değil.`, guvenli: false };
+export function guvenilirlik(p: number): {
+  etiket: string;
+  aciklama: string;
+  guvenli: boolean;
+} {
+  if (!isFinite(p))
+    return {
+      etiket: "Belirsiz",
+      aciklama: "Hesaplamak için yeterli veri yok.",
+      guvenli: false,
+    };
+  const yuzde =
+    p < 0.001
+      ? "binde 1'den az"
+      : `yaklaşık %${(p * 100).toFixed(p < 0.1 ? 1 : 0).replace(".", ",")}`;
+  if (p < 0.01)
+    return {
+      etiket: "Çok güvenilir",
+      aciklama: `Tesadüf olma ihtimali ${yuzde}.`,
+      guvenli: true,
+    };
+  if (p < 0.05)
+    return {
+      etiket: "Güvenilir",
+      aciklama: `Tesadüf olma ihtimali ${yuzde}.`,
+      guvenli: true,
+    };
+  if (p < 0.1)
+    return {
+      etiket: "Zayıf işaret",
+      aciklama: `Tesadüf olma ihtimali ${yuzde}; daha fazla veriyle doğrulanmalı.`,
+      guvenli: false,
+    };
+  return {
+    etiket: "Tesadüf olabilir",
+    aciklama: `Tesadüf olma ihtimali ${yuzde}; karar için yeterli değil.`,
+    guvenli: false,
+  };
 }
 
 export function pYaz(p: number): string {
@@ -749,6 +931,7 @@ export function pYaz(p: number): string {
 export function sayiBicim(v: number, basamak = 3): string {
   if (v === undefined || v === null || !isFinite(v)) return "-";
   const a = Math.abs(v);
-  if (a !== 0 && (a < 0.001 || a >= 1e9)) return v.toExponential(2).replace(".", ",");
+  if (a !== 0 && (a < 0.001 || a >= 1e9))
+    return v.toExponential(2).replace(".", ",");
   return v.toLocaleString("tr-TR", { maximumFractionDigits: basamak });
 }

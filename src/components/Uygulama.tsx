@@ -15,9 +15,9 @@ export default function Uygulama() {
   return (
     <>
       <nav className="sticky top-0 z-20 border-b border-ayrac/70 bg-[var(--yuzey-ust)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <button onClick={() => setVeri(null)} className="flex items-center gap-2" aria-label="Başa dön">
-            <SP4Logo yukseklik={22} />
+            <SP4Logo yukseklik={28} />
           </button>
           <div className="ml-auto flex items-center gap-2">
             {veri && (
@@ -32,9 +32,9 @@ export default function Uygulama() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
         <Belir className="mb-6 sm:mb-8">
-          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">Saçılım grafiği analizi</h1>
+          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">Rakamlarınız ne anlatıyor?</h1>
           <p className="mt-1.5 max-w-xl text-[16px] leading-snug text-metin-2">
-            Excel ya da CSV dosyanızı yükleyin, iki kolonu seçin; ilişkiyi, eğilimi ve verimliliği görün.
+            Excel dosyanızı yükleyin, iki sütun seçin. Örneğin çalışan sayısı arttıkça ciro ne kadar artıyor, bir kişi daha almak kazandırır mı, hemen görün.
           </p>
         </Belir>
 

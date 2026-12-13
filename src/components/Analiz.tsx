@@ -42,6 +42,8 @@ import {
   StarIcon,
   TrendUpIcon,
   WarningCircleIcon,
+  RankingIcon,
+  ChartLineDownIcon,
   XIcon,
 } from "@phosphor-icons/react";
 
@@ -156,6 +158,8 @@ const ICGORU_IKON: Record<Icgoru["tur"], React.ReactNode> = {
   iyi: <StarIcon size={18} weight="fill" />,
   grup: <MapPinIcon size={18} weight="fill" />,
   dikkat: <WarningCircleIcon size={18} weight="fill" />,
+  sira: <RankingIcon size={18} weight="fill" />,
+  esik: <ChartLineDownIcon size={18} weight="bold" />,
 };
 
 /** İlk bakışta okunacak birkaç kısa bulgu. */
@@ -190,51 +194,66 @@ function OneCikanlar({
                 delay: 0.25 + sira * 0.12,
               }}
             >
-              <Kap
-                {...(tiklanir
-                  ? {
-                      type: "button" as const,
-                      "aria-pressed": acik,
-                      title: acik
-                        ? "Grafikteki vurguyu kaldır"
-                        : "Grafikte göster",
-                      onClick: () => onSec(acik ? null : o.baslik),
-                    }
-                  : {})}
-                className={`flex w-full gap-3 rounded-[14px] px-3.5 py-3 text-left transition-[background-color,box-shadow] duration-300 ${
+              <div
+                className={`rounded-[14px] transition-[background-color,box-shadow] duration-300 ${
                   acik ? "bg-vurgu-zemin ring-2 ring-vurgu/60" : "bg-dolgu-2"
-                } ${tiklanir ? "bas cursor-pointer hover:bg-dolgu" : ""}`}
+                }`}
               >
-                <span
-                  className="mt-0.5 shrink-0"
-                  style={{
-                    color:
-                      o.tur === "dikkat"
-                        ? "var(--kritik)"
-                        : o.tur === "iyi"
-                          ? "var(--seri-2)"
-                          : "var(--vurgu)",
-                  }}
-                  aria-hidden
+                <Kap
+                  {...(tiklanir
+                    ? {
+                        type: "button" as const,
+                        "aria-pressed": acik,
+                        title: acik
+                          ? "Grafikteki vurguyu kaldır"
+                          : "Grafikte göster",
+                        onClick: () => onSec(acik ? null : o.baslik),
+                      }
+                    : {})}
+                  className={`flex w-full gap-3 rounded-[14px] px-3.5 pb-1.5 pt-3 text-left ${
+                    tiklanir ? "bas cursor-pointer hover:bg-dolgu" : ""
+                  }`}
                 >
-                  {ICGORU_IKON[o.tur]}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold leading-snug">
-                    {o.baslik}
+                  <span
+                    className="mt-0.5 shrink-0"
+                    style={{
+                      color:
+                        o.tur === "dikkat"
+                          ? "var(--kritik)"
+                          : o.tur === "iyi"
+                            ? "var(--seri-2)"
+                            : "var(--vurgu)",
+                    }}
+                    aria-hidden
+                  >
+                    {ICGORU_IKON[o.tur]}
                   </span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
-                    {o.metin}
-                  </span>
-                  {tiklanir && (
-                    <span className="mt-1 block text-[12px] font-medium text-vurgu">
-                      {acik
-                        ? "Grafikte gösteriliyor. Kapatmak için tıklayın"
-                        : "Grafikte göster"}
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold leading-snug">
+                      {o.baslik}
                     </span>
-                  )}
-                </span>
-              </Kap>
+                    <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
+                      {o.metin}
+                    </span>
+                    {tiklanir && (
+                      <span className="mt-1 block text-[12px] font-medium text-vurgu">
+                        {acik
+                          ? "Grafikte gösteriliyor. Kapatmak için tıklayın"
+                          : "Grafikte göster"}
+                      </span>
+                    )}
+                  </span>
+                </Kap>
+                <details className="group px-3.5 pb-2.5 pl-[42px]">
+                  <summary className="cursor-pointer list-none text-[12px] text-metin-3 hover:text-metin-2 [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Nasıl hesaplandı?</span>
+                    <span className="hidden group-open:inline">Kapat</span>
+                  </summary>
+                  <p className="mt-1 text-[12px] leading-snug text-metin-2">
+                    {o.nasil}
+                  </p>
+                </details>
+              </div>
             </motion.li>
           );
         })}
@@ -436,9 +455,10 @@ export default function Analiz({
             adSade(yAdi),
             birimAyikla(yAdi),
             grupK >= 0 ? tablo.kolonlar[grupK] : null,
+            etiketK >= 0 ? tablo.kolonlar[etiketK] : null,
           )
         : [],
-    [veri, yeterli, xK, yK, xAdi, yAdi, grupK, tablo],
+    [veri, yeterli, xK, yK, xAdi, yAdi, grupK, etiketK, tablo],
   );
 
   // Seçili bulgu artık yoksa (ör. sütun değişti) vurgu kendiliğinden kalkar.

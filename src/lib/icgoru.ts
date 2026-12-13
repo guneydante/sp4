@@ -5,9 +5,11 @@
 import { ortalama, regresyon, tIkiKuyrukP, varyans } from "./istatistik";
 
 export type Icgoru = {
-  tur: "getiri" | "iyi" | "grup" | "dikkat";
+  tur: "getiri" | "iyi" | "grup" | "dikkat" | "sira" | "esik";
   baslik: string;
   metin: string;
+  /** "Nasıl hesaplandı?" açıklaması, 1-2 sade cümle. */
+  nasil: string;
   /** Grafikte vurgulanacak satırlar (satirlar dizisindeki sıra). */
   noktalar?: number[];
 };
@@ -41,6 +43,7 @@ export function oneCikanlar(
   ySade: string,
   yBirim: string,
   grupAdi: string | null,
+  etiketAdi: string | null = null,
 ): Icgoru[] {
   const n = satirlar.length;
   if (n < 5) return [];
@@ -53,20 +56,42 @@ export function oneCikanlar(
   const yK = kucukHarf(ySade);
   // "Personel sayısı" -> "personel"; "başına" ifadesi için.
   const xTekil = xK.replace(/\s+(sayısı|adedi|miktarı)$/, "");
+  const ad = etiketAdi ? kucukHarf(etiketAdi) : "kayıt";
+  const yuzde = (v: number) => `%${yaz(Math.abs(v) * 100, 0)}`;
 
-  // 1) Bir birim daha ne getirir?
-  if (!reg.hata) {
-    const egim = reg.katsayilar[1];
-    if (egim && egim.p < 0.05) {
-      sonuc.push({
-        tur: "getiri",
-        baslik: `1 ${xTekil} daha`,
-        metin: `Ortalama ${yK} ${yaz(Math.abs(egim.deger))}${birim} ${egim.deger > 0 ? "artıyor" : "azalıyor"}.`,
-      });
+  // 1) Aksiyon: bir birim daha ne getirir?
+  const egim = reg.hata ? null : reg.katsayilar[1];
+  if (egim && egim.p < 0.05) {
+    sonuc.push({
+      tur: "getiri",
+      baslik: `1 ${xTekil} daha: ${egim.deger > 0 ? "+" : "−"}${yaz(Math.abs(egim.deger))}${birim} ${yK}`,
+      metin: `Verideki ${n} ${ad} için ortalama etki.`,
+      nasil: `Bütün noktalara en uygun düz çizgi çizildi. Çizginin eğimi, ${xTekil} 1 arttığında ${yK} ortalama ne kadar değiştiğini gösterir.`,
+    });
+  }
+
+  // 2) Eşik: getiri azalıyor mu?
+  if (egim && egim.deger > 0) {
+    const q = regresyon(xs, ys, "polinom2");
+    if (!q.hata && q.katsayilar[2].deger < 0 && q.katsayilar[2].p < 0.05) {
+      const b1 = q.katsayilar[1].deger;
+      const b2 = q.katsayilar[2].deger;
+      const xMin = Math.min(...xs);
+      const xMax = Math.max(...xs);
+      const m0 = b1 + b2 * (2 * xMin + 1);
+      const xYari = ((0.5 * m0 - b1) / b2 - 1) / 2;
+      if (m0 > 0 && xYari > xMin && xYari < xMax) {
+        sonuc.push({
+          tur: "esik",
+          baslik: `${yaz(xYari, 0)} ${xTekil} sonrası her ekleme yarı getiriyor`,
+          metin: `Küçük yerlerde 1 ${xTekil} ${yaz(m0)}${birim} getiriyor, sonra bu azalıyor.`,
+          nasil: `Düz çizgi yerine bükülebilen bir eğri denendi ve bükülme anlamlı çıktı. Eğrinin eğimi ${yaz(xYari, 0)} civarında baştakinin yarısına iniyor.`,
+        });
+      }
     }
   }
 
-  // 2) ve 4) Beklenenden en çok ayrışan satırlar
+  // 3) Kıyas ve sapma: beklenenden en çok ayrışan satırlar
   if (!reg.hata) {
     const sapma = satirlar.map((s, i) => {
       const bek = reg.tahminler[i];
@@ -83,26 +108,65 @@ export function oneCikanlar(
     );
     const gecerli = sapma.filter((d) => isFinite(d.oran));
     const enIyi = [...gecerli].sort((a, b) => b.art - a.art)[0];
-    const enZayif = [...gecerli].sort((a, b) => a.art - b.art)[0];
     if (enIyi && enIyi.art > 1.5 * ss && enIyi.oran >= 0.1) {
       sonuc.push({
         tur: "iyi",
-        baslik: `${enIyi.s.etiket} öne çıkıyor`,
-        metin: `Aynı ${xK} olan tipik bir yere göre ${yK} %${yaz(enIyi.oran * 100, 0)} daha yüksek.`,
+        baslik: `${enIyi.s.etiket} beklenenin ${yuzde(enIyi.oran)} üstünde`,
+        metin: `${yaz(enIyi.s.x, 0)} ${xTekil} ile ${yaz(enIyi.s.y)}${birim}; beklenen ${yaz(enIyi.bek)}${birim}.`,
+        nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enIyi.s.etiket} bu beklentiyi en çok aşan ${ad}.`,
         noktalar: [enIyi.i],
       });
     }
-    if (enZayif && enZayif.art < -1.5 * ss && enZayif.oran <= -0.1) {
+    const geride = gecerli
+      .filter((d) => d.oran <= -0.3)
+      .sort((a, b) => a.oran - b.oran);
+    if (geride.length >= 2) {
       sonuc.push({
         tur: "dikkat",
-        baslik: `${enZayif.s.etiket} geride kalıyor`,
-        metin: `Aynı ${xK} olan tipik bir yere göre ${yK} %${yaz(Math.abs(enZayif.oran) * 100, 0)} daha düşük. Bakmaya değer.`,
-        noktalar: [enZayif.i],
+        baslik: `${geride.length} ${ad} beklenenin %30'dan fazla altında`,
+        metin: geride
+          .slice(0, 4)
+          .map((d) => `${d.s.etiket} ${yuzde(d.oran)}`)
+          .join(", ")
+          .concat(geride.length > 4 ? " ve diğerleri." : "."),
+        nasil: `Her ${ad} için aynı ${xTekil} sayısında beklenen ${yK} hesaplandı. Beklenenin en az %30 altında kalanlar sayıldı.`,
+        noktalar: geride.map((d) => d.i),
+      });
+    } else {
+      const enZayif = [...gecerli].sort((a, b) => a.art - b.art)[0];
+      if (enZayif && enZayif.art < -1.5 * ss && enZayif.oran <= -0.1) {
+        sonuc.push({
+          tur: "dikkat",
+          baslik: `${enZayif.s.etiket} beklenenin ${yuzde(enZayif.oran)} altında`,
+          metin: `${yaz(enZayif.s.x, 0)} ${xTekil} ile ${yaz(enZayif.s.y)}${birim}; beklenen ${yaz(enZayif.bek)}${birim}.`,
+          nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enZayif.s.etiket} bu beklentinin en çok altında kalan ${ad}.`,
+          noktalar: [enZayif.i],
+        });
+      }
+    }
+  }
+
+  // 4) Sıralama: en yüksek 3 satır toplamın ne kadarını getiriyor?
+  const toplam = ys.reduce((t, v) => t + v, 0);
+  if (n >= 8 && toplam > 0 && ys.every((v) => v >= 0)) {
+    const ust = satirlar
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => b.s.y - a.s.y)
+      .slice(0, 3);
+    const pay = ust.reduce((t, d) => t + d.s.y, 0) / toplam;
+    const beklenenPay = 3 / n;
+    if (pay >= beklenenPay * 1.3) {
+      sonuc.push({
+        tur: "sira",
+        baslik: `En yüksek 3 ${ad}: toplam ${yK} içinde pay ${yuzde(pay)}`,
+        metin: `${ust.map((d) => d.s.etiket).join(", ")}. Eşit dağılsaydı pay ${yuzde(beklenenPay)} olurdu.`,
+        nasil: `${n} ${ad} ${yK} değerine göre sıralandı. İlk 3'ünün toplamı, hepsinin toplamına bölündü.`,
+        noktalar: ust.map((d) => d.i),
       });
     }
   }
 
-  // 3) Gruplar: 1 birim başına sonuç en yüksek olan grup
+  // 5) Gruplar: 1 birim başına sonuç en yüksek olan grup (fark kesinse)
   if (grupAdi && xs.every((x) => x > 0)) {
     const gruplar = new Map<string, number[]>();
     for (const s of satirlar) {
@@ -114,25 +178,33 @@ export function oneCikanlar(
     const uygun = [...gruplar.entries()].filter(([, l]) => l.length >= 3);
     if (uygun.length >= 2) {
       uygun.sort((a, b) => ortalama(b[1]) - ortalama(a[1]));
-      const [ad, liste] = uygun[0];
+      const [grup, liste] = uygun[0];
       const diger = uygun.slice(1).flatMap(([, l]) => l);
       const a = ortalama(liste);
       const b = ortalama(diger);
       const fark = (a - b) / b;
       const p = welchP(liste, diger);
-      if (fark >= 0.05) {
+      if (fark >= 0.05 && p < 0.05) {
         sonuc.push({
           tur: "grup",
-          baslik: `En verimli ${kucukHarf(grupAdi)}: ${ad}`,
-          metin:
-            `Her ${xTekil} başına ${yaz(a)}${birim} ${yK}. Diğerlerinin ortalaması ${yaz(b)}${birim}.` +
-            (p < 0.05 ? "" : " Fark henüz kesin değil."),
-          noktalar: satirlar.flatMap((s, i) => (s.grup === ad ? [i] : [])),
+          baslik: `${grup}: ${xTekil} başına ${yK} ${yuzde(fark)} daha yüksek`,
+          metin: `${grup}: ${yaz(a)}${birim}. Diğerleri: ${yaz(b)}${birim}.`,
+          nasil: `Her ${ad} için ${yK} ${xTekil} sayısına bölündü, sonra ${kucukHarf(grupAdi)} bazında ortalaması alındı. Farkın tesadüf olma ihtimali %5'in altında.`,
+          noktalar: satirlar.flatMap((s, i) => (s.grup === grup ? [i] : [])),
         });
       }
     }
   }
 
-  const sira: Icgoru["tur"][] = ["getiri", "iyi", "grup", "dikkat"];
-  return sonuc.sort((a, b) => sira.indexOf(a.tur) - sira.indexOf(b.tur));
+  const sira: Icgoru["tur"][] = [
+    "getiri",
+    "iyi",
+    "grup",
+    "sira",
+    "esik",
+    "dikkat",
+  ];
+  return sonuc
+    .sort((a, b) => sira.indexOf(a.tur) - sira.indexOf(b.tur))
+    .slice(0, 5);
 }

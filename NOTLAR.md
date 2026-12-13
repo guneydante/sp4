@@ -107,3 +107,8 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Sonuç ekranı dolduruldu: uzun profil açıklaması, şimdi yapabileceklerin, gelecekte sana yakışan yollar, başkalarıyla çalışırken, dikkat etmen gerekenler, sana yakın profiller (lib/isTesti.ts TIP_DETAY).
 - Paylaşım: her sonucun linki sp4.live/sonuc?p=<kod>(&a=<serbest alan>). Kodda sadece puanlar var. LinkedIn düğmesi bu linki paylaşır; LinkedIn önizlemesinde /sonuc/og görseli (profil + grafik) çıkar. Yazı tipleri assets/Inter-*.ttf (OFL), next.config'te outputFileTracingIncludes ile pakete ekli.
 - LinkedIn önizlemeyi önbelleğe alır; görünmezse linkedin.com/post-inspector ile yenilenebilir.
+
+## Öne çıkanlar, keskin cümleler (2026-12-13)
+- Türler: aksiyon (1 birim daha ne getirir), kıyas (beklenenin %X üstünde), sıralama (en yüksek 3 kaydın payı), eşik (getirinin yarıya indiği nokta, eğri anlamlıysa), sapma (beklenenin %30'dan fazla altındaki kayıtlar ya da en zayıf tek kayıt), grup (sadece fark istatistiksel olarak kesinse, p<0,05).
+- Başlıkta tek bir sayı var, kaçamak kelime yok. Veri desteklemiyorsa cümle hiç çıkmaz. En fazla 5 cümle gösterilir.
+- Her cümlenin altında "Nasıl hesaplandı?" açılır, 1-2 cümlelik sade açıklama var (lib/icgoru.ts, nasil alanı).

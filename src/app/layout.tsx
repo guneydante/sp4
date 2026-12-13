@@ -2,9 +2,19 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SP4 | Saçılım grafiği analizi",
+  metadataBase: new URL("https://sp4.live"),
+  title: "SP4 | Personel Verimlilik ve Büyüme Analizi",
   description:
-    "Excel ya da CSV dosyanızı yükleyin, iki kolonu seçin; ilişkiyi, eğilimi ve verimliliği görün.",
+    "Ekibinize bir kişi daha almak satışa ne katar? Excel dosyanızı yükleyin; en verimli şubeyi, geride kalanı ve kişi başı getiriyi hemen görün.",
+  openGraph: {
+    title: "SP4 | Personel Verimlilik ve Büyüme Analizi",
+    description:
+      "Ekibinize bir kişi daha almak satışa ne katar? Excel dosyanızı yükleyin, hemen görün.",
+    url: "https://sp4.live",
+    siteName: "SP4",
+    locale: "tr_TR",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

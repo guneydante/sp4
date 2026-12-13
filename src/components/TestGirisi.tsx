@@ -29,7 +29,7 @@ export default function TestGirisi() {
       whileTap={az ? undefined : { scale: 0.99 }}
       transition={{ duration: 0.8, ease: EGRI }}
       variants={{ ust: { y: -4 } }}
-      className="group relative mb-5 block overflow-hidden rounded-[24px] bg-vurgu px-6 py-6 text-white shadow-kart sm:mb-6 sm:px-9 sm:py-8"
+      className="group relative mb-5 block overflow-hidden rounded-[24px] bg-[#0b2a63] px-6 py-6 text-white shadow-kart sm:mb-6 sm:px-9 sm:py-8"
     >
       <div className="relative z-10 max-w-[560px]">
         <div className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">
@@ -39,7 +39,7 @@ export default function TestGirisi() {
           17 kısa soru, 3 dakika. Çalışma profilini, güçlü yanlarını ve
           dünyadaki yerini gör.
         </p>
-        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[16px] font-semibold text-vurgu">
+        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[16px] font-semibold text-[#0b2a63]">
           Teste başla
           <motion.span
             variants={{ ust: { x: 5 } }}

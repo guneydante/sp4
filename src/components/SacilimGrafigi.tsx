@@ -171,6 +171,7 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
   return (
     <div ref={kapRef} className="relative w-full">
       <svg
+        data-ana-grafik
         ref={svgRef}
         width={genislik}
         height={yukseklik}

@@ -269,6 +269,88 @@ function kartlar(kok: HTMLElement): HTMLElement[] {
   return hepsi.filter((k) => !hepsi.some((u) => u !== k && u.contains(k)));
 }
 
+const OLCEK = 2;
+const KART_GENISLIK = 760;
+
+/** Raporda kartların sırası: önce kısa sonuçlar, sonra ayrıntı. */
+function kartSirasi(k: HTMLElement): number {
+  const b = k.querySelector("h2")?.textContent ?? "";
+  if (b.startsWith("Öne çıkanlar")) return 0;
+  if (b.startsWith("Bir birim daha")) return 1;
+  if (b.startsWith("Karşılaştırma")) return 3;
+  if (k.querySelector("svg[data-ana-grafik]")) return 2;
+  return 4;
+}
+
+/** Her kartın ekrandaki görünümünü, açık temada ve açıklamaları açık olarak resme çevirir. */
+async function kartResimleri(kok: HTMLElement, svg: SVGSVGElement | null) {
+  const { toCanvas } = await import("html-to-image");
+  const html = document.documentElement;
+  const onceki = html.dataset.tema;
+  delete html.dataset.tema;
+  const kapaliDetay = Array.from(kok.querySelectorAll("details")).filter(
+    (d) => !d.open,
+  );
+  kapaliDetay.forEach((d) => (d.open = true));
+  // Boş kutulardaki örnek yazı (ör. "ör. 90.000") girilmiş değer sanılmasın.
+  const bosKutular = Array.from(kok.querySelectorAll("input")).filter(
+    (i) => !i.value && i.placeholder,
+  );
+  const ipuclari = bosKutular.map((i) => i.placeholder);
+  bosKutular.forEach((i) => (i.placeholder = "Girilmedi"));
+  // Grafik kartında grafik çıkınca yanındaki liste tüm genişliği kullansın.
+  const bloklar = Array.from(
+    kok.querySelectorAll<HTMLElement>("[data-rapor-blok]"),
+  );
+  bloklar.forEach((e) => (e.style.display = "block"));
+  // Yeni açılan bölümlerin giriş animasyonu bitsin.
+  await new Promise((r) => setTimeout(r, 1100));
+  // Henüz ekrana girmediği için görünmez duran (animasyonu bekleyen) parçalar da görünsün.
+  const soluk = Array.from(kok.querySelectorAll<HTMLElement>("[style]")).filter(
+    (e) => e.style.opacity !== "" || e.style.transform !== "",
+  );
+  const eskiler = soluk.map((e) => [e.style.opacity, e.style.transform]);
+  soluk.forEach((e) => {
+    e.style.opacity = "1";
+    e.style.transform = "none";
+  });
+  try {
+    await new Promise((r) => setTimeout(r, 60));
+    const sirali = kartlar(kok)
+      .filter((k) => k.offsetHeight > 40)
+      .sort((a, b) => kartSirasi(a) - kartSirasi(b));
+    const sonuc: { kart: HTMLElement; c: HTMLCanvasElement }[] = [];
+    for (const kart of sirali) {
+      // Her kart aynı genişlikte çizilsin ki raporda yazılar aynı boyda dursun.
+      const eskiStil = kart.getAttribute("style");
+      kart.style.width = `${KART_GENISLIK}px`;
+      kart.style.maxWidth = "none";
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const c = await toCanvas(kart, {
+        pixelRatio: OLCEK,
+        backgroundColor: "#ffffff",
+        cacheBust: false,
+        filter: (n) =>
+          !(n instanceof Element && n.hasAttribute("data-rapor-gizle")) &&
+          (n as Node) !== svg,
+      });
+      if (eskiStil === null) kart.removeAttribute("style");
+      else kart.setAttribute("style", eskiStil);
+      sonuc.push({ kart, c });
+    }
+    return sonuc;
+  } finally {
+    kapaliDetay.forEach((d) => (d.open = false));
+    bloklar.forEach((e) => (e.style.display = ""));
+    bosKutular.forEach((inp, i) => (inp.placeholder = ipuclari[i]));
+    soluk.forEach((e, i) => {
+      e.style.opacity = eskiler[i][0];
+      e.style.transform = eskiler[i][1];
+    });
+    if (onceki) html.dataset.tema = onceki;
+  }
+}
+
 let fontlar: Promise<[string, string]> | null = null;
 function fontlariYukle() {
   const oku = async (yol: string) => {
@@ -378,33 +460,109 @@ export async function raporIndir(
     }
   };
 
-  for (const kart of kartlar(kok)) {
-    const bloklar = kartMetni(kart, Math.min(kart.offsetWidth || 700, 760));
-    if (!bloklar.some((x) => x.tur === "metin")) continue;
-    let ilk = true;
-    for (const bl of bloklar) {
-      if (bl.tur === "baslik") {
-        yerVar(16);
-        y += ilk ? 4 : 3;
-        pdf.setDrawColor(MAVI);
-        pdf.setLineWidth(0.6);
-        pdf.line(K, y, K + 10, y);
-        y += 3;
-        metinYaz(bl.yazi, 14, "#1d1d1f", true);
-        y += 1.5;
-      } else if (bl.tur === "ara") {
-        yerVar(10);
-        y += 2;
-        metinYaz(bl.yazi, 11, "#1d1d1f", true);
-        y += 0.5;
-      } else {
-        metinYaz(bl.yazi, 10, "#333336");
-        y += 1;
-      }
-      ilk = false;
-    }
-    y += 3;
+  // Kartlar ekrandaki görünümleriyle (çubuklar, büyük rakamlar) resim olarak eklenir.
+  // Resim alınamazsa metin olarak yazılır.
+  let resimler: { kart: HTMLElement; c: HTMLCanvasElement }[] = [];
+  try {
+    resimler = await kartResimleri(kok, svg);
+  } catch {
+    resimler = [];
   }
+
+  if (resimler.length) {
+    const ARA = 5;
+    let satir: { c: HTMLCanvasElement; w: number; h: number }[] = [];
+    const satiriBas = () => {
+      if (!satir.length) return;
+      const h = Math.max(...satir.map((r) => r.h));
+      yerVar(h);
+      let x = K;
+      for (const r of satir) {
+        pdf.addImage(r.c.toDataURL("image/png"), "PNG", x, y, r.w, r.h);
+        x += r.w + ARA;
+      }
+      y += h + ARA;
+      satir = [];
+    };
+    const alt = SH - 18;
+    for (const { c } of resimler) {
+      const w = GEN;
+      const h = (w * c.height) / c.width;
+      const dolu = satir.reduce((a, r) => a + r.w + ARA, 0);
+      if (w < GEN && dolu + w <= GEN && h <= alt - K) {
+        satir.push({ c, w, h });
+        continue;
+      }
+      satiriBas();
+      if (h <= alt - y) {
+        pdf.addImage(c.toDataURL("image/png"), "PNG", K, y, w, h);
+        y += h + ARA;
+        continue;
+      }
+      // Sayfaya sığmayan uzun kart: parça parça bölünür.
+      const mmBasinaPx = c.width / w;
+      let kaynakY = 0;
+      while (kaynakY < c.height) {
+        let bos = alt - y;
+        if (bos < 40) {
+          yeniSayfa();
+          bos = alt - y;
+        }
+        const parcaPx = Math.min(
+          c.height - kaynakY,
+          Math.floor(bos * mmBasinaPx),
+        );
+        const p = document.createElement("canvas");
+        p.width = c.width;
+        p.height = parcaPx;
+        p.getContext("2d")!.drawImage(
+          c,
+          0,
+          kaynakY,
+          c.width,
+          parcaPx,
+          0,
+          0,
+          c.width,
+          parcaPx,
+        );
+        const ph = parcaPx / mmBasinaPx;
+        pdf.addImage(p.toDataURL("image/png"), "PNG", K, y, w, ph);
+        y += ph;
+        kaynakY += parcaPx;
+        if (kaynakY < c.height) yeniSayfa();
+      }
+      y += ARA;
+    }
+    satiriBas();
+  } else
+    for (const kart of kartlar(kok)) {
+      const bloklar = kartMetni(kart, Math.min(kart.offsetWidth || 700, 760));
+      if (!bloklar.some((x) => x.tur === "metin")) continue;
+      let ilk = true;
+      for (const bl of bloklar) {
+        if (bl.tur === "baslik") {
+          yerVar(16);
+          y += ilk ? 4 : 3;
+          pdf.setDrawColor(MAVI);
+          pdf.setLineWidth(0.6);
+          pdf.line(K, y, K + 10, y);
+          y += 3;
+          metinYaz(bl.yazi, 14, "#1d1d1f", true);
+          y += 1.5;
+        } else if (bl.tur === "ara") {
+          yerVar(10);
+          y += 2;
+          metinYaz(bl.yazi, 11, "#1d1d1f", true);
+          y += 0.5;
+        } else {
+          metinYaz(bl.yazi, 10, "#333336");
+          y += 1;
+        }
+        ilk = false;
+      }
+      y += 3;
+    }
 
   yerVar(14);
   y += 4;

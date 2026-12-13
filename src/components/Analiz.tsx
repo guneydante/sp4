@@ -808,7 +808,7 @@ export default function Analiz({
                       )}
                     </div>
                   </div>
-                  <div className="ml-auto flex gap-2">
+                  <div data-rapor-gizle className="ml-auto flex gap-2">
                     <Dugme onClick={grafigiIndir}>
                       <IndirIkonu />
                       {hazirlaniyor === "grafik"
@@ -828,13 +828,14 @@ export default function Analiz({
                   </div>
                 </div>
                 <div
+                  data-rapor-blok
                   className={
                     verimlilikGorunumu
                       ? ""
                       : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
                   }
                 >
-                  <div className="min-w-0">
+                  <div data-rapor-gizle className="min-w-0">
                     <SacilimGrafigi
                       ref={svgRef}
                       yukseklik={verimlilikGorunumu ? 420 : 460}

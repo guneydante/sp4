@@ -360,6 +360,7 @@ export default function EkBirim({
 
           <div className="mt-4 border-t border-ayrac pt-4">
             <button
+              data-rapor-gizle
               onClick={() => setEnIyiIstendi(true)}
               className="bas rounded-full bg-vurgu px-5 py-2 text-[15px] font-semibold text-white hover:brightness-110"
             >

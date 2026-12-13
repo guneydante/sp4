@@ -101,3 +101,9 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Saçılım grafiği: X sonuçlar, Y çalışma tarzı. Gri referans noktaları TEMSİLİDİR (ekranda yazıyor); satış seçilince sektör/bölge noktaları, diğer alanlarda Türkiye/Avrupa/ABD ortalaması, ilk %10, yeni başlayan. Üstüne gelince "şunu geliştirirsen rekabet edersin" önerisi.
 - Puanlama SP4'ün kendi modeli (lib/isTesti.ts), bilimsel kişilik testi değil. İleride toplanan gerçek cevaplarla temsili noktalar değiştirilecek.
 - Eski SatisTesti.tsx ve satisKiyas.ts silindi.
+
+## Test sonucu: paylaşım ve dünya grafiği (2026-12-13)
+- Grafikte çok daha fazla temsili nokta: satışta 9 sektör x 5 bölge, diğer alanlarda 20 ülke; "Tüm dünya / bölge" filtre düğmeleri; "X grubun Y tanesinin önündesin" cümlesi. Noktalar deterministik (aynı sonuç hep aynı grafik).
+- Sonuç ekranı dolduruldu: uzun profil açıklaması, şimdi yapabileceklerin, gelecekte sana yakışan yollar, başkalarıyla çalışırken, dikkat etmen gerekenler, sana yakın profiller (lib/isTesti.ts TIP_DETAY).
+- Paylaşım: her sonucun linki sp4.live/sonuc?p=<kod>(&a=<serbest alan>). Kodda sadece puanlar var. LinkedIn düğmesi bu linki paylaşır; LinkedIn önizlemesinde /sonuc/og görseli (profil + grafik) çıkar. Yazı tipleri assets/Inter-*.ttf (OFL), next.config'te outputFileTracingIncludes ile pakete ekli.
+- LinkedIn önizlemeyi önbelleğe alır; görünmezse linkedin.com/post-inspector ile yenilenebilir.

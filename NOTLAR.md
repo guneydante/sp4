@@ -75,3 +75,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Kendini ödeme hesabı ve iş dilinde çizgi adları (2026-12-13)
 - Tahmin kutusu: kişi başı maliyet tam tutar girilir (ör. 90.000 ₺/ay; veri "bin ₺" ise hesapta 1000'e bölünür). İsteğe bağlı kâr marjı (%): gereken ek satış = maliyet / marj. Marj boşsa satış doğrudan maliyetle karşılaştırılır ve bu yazılır. "En kârlı sayıyı bul" da marjı hesaba katar.
 - Çizgi adları: İstikrarlı büyüme, Doyum noktası, Durup yeniden büyüme, Azalan getiri, Hızlanan büyüme. "?" içinde "Ne zaman seçilir" iş senaryosuyla anlatılıyor.
+
+## KVKK metni (2026-12-13)
+- Üst çubukta "KVKK" bağlantısı, açılır pencere (KvkkMetni.tsx). Veri sorumlusu adı, adresi ve e-postası dosyanın başındaki sabitlere yazılınca metinde görünür; boşken "yakında eklenecek" yazar.
+- Metin gerçeğe dayanır: veriler tarayıcıda işlenir, çerez/analiz yok, sadece Odak modu tercihi localStorage'da, Vercel teknik kayıtları. Yayından önce hukukçu kontrolü önerildi.

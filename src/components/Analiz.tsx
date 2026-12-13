@@ -21,6 +21,7 @@ import {
 import { sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
 import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
+import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { AkisYazi, Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
 import {
   CaretRightIcon,
@@ -547,6 +548,16 @@ export default function Analiz({
         </Kart>
       ) : (
         <>
+          {xK !== yK && (
+            <EkBirim
+              key={`${xK}-${yK}`}
+              xs={xs}
+              ys={ys}
+              xAdi={xAdi}
+              yAdi={yAdi}
+            />
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Gosterge
               sira={1}
@@ -816,7 +827,11 @@ function OzetSekmesi({
     "Zayıf işaret": "henüz kesin değil",
     "Tesadüf olabilir": "tesadüf olabilir",
   };
-  const ozetCumle = `${xAdi} arttıkça ${yAdi} ${p.r >= 0 ? "de artma" : "azalma"} eğiliminde. Bu bağ ${iliskiGucu(p.r)}, ${guvenSozu[guv.etiket] ?? "henüz ölçülemiyor"}.`;
+  const birim = birimAyikla(yAdi);
+  const ozetCumle =
+    egim !== undefined && isFinite(egim)
+      ? `${adSade(xAdi)} 1 arttığında ${adSade(yAdi).toLocaleLowerCase("tr")} ortalama ${sayiBicim(Math.abs(egim), 1)}${birim ? " " + birim : ""} ${egim >= 0 ? "artıyor" : "azalıyor"}. Bu bağ ${iliskiGucu(p.r)}, ${guvenSozu[guv.etiket] ?? "henüz ölçülemiyor"}.`
+      : `${xAdi} arttıkça ${yAdi} ${p.r >= 0 ? "de artma" : "azalma"} eğiliminde. Bu bağ ${iliskiGucu(p.r)}, ${guvenSozu[guv.etiket] ?? "henüz ölçülemiyor"}.`;
   return (
     <div>
       <p className="mb-8 max-w-3xl text-[22px] font-semibold leading-snug tracking-tight sm:text-[26px]">

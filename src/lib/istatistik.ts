@@ -287,6 +287,8 @@ export type Regresyon = {
   dislanan: number;
   /** Modelin kullandığı noktaların asıl dizideki sıraları. */
   kullanilanIndeksler: number[];
+  /** Katsayıların kovaryans matrisi (dönüştürülmüş ölçekte). */
+  kovaryans: number[][];
   hata?: string;
 };
 
@@ -385,6 +387,7 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
     cook: [],
     dislanan: xHam.length - n,
     kullanilanIndeksler: kullanilan,
+    kovaryans: [],
   };
   if (n < p + 2) {
     return { ...bos, hata: `Bu model için en az ${p + 2} uygun nokta gerekir.` };
@@ -481,7 +484,82 @@ export function regresyon(xHam: number[], yHam: number[], tur: ModelTuru): Regre
     cook,
     dislanan: xHam.length - n,
     kullanilanIndeksler: kullanilan,
+    kovaryans: sonuc.xtxTers.map((satir) => satir.map((v) => v * s2)),
   };
+}
+
+// ---------- Bir birim daha: marjinal getiri ----------
+
+export type Aralik = { deger: number; alt: number; ust: number };
+
+export type MarjinalSonuc = {
+  /** Düz çizgiye göre 1 birim artışın ortalama etkisi ve %95 aralığı. */
+  ortalama: Aralik;
+  p: number;
+  n: number;
+  /** Getiri seviyeye göre değişiyor mu? (ikinci derece terimin anlamlılığına göre) */
+  egilim: "azalan" | "artan" | "sabit";
+  egrilikP: number;
+  /** Küçük, orta, büyük seviyede 1 birim artışın etkisi (ikinci derece modelden). */
+  kademeler: (Aralik & { x: number; ad: string })[];
+  xMin: number;
+  xMax: number;
+};
+
+function dogrusalBirlesim(reg: Regresyon, c: number[], guven = 0.95): Aralik {
+  const deger = c.reduce((t, ci, j) => t + ci * reg.katsayilar[j].deger, 0);
+  let v = 0;
+  for (let a = 0; a < c.length; a++) for (let b = 0; b < c.length; b++) v += c[a] * reg.kovaryans[a][b] * c[b];
+  const yaricap = tKritik(1 - guven, reg.n - reg.katsayilar.length) * Math.sqrt(Math.max(v, 0));
+  return { deger, alt: deger - yaricap, ust: deger + yaricap };
+}
+
+/**
+ * Girdi 1 birim artınca sonuç ne kadar değişir? Düz çizginin eğimi ortalama etkiyi,
+ * ikinci derece eğri de bu etkinin seviyeye göre azalıp azalmadığını verir.
+ * Aralıklar katsayı kovaryansından (t dağılımı, %95) hesaplanır.
+ */
+export function marjinalGetiri(x: number[], y: number[]): MarjinalSonuc | null {
+  const d = regresyon(x, y, "dogrusal");
+  if (d.hata) return null;
+  const ortalamaEtki = dogrusalBirlesim(d, [0, 1]);
+  const q = regresyon(x, y, "polinom2");
+  const egrilikP = q.hata ? NaN : q.katsayilar[2].p;
+  const egilim: MarjinalSonuc["egilim"] =
+    q.hata || !(egrilikP < 0.05) ? "sabit" : q.katsayilar[2].deger < 0 ? "azalan" : "artan";
+  const seviyeler: [number, string][] = [
+    [yuzdelik(x, 0.25), "Küçük"],
+    [yuzdelik(x, 0.5), "Orta"],
+    [yuzdelik(x, 0.75), "Büyük"],
+  ];
+  const kademeler = q.hata
+    ? []
+    : seviyeler.map(([xv, ad]) => ({ x: xv, ad, ...dogrusalBirlesim(q, [0, 1, 2 * xv + 1]) }));
+  return {
+    ortalama: ortalamaEtki,
+    p: d.katsayilar[1].p,
+    n: d.n,
+    egilim,
+    egrilikP,
+    kademeler,
+    xMin: Math.min(...x),
+    xMax: Math.max(...x),
+  };
+}
+
+/**
+ * Şu anki seviyeden k birim artışın beklenen etkisi. Getiri seviyeye göre değişiyorsa
+ * ikinci derece eğri, değişmiyorsa düz çizgi kullanılır.
+ */
+export function artisEtkisi(x: number[], y: number[], baslangic: number, artis: number, egilim: MarjinalSonuc["egilim"]): Aralik | null {
+  if (egilim === "sabit") {
+    const d = regresyon(x, y, "dogrusal");
+    return d.hata ? null : dogrusalBirlesim(d, [0, artis]);
+  }
+  const q = regresyon(x, y, "polinom2");
+  if (q.hata) return null;
+  const son = baslangic + artis;
+  return dogrusalBirlesim(q, [0, artis, son * son - baslangic * baslangic]);
 }
 
 // ---------- Aykırı değerler ----------

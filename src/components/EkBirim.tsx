@@ -1,0 +1,271 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  artisEtkisi,
+  guvenilirlik,
+  marjinalGetiri,
+  yuzdelik,
+  type Aralik,
+} from "@/lib/istatistik";
+import { sayiOku } from "@/lib/veri";
+import { Belir } from "./Hareket";
+
+/** "Aylık satış (bin ₺)" -> "bin ₺" */
+export function birimAyikla(ad: string): string {
+  const m = ad.match(/\(([^)]+)\)\s*$/);
+  return m ? m[1].trim() : "";
+}
+
+/** Kolon adından birimi çıkarır: "Aylık satış (bin ₺)" -> "Aylık satış" */
+export function adSade(ad: string): string {
+  return ad.replace(/\s*\([^)]*\)\s*$/, "").trim() || ad;
+}
+
+function yaz(v: number, basamak = 1): string {
+  if (!isFinite(v)) return "-";
+  return v.toLocaleString("tr-TR", { maximumFractionDigits: basamak });
+}
+
+function isaretli(v: number, basamak = 1): string {
+  if (!isFinite(v)) return "-";
+  return (v > 0 ? "+" : v < 0 ? "-" : "") + yaz(Math.abs(v), basamak);
+}
+
+function AralikYazi({ a, birim }: { a: Aralik; birim: string }) {
+  return (
+    <>
+      büyük ihtimalle {isaretli(a.alt)} ile {isaretli(a.ust)}
+      {birim ? ` ${birim}` : ""} arası
+    </>
+  );
+}
+
+function SayiKutusu({
+  etiket,
+  deger,
+  onChange,
+  ipucu,
+}: {
+  etiket: string;
+  deger: string;
+  onChange: (v: string) => void;
+  ipucu?: string;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className="px-1 text-[13px] text-metin-2">{etiket}</span>
+      <input
+        inputMode="decimal"
+        value={deger}
+        placeholder={ipucu}
+        onChange={(e) => onChange(e.target.value)}
+        className="sayi w-full rounded-[10px] bg-dolgu px-3 py-2 text-[15px] text-metin outline-none placeholder:text-metin-3"
+      />
+    </label>
+  );
+}
+
+/**
+ * Asıl soru: girdiyi (ör. personel) 1 artırınca sonuç (ör. ciro) ne kadar artar?
+ * Ortalama etki, seviyeye göre değişimi (azalan getiri) ve maliyetle karşılaştırma.
+ */
+export default function EkBirim({
+  xs,
+  ys,
+  xAdi,
+  yAdi,
+}: {
+  xs: number[];
+  ys: number[];
+  xAdi: string;
+  yAdi: string;
+}) {
+  const m = useMemo(() => marjinalGetiri(xs, ys), [xs, ys]);
+  const ortanca = useMemo(() => yuzdelik(xs, 0.5), [xs]);
+  const [suAn, setSuAn] = useState(() => yaz(Math.round(ortanca), 2));
+  const [ek, setEk] = useState("1");
+  const [maliyet, setMaliyet] = useState("");
+
+  const birim = birimAyikla(yAdi);
+  const xSade = adSade(xAdi);
+  const ySade = adSade(yAdi);
+
+  const bas = sayiOku(suAn);
+  const artis = sayiOku(ek);
+  const birimMaliyet = sayiOku(maliyet);
+  const etki =
+    m && bas !== null && artis !== null && artis !== 0
+      ? artisEtkisi(xs, ys, bas, artis, m.egilim)
+      : null;
+  const toplamMaliyet =
+    birimMaliyet !== null && artis !== null ? birimMaliyet * artis : null;
+  const disarida =
+    m &&
+    bas !== null &&
+    artis !== null &&
+    (bas + artis > m.xMax || bas < m.xMin);
+
+  if (!m) return null;
+  const guv = guvenilirlik(m.p);
+  const egilimCumle =
+    m.egilim === "azalan"
+      ? `Getiri azalıyor: ${xSade} yükseldikçe her ek birimin katkısı düşüyor.`
+      : m.egilim === "artan"
+        ? `Getiri artıyor: ${xSade} yükseldikçe her ek birimin katkısı büyüyor.`
+        : m.kademeler.length &&
+            Math.abs(m.kademeler[0].deger - m.kademeler[2].deger) >
+              Math.abs(m.ortalama.deger) * 0.15
+          ? "Rakamlar seviyeye göre değişiyor gibi görünse de bu fark tesadüf olabilir. Şimdilik ortalama etkiyi esas almak daha doğru."
+          : "Her ek birimin katkısı seviyeden bağımsız olarak benzer görünüyor.";
+
+  let karar: { metin: string; ton: "iyi" | "kotu" | "notr" } | null = null;
+  if (etki && toplamMaliyet !== null && toplamMaliyet > 0) {
+    if (etki.alt > toplamMaliyet)
+      karar = { metin: "Büyük ihtimalle maliyetini karşılar.", ton: "iyi" };
+    else if (etki.ust < toplamMaliyet)
+      karar = { metin: "Büyük ihtimalle maliyetini karşılamaz.", ton: "kotu" };
+    else
+      karar = {
+        metin:
+          "Maliyetini karşılayıp karşılamayacağı bu veriyle kesin söylenemez.",
+        ton: "notr",
+      };
+  }
+
+  return (
+    <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-6">
+      <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
+        Bir birim daha ne getirir?
+      </h2>
+      <p className="mt-1 text-[15px] text-metin-2">
+        {xSade} 1 arttığında {ySade} ne kadar değişiyor?
+      </p>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+        <div>
+          <div className="sayi text-[44px] font-semibold leading-none tracking-tight sm:text-[52px]">
+            {isaretli(m.ortalama.deger)}
+            {birim && (
+              <span className="ml-2 text-[22px] font-medium text-metin-2 sm:text-[26px]">
+                {birim}
+              </span>
+            )}
+          </div>
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed">
+            Ortalama etki bu; <AralikYazi a={m.ortalama} birim={birim} />.{" "}
+            <b>{guv.etiket}.</b>
+          </p>
+
+          {m.kademeler.length > 0 && (
+            <>
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {m.kademeler.map((k, i) => (
+                  <Belir
+                    key={k.ad}
+                    sira={i + 1}
+                    className="rounded-[14px] bg-dolgu-2 px-3 py-3"
+                  >
+                    <div className="text-[12px] text-metin-2">
+                      {k.ad} seviyede
+                      <span className="sayi"> ({yaz(k.x)})</span>
+                    </div>
+                    <div className="sayi mt-1 text-[20px] font-semibold tracking-tight">
+                      {isaretli(k.deger)}
+                    </div>
+                    <div className="sayi mt-0.5 text-[11px] leading-snug text-metin-3">
+                      {isaretli(k.alt)} ile {isaretli(k.ust)}
+                    </div>
+                  </Belir>
+                ))}
+              </div>
+              <p className="mt-3 text-[13px] leading-relaxed text-metin-2">
+                {egilimCumle}
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="rounded-[16px] bg-dolgu-2 p-4 sm:p-5">
+          <h3 className="text-[17px] font-semibold tracking-tight">Hesapla</h3>
+          <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+            <SayiKutusu
+              etiket={`Şu anki ${xSade.toLocaleLowerCase("tr")}`}
+              deger={suAn}
+              onChange={setSuAn}
+            />
+            <SayiKutusu etiket="Eklenecek" deger={ek} onChange={setEk} />
+            <div className="col-span-2 sm:col-span-1">
+              <SayiKutusu
+                etiket={`Birim başı maliyet${birim ? ` (${birim})` : ""}`}
+                deger={maliyet}
+                onChange={setMaliyet}
+                ipucu="İsteğe bağlı"
+              />
+            </div>
+          </div>
+
+          {etki ? (
+            <div className="mt-4">
+              <div className="text-[13px] text-metin-2">
+                Beklenen ek {ySade.toLocaleLowerCase("tr")}
+              </div>
+              <div className="sayi mt-0.5 text-[30px] font-semibold tracking-tight">
+                {isaretli(etki.deger)}
+                {birim && (
+                  <span className="ml-1.5 text-[17px] font-medium text-metin-2">
+                    {birim}
+                  </span>
+                )}
+              </div>
+              <p className="text-[13px] text-metin-2">
+                <AralikYazi a={etki} birim={birim} />.
+              </p>
+              {toplamMaliyet !== null && toplamMaliyet > 0 && (
+                <div className="mt-3 border-t border-ayrac pt-3 text-[15px]">
+                  <div className="flex justify-between gap-3">
+                    <span className="text-metin-2">Toplam maliyet</span>
+                    <span className="sayi">
+                      {yaz(toplamMaliyet)}
+                      {birim ? ` ${birim}` : ""}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-metin-2">Beklenen fark</span>
+                    <span className="sayi font-semibold">
+                      {isaretli(etki.deger - toplamMaliyet)}
+                      {birim ? ` ${birim}` : ""}
+                    </span>
+                  </div>
+                  {karar && (
+                    <p
+                      className={`mt-2 font-semibold ${karar.ton === "iyi" ? "text-vurgu" : karar.ton === "kotu" ? "text-kritik" : "text-metin"}`}
+                    >
+                      {karar.metin}
+                    </p>
+                  )}
+                </div>
+              )}
+              {disarida && (
+                <p className="mt-3 text-[13px] text-metin-2">
+                  Verideki aralığın ({yaz(m.xMin)} ile {yaz(m.xMax)}) dışına
+                  çıkıyorsunuz; tahmin daha belirsiz.
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="mt-4 text-[13px] text-metin-2">
+              Hesaplamak için şu anki değeri ve eklenecek miktarı girin.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <p className="mt-4 text-[12px] leading-relaxed text-metin-3">
+        Bu rakamlar mevcut kayıtlar arasındaki farklardan çıkarılır. Yeni bir
+        ekleme, konum ve talep gibi diğer koşullar benzerse aynı etkiyi yaratır;
+        kesin bir garanti değildir. Aralıklar %95 güvenle verilmiştir.
+      </p>
+    </Belir>
+  );
+}

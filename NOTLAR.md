@@ -34,3 +34,10 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Grafik animasyonları CSS ile (`globals.css` sonu): noktalar sırayla belirir (`nokta-gir`), eğilim çizgisi kendini çizer (`cizgi-ciz`, model değişince baştan), dağılım çubukları büyür (`cubuk-buyu`). CSS olduğu için PNG indirmesi etkilenmez.
 - Kutucuklar üzerine gelince hafif kalkar (`kalk`), düğmeler basınca küçülür (`bas`).
 - Hareket azaltma tercihi açıksa hiçbiri çalışmaz; her şey yerinde görünür.
+
+## Bir birim daha ne getirir? (asıl soru)
+- Kullanıcının asıl sorusu korelasyon değil: "bir kişi daha işe alırsak ciroya ne katar?". Bu yüzden analiz ekranında Karşılaştırma'nın hemen altında `EkBirim.tsx` kartı var.
+- Ortalama etki: düz çizginin eğimi ve %95 aralığı (t dağılımı). Seviyeye göre etki: ikinci derece eğriden, alt çeyrek / ortanca / üst çeyrekte f(x+1) - f(x) ve aralığı (katsayı kovaryansıyla). Azalan/artan getiri kararı x² teriminin p < 0,05 olmasına bağlı; değilse "tesadüf olabilir" denir ve ortalama etki esas alınır.
+- Hesapla: şu anki değer + eklenecek miktar + birim başı maliyet. Aralığın alt ucu maliyeti aşıyorsa "büyük ihtimalle karşılar", üst ucu altındaysa "karşılamaz", arada ise "kesin söylenemez".
+- Hesaplar statsmodels (OLS, t_test) ile birebir doğrulandı (örnek veri: +27,09, aralık 19,88 ile 34,30).
+- Birim, kolon adındaki parantezden alınır: "Aylık satış (bin ₺)" -> "bin ₺".

@@ -41,3 +41,12 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Hesapla: şu anki değer + eklenecek miktar + birim başı maliyet. Aralığın alt ucu maliyeti aşıyorsa "büyük ihtimalle karşılar", üst ucu altındaysa "karşılamaz", arada ise "kesin söylenemez".
 - Hesaplar statsmodels (OLS, t_test) ile birebir doğrulandı (örnek veri: +27,09, aralık 19,88 ile 34,30).
 - Birim, kolon adındaki parantezden alınır: "Aylık satış (bin ₺)" -> "bin ₺".
+
+## Logo
+- SP4 logosu kullanıcının verdiği görselden alındı. `public/sp4-harf.png` (harfler) ve `public/sp4-golge.png` (gölge) saydam maskeler; `SP4Logo.tsx` bunları CSS maskesiyle temanın yazı rengine boyar: açık temada siyah, koyu temada beyaz.
+- Sekme simgesi (`favicon.ico`, `icon.png`, `apple-icon.png`) siyah zemin üstünde beyaz SP4, logonun aslı.
+
+## Açıklama baloncukları
+- `Baloncuk.tsx`: verinin üzerine fareyle gelince, klavyeyle odaklanınca ya da telefonda dokununca açılan kısa açıklama. Dışarı dokununca, Esc ile ya da kaydırınca kapanır. Tablo kaydırma alanlarında kesilmesin diye sayfanın en üstüne çizilir.
+- Özet, İlişki ve tahmin, Dağılım, Dikkat çekenler ve Verimlilik sekmelerindeki sayılarda ve kalın değerlerde var. Açıklaması olan metnin altında noktalı çizgi durur.
+- Temel rakamlar tablosundaki küçük açıklama satırları baloncuğa taşındı.

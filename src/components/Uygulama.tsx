@@ -6,17 +6,8 @@ import VeriGirisi from "./VeriGirisi";
 import Analiz from "./Analiz";
 import TemaDugmesi from "./TemaDugmesi";
 import { Belir } from "./Hareket";
+import SP4Logo from "./SP4Logo";
 
-function Logo() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-      <rect width="22" height="22" rx="6" fill="var(--metin)" />
-      <circle cx="6.5" cy="15" r="1.8" fill="var(--yuzey)" />
-      <circle cx="10.5" cy="11.5" r="1.8" fill="var(--yuzey)" />
-      <circle cx="16" cy="6.5" r="1.8" fill="var(--yuzey)" />
-    </svg>
-  );
-}
 
 export default function Uygulama() {
   const [veri, setVeri] = useState<{ tablo: Tablo; kaynak: string; anahtar: number } | null>(null);
@@ -26,8 +17,7 @@ export default function Uygulama() {
       <nav className="sticky top-0 z-20 border-b border-ayrac/70 bg-[var(--yuzey-ust)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <button onClick={() => setVeri(null)} className="flex items-center gap-2" aria-label="Başa dön">
-            <Logo />
-            <span className="text-[15px] font-semibold tracking-tight">SP4</span>
+            <SP4Logo yukseklik={22} />
           </button>
           <div className="ml-auto flex items-center gap-2">
             {veri && (

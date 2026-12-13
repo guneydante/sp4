@@ -21,6 +21,7 @@ import {
 import { sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
 import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
+import Baloncuk from "./Baloncuk";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { AkisYazi, Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
 import {
@@ -802,24 +803,36 @@ function OzetSekmesi({
   const guv = guvenilirlik(p.p);
   const egim = sonuc.regler.dogrusal.katsayilar[1]?.deger;
   const satirlar: [string, string, keyof typeof tx, number?][] = [
-    ["Kayıt sayısı", "", "n", 0],
-    ["Ortalama", "", "ortalama"],
-    ["Ortanca", "Tam ortadaki değer; uç değerlerden etkilenmez", "medyan"],
+    ["Kayıt sayısı", "Hesaba giren, iki değeri de dolu satır sayısı.", "n", 0],
+    [
+      "Ortalama",
+      "Tüm değerlerin toplamının kayıt sayısına bölümü. Birkaç uç değer onu kaydırabilir.",
+      "ortalama",
+    ],
+    [
+      "Ortanca",
+      "Değerler sıralanınca tam ortada kalan. Uç değerlerden etkilenmez; ortalamadan çok farklıysa veride uçlar var demektir.",
+      "medyan",
+    ],
     [
       "Tipik sapma",
-      "Değerler ortalamadan genelde bu kadar uzaklaşıyor",
+      "Değerler ortalamadan genelde bu kadar uzaklaşıyor. Büyükse kayıtlar birbirinden çok farklı.",
       "stdSapma",
     ],
     [
       "Oynaklık (%)",
-      "Tipik sapmanın ortalamaya oranı",
+      "Tipik sapmanın ortalamaya oranı. Farklı birimdeki kolonları karşılaştırmak için: %30'un üstü dalgalı sayılır.",
       "degiskenlikKatsayisi",
       1,
     ],
-    ["En düşük", "", "min"],
-    ["Alt çeyrek", "Kayıtların %25'i bunun altında", "q1"],
-    ["Üst çeyrek", "Kayıtların %25'i bunun üstünde", "q3"],
-    ["En yüksek", "", "max"],
+    ["En düşük", "Verideki en küçük değer.", "min"],
+    ["Alt çeyrek", "Kayıtların %25'i bunun altında kalıyor.", "q1"],
+    [
+      "Üst çeyrek",
+      "Kayıtların %25'i bunun üstünde kalıyor. Alt ve üst çeyrek arası, kayıtların ortadaki yarısıdır.",
+      "q3",
+    ],
+    ["En yüksek", "Verideki en büyük değer.", "max"],
   ];
   const guvenSozu: Record<string, string> = {
     "Çok güvenilir": "sonuç çok güvenilir",
@@ -841,25 +854,49 @@ function OzetSekmesi({
         <Bolum baslik="Bulgular">
           <ul className="divide-y divide-ayrac/60 border-t border-ayrac/60">
             <Bulgu>
-              {xAdi} ile {yAdi} arasında <b>{iliskiGucu(p.r)}</b> bir bağ var:{" "}
+              {xAdi} ile {yAdi} arasında{" "}
+              <Baloncuk
+                cizgi
+                icerik={`İki değerin birlikte ne kadar düzenli hareket ettiğini anlatır. Puanı ${sayiBicim(p.r, 2)}; 0 ilgisiz, 1 kusursuz uyum demek.`}
+              >
+                <b>{iliskiGucu(p.r)}</b>
+              </Baloncuk>{" "}
+              bir bağ var:{" "}
               {p.r >= 0
                 ? `${xAdi} arttıkça ${yAdi} de artma eğiliminde.`
                 : `${xAdi} arttıkça ${yAdi} azalma eğiliminde.`}
             </Bulgu>
             <Bulgu>
-              <b>{guv.etiket}.</b> {guv.aciklama}
+              <Baloncuk
+                cizgi
+                icerik="Bu bağın şans eseri ortaya çıkmış olma ihtimali. İhtimal ne kadar düşükse sonuca o kadar güvenebilirsiniz."
+              >
+                <b>{guv.etiket}.</b>
+              </Baloncuk>{" "}
+              {guv.aciklama}
             </Bulgu>
             {egim !== undefined && isFinite(egim) && (
               <Bulgu>
                 {xAdi} <b>1 birim</b> arttığında {yAdi} ortalama{" "}
-                <b>{sayiBicim(Math.abs(egim))}</b> birim{" "}
-                {egim >= 0 ? "artıyor" : "azalıyor"}.
+                <Baloncuk
+                  cizgi
+                  icerik={`Eğilim çizgisinin eğimi. ${adSade(xAdi)} 1 arttığında ${adSade(yAdi).toLocaleLowerCase("tr")} ortalama bu kadar ${egim >= 0 ? "artıyor" : "azalıyor"}. Tek tek kayıtlarda daha az ya da daha çok olabilir.`}
+                >
+                  <b>{sayiBicim(Math.abs(egim))}</b>
+                </Baloncuk>{" "}
+                birim {egim >= 0 ? "artıyor" : "azalıyor"}.
               </Bulgu>
             )}
             {!reg.hata && (
               <Bulgu>
-                {yAdi} değerlerindeki farkların <b>{yuzdeYaz(reg.r2)}</b>&apos;i{" "}
-                {xAdi} ile açıklanabiliyor; gerisi başka etkenlerden
+                {yAdi} değerlerindeki farkların{" "}
+                <Baloncuk
+                  cizgi
+                  icerik={`Kayıtlar arasındaki ${adSade(yAdi).toLocaleLowerCase("tr")} farklarının bu kadarı ${adSade(xAdi).toLocaleLowerCase("tr")} ile açıklanıyor. Kalan ${yuzdeYaz(1 - reg.r2)} konum, talep gibi başka etkenlerden geliyor.`}
+                >
+                  <b>{yuzdeYaz(reg.r2)}</b>
+                </Baloncuk>
+                &apos;i {xAdi} ile açıklanabiliyor; gerisi başka etkenlerden
                 kaynaklanıyor.
                 {enIyiModel && enIyiModel !== model && (
                   <>
@@ -877,7 +914,14 @@ function OzetSekmesi({
             </Bulgu>
             {enVerimli && (
               <Bulgu>
-                Birim girdi başına en çok sonuç alan: <b>{enVerimli}</b>.
+                Birim girdi başına en çok sonuç alan:{" "}
+                <Baloncuk
+                  cizgi
+                  icerik={`${adSade(yAdi)} / ${adSade(xAdi).toLocaleLowerCase("tr")} oranı en yüksek kayıt. Aynı girdiyle en çok sonucu alıyor; ayrıntısı Verimlilik sekmesinde.`}
+                >
+                  <b>{enVerimli}</b>
+                </Baloncuk>
+                .
               </Bulgu>
             )}
           </ul>
@@ -900,19 +944,24 @@ function OzetSekmesi({
                 {satirlar.map(([ad, aciklama, anahtar, b]) => (
                   <tr key={anahtar}>
                     <td className={tdSinif}>
-                      <div>{ad}</div>
-                      {aciklama && (
-                        <div className="text-[12px] text-metin-3">
-                          {aciklama}
-                        </div>
-                      )}
+                      <Baloncuk cizgi icerik={aciklama}>
+                        {ad}
+                      </Baloncuk>
                     </td>
-                    <td className={`${tdSinif} text-right`}>
-                      {sayiBicim(tx[anahtar], b ?? 3)}
-                    </td>
-                    <td className={`${tdSinif} text-right`}>
-                      {sayiBicim(ty[anahtar], b ?? 3)}
-                    </td>
+                    {(
+                      [
+                        [xAdi, tx],
+                        [yAdi, ty],
+                      ] as const
+                    ).map(([kolonAdi, t]) => (
+                      <td key={kolonAdi} className={`${tdSinif} text-right`}>
+                        <Baloncuk
+                          icerik={`${adSade(kolonAdi)}: ${ad.toLocaleLowerCase("tr")} ${sayiBicim(t[anahtar], b ?? 3)}. ${aciklama}`}
+                        >
+                          {sayiBicim(t[anahtar], b ?? 3)}
+                        </Baloncuk>
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
@@ -987,9 +1036,13 @@ function NeOlurAraci({
         <div className="pb-2 text-[15px] text-metin-2">
           için beklenen {yAdi}:
         </div>
-        <div className="sayi pb-0.5 text-[28px] font-semibold tracking-tight">
-          {reg.hata ? "-" : sayiBicim(tahmin, 2)}
-        </div>
+        <Baloncuk
+          icerik={`Seçili eğilim çizgisine göre bu girdinin karşılığı. Gerçek kayıtlar bu tür tahminlerden genelde ±${sayiBicim(reg.rmse, 2)} sapıyor; tek bir tahmini kesin sonuç gibi okumayın.`}
+        >
+          <span className="sayi block pb-0.5 text-[28px] font-semibold tracking-tight">
+            {reg.hata ? "-" : sayiBicim(tahmin, 2)}
+          </span>
+        </Baloncuk>
       </div>
       <p className="mt-2 text-[12px] text-metin-3">
         {aralikDisi
@@ -1055,27 +1108,31 @@ function IliskiSekmesi({
           ).map(([ad, aciklama, k, teknik]) => {
             const g = guvenilirlik(k.p);
             return (
-              <div
-                key={ad}
-                className="rounded-[14px] bg-dolgu-2 p-4"
-                title={`${teknik} = ${sayiBicim(k.r, 3)}, p ${pYaz(k.p)}`}
-              >
+              <div key={ad} className="rounded-[14px] bg-dolgu-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{ad}</span>
-                  <Rozet guvenli={g.guvenli}>{g.etiket}</Rozet>
+                  <Baloncuk
+                    icerik={`${g.aciklama} Teknik değer: p ${pYaz(k.p)}.`}
+                  >
+                    <Rozet guvenli={g.guvenli}>{g.etiket}</Rozet>
+                  </Baloncuk>
                 </div>
                 <div className="mt-1 text-[13px] leading-snug text-metin-2">
                   {aciklama}
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="sayi text-[28px] font-semibold tracking-tight">
-                    {isFinite(k.r)
-                      ? k.r.toLocaleString("tr-TR", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })
-                      : "-"}
-                  </span>
+                  <Baloncuk
+                    icerik={`Puan ${sayiBicim(k.r, 2)}: ${iliskiGucu(k.r)} ve ${k.r >= 0 ? "aynı yönde (biri artınca diğeri de artıyor)" : "ters yönde (biri artınca diğeri azalıyor)"}. Daha çok veriyle gerçek puan büyük ihtimalle ${sayiBicim(k.gaAlt, 2)} ile ${sayiBicim(k.gaUst, 2)} arasında çıkar. Teknik adı: ${teknik}.`}
+                  >
+                    <span className="sayi text-[28px] font-semibold tracking-tight">
+                      {isFinite(k.r)
+                        ? k.r.toLocaleString("tr-TR", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
+                        : "-"}
+                    </span>
+                  </Baloncuk>
                   <span className="text-[15px] text-metin-2">
                     {iliskiGucu(k.r)}
                   </span>
@@ -1130,9 +1187,13 @@ function IliskiSekmesi({
                 </span>
                 {!r.hata && (
                   <span className="shrink-0 text-right">
-                    <span className="sayi block text-[17px] font-semibold">
-                      {yuzdeYaz(r.duzeltilmisR2)}
-                    </span>
+                    <Baloncuk
+                      icerik={`Bu eğilim, ${adSade(yAdi).toLocaleLowerCase("tr")} farklarının ${yuzdeYaz(r.duzeltilmisR2)} kadarını yakalıyor. Karmaşık eğilimlerin puanı biraz kırpılır ki haksız avantaj almasınlar. ${g.guvenli ? "Eğilim güvenilir." : "Eğilim tesadüf olabilir."}`}
+                    >
+                      <span className="sayi block text-[17px] font-semibold">
+                        {yuzdeYaz(r.duzeltilmisR2)}
+                      </span>
+                    </Baloncuk>
                     <span className="block text-[12px] text-metin-3">
                       uyum{g.guvenli ? "" : ", zayıf"}
                     </span>
@@ -1301,19 +1362,26 @@ function IliskiHaritasi({
                   return (
                     <td
                       key={b}
-                      title={
-                        k
-                          ? `r = ${sayiBicim(r, 3)}, ${guvenilirlik(k.p).etiket.toLocaleLowerCase("tr")}`
-                          : ""
-                      }
-                      className="sayi h-12 min-w-16 rounded-[8px] text-center text-[13px] font-medium"
+                      className="sayi h-12 min-w-16 rounded-[8px] p-0 text-center text-[13px] font-medium"
                       style={{
                         background: `color-mix(in srgb, ${uc} ${t}%, var(--notr))`,
                         color: Math.abs(r) > 0.6 ? "#ffffff" : "var(--metin)",
                       }}
                     >
-                      {sayiBicim(r, 2)}
-                      {k && i !== j && k.p < 0.05 ? "*" : ""}
+                      <Baloncuk
+                        blok
+                        className="flex h-12 items-center justify-center"
+                        icerik={
+                          i === j
+                            ? "Bir kolonun kendisiyle ilişkisi her zaman 1'dir."
+                            : k
+                              ? `${adSade(tablo.kolonlar[a])} ile ${adSade(tablo.kolonlar[b]).toLocaleLowerCase("tr")}: ${iliskiGucu(r)}, ${r >= 0 ? "aynı yönde" : "ters yönde"}. ${guvenilirlik(k.p).etiket}.`
+                              : "Hesaplamak için yeterli ortak kayıt yok."
+                        }
+                      >
+                        {sayiBicim(r, 2)}
+                        {k && i !== j && k.p < 0.05 ? "*" : ""}
+                      </Baloncuk>
                     </td>
                   );
                 })}
@@ -1393,8 +1461,13 @@ function DagilimSekmesi({
         {enKalabalik && (
           <p className="mb-3 text-[15px]">
             En kalabalık {sayisal ? "aralık" : "grup"}:{" "}
-            <b>{enKalabalik.etiket}</b> ({enKalabalik.sayi} kayıt, %
-            {enKalabalik.yuzde.toFixed(0)}).
+            <Baloncuk
+              cizgi
+              icerik={`Kayıtların en çok toplandığı ${sayisal ? "aralık" : "grup"}. Tipik bir kaydın nerede durduğunu gösterir.`}
+            >
+              <b>{enKalabalik.etiket}</b>
+            </Baloncuk>{" "}
+            ({enKalabalik.sayi} kayıt, %{enKalabalik.yuzde.toFixed(0)}).
           </p>
         )}
         <Histogram satirlar={satirlar.slice(0, 30)} />
@@ -1417,13 +1490,37 @@ function DagilimSekmesi({
           <tbody>
             {satirlar.map((r) => (
               <tr key={r.etiket}>
-                <td className={tdSinif}>{r.etiket}</td>
-                <td className={`${tdSinif} text-right`}>{r.sayi}</td>
-                <td className={`${tdSinif} text-right`}>
-                  %{r.yuzde.toFixed(1).replace(".", ",")}
+                <td className={tdSinif}>
+                  <Baloncuk
+                    icerik={
+                      sayisal
+                        ? `${r.etiket.replace(" - ", " ile ")} arasındaki değerler. Alt sınır dahil, üst sınır sonraki aralığa sayılır.`
+                        : `"${r.etiket}" değerini taşıyan kayıtlar.`
+                    }
+                  >
+                    {r.etiket}
+                  </Baloncuk>
                 </td>
                 <td className={`${tdSinif} text-right`}>
-                  %{r.kumulatifYuzde.toFixed(1).replace(".", ",")}
+                  <Baloncuk
+                    icerik={`${toplamN} kaydın ${r.sayi} tanesi burada.`}
+                  >
+                    {r.sayi}
+                  </Baloncuk>
+                </td>
+                <td className={`${tdSinif} text-right`}>
+                  <Baloncuk
+                    icerik={`Kayıtların %${r.yuzde.toFixed(1).replace(".", ",")}'i ${sayisal ? "bu aralıkta" : "bu grupta"}.`}
+                  >
+                    %{r.yuzde.toFixed(1).replace(".", ",")}
+                  </Baloncuk>
+                </td>
+                <td className={`${tdSinif} text-right`}>
+                  <Baloncuk
+                    icerik={`Baştan buraya kadar toplanınca kayıtların %${r.kumulatifYuzde.toFixed(1).replace(".", ",")}'i ${sayisal ? `${r.etiket.split(" - ")[1] ?? r.etiket} ve altında` : "bu gruplarda"}.`}
+                  >
+                    %{r.kumulatifYuzde.toFixed(1).replace(".", ",")}
+                  </Baloncuk>
                 </td>
               </tr>
             ))}
@@ -1497,7 +1594,17 @@ function DikkatSekmesi({
                   aria-hidden
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-semibold">{v.etiket}</div>
+                  <Baloncuk
+                    cizgi
+                    className="text-[15px] font-semibold"
+                    icerik={(() => {
+                      const beklenen = lin.tahmin(v.x);
+                      const fark = v.y - beklenen;
+                      return `Bu kaydın ${adSade(xAdi).toLocaleLowerCase("tr")} değerine göre beklenen ${adSade(yAdi).toLocaleLowerCase("tr")} ${sayiBicim(beklenen, 1)}, gerçekte ${sayiBicim(v.y, 1)}. Fark ${fark >= 0 ? "+" : "-"}${sayiBicim(Math.abs(fark), 1)}. Veri girişini kontrol edin; doğruysa bu kaydı özel kılan nedeni araştırın.`;
+                    })()}
+                  >
+                    {v.etiket}
+                  </Baloncuk>
                   <div className="text-[13px] text-metin-2">
                     {nedenler.join(". ")}.
                   </div>
@@ -1610,7 +1717,11 @@ function VerimlilikSekmesi({
                   </td>
                 )}
                 <td className={`${tdSinif} text-right`}>
-                  {sayiBicim(s.oran, 2)}
+                  <Baloncuk
+                    icerik={`Girdinin her 1 birimine ${sayiBicim(s.oran, 2)} ${adSade(yAdi).toLocaleLowerCase("tr")} düşüyor.`}
+                  >
+                    {sayiBicim(s.oran, 2)}
+                  </Baloncuk>
                 </td>
                 <td className={`${tdSinif} text-right`}>
                   <div className="flex items-center justify-end gap-2">
@@ -1620,12 +1731,28 @@ function VerimlilikSekmesi({
                         style={{ width: `${s.goreliVerimlilik}%` }}
                       />
                     </div>
-                    <span className="w-11">
+                    <Baloncuk
+                      className="w-11"
+                      icerik={
+                        s.goreliVerimlilik >= 99.95
+                          ? "En verimli kayıt; diğerleri buna göre puanlanır."
+                          : `En verimli kaydın %${s.goreliVerimlilik.toFixed(0)}'i kadar sonuç alıyor. Aynı verimlilikte olsa ${adSade(yAdi).toLocaleLowerCase("tr")} ${sayiBicim(veri[s.indeks].y * (100 / s.goreliVerimlilik), 1)} olurdu.`
+                      }
+                    >
                       %{s.goreliVerimlilik.toFixed(0)}
-                    </span>
+                    </Baloncuk>
                   </div>
                 </td>
-                <td className={tdSinif}>{s.bolge}</td>
+                <td className={tdSinif}>
+                  <Baloncuk
+                    icerik={
+                      bolgeler.find((b) => b.ad === s.bolge)?.aciklama ??
+                      s.bolge
+                    }
+                  >
+                    {s.bolge}
+                  </Baloncuk>
+                </td>
               </tr>
             ))}
           </tbody>

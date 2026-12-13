@@ -136,6 +136,11 @@ input[type="range"] {
     transform-origin: bottom;
     animation: cubuk-buyu 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+  @keyframes baloncuk-gir {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .baloncuk { animation: baloncuk-gir 0.15s ease-out both; }
   .kalk {
     transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }

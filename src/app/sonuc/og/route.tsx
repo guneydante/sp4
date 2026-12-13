@@ -3,7 +3,16 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SP4_YOL } from "@/components/SP4Logo";
 import { paylasilanSonuc } from "@/lib/paylasim";
-import { BOYUT, BOYUTLAR, konum, referanslar, tipBul } from "@/lib/isTesti";
+import {
+  BOYUT,
+  BOYUTLAR,
+  siraCumlesi,
+  kalibre,
+  konum,
+  referanslar,
+  tahminiYuzdelik,
+  tipBul,
+} from "@/lib/isTesti";
 
 const W = 1200;
 const H = 627;
@@ -20,7 +29,8 @@ export async function GET(req: Request) {
     readFile(join(process.cwd(), "assets/Inter-ExtraBold.ttf")),
   ]);
   const tip = tipBul(s.profil);
-  const sen = konum(s.profil);
+  const senP = kalibre(s.profil);
+  const sen = konum(senP);
   const refs = referanslar(s.alan, s.alanAdi).map((r) => ({
     ...r,
     k: konum(r.profil),
@@ -35,9 +45,7 @@ export async function GET(req: Request) {
   const GH = 360;
   const gx = (v: number) => ((v - xMin) / (100 - xMin)) * GW;
   const gy = (v: number) => GH - ((v - yMin) / (100 - yMin)) * GH;
-  const toplam = (k: { x: number; y: number }) => k.x + k.y;
-  const sayilan = refs.filter((r) => !r.ozel);
-  const onunde = sayilan.filter((r) => toplam(r.k) < toplam(sen)).length;
+  const yuzdelik = tahminiYuzdelik(senP, refs);
 
   return new ImageResponse(
     <div
@@ -161,7 +169,7 @@ export async function GET(req: Request) {
               lineHeight: 1.2,
             }}
           >
-            {`${sayilan.length} grubun ${onunde} tanesinin önünde`}
+            {siraCumlesi(yuzdelik)}
           </div>
           <div
             style={{
@@ -184,7 +192,11 @@ export async function GET(req: Request) {
                   width: 12,
                   height: 12,
                   borderRadius: 6,
-                  background: r.ozel ? "#636366" : "#aeaeb2",
+                  background: r.ozel
+                    ? "#636366"
+                    : r.ust
+                      ? "#8e8e93"
+                      : "#c7c7cc",
                 }}
               />
             ))}

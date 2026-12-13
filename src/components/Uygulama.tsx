@@ -54,7 +54,8 @@ export default function Uygulama() {
             Tablonuz size ne anlatıyor?
           </h1>
           <p className="mt-1.5 max-w-xl 2xl:mt-0 2xl:max-w-3xl text-[16px] leading-snug text-metin-2">
-            Excel&apos;inizi yükleyin, iki sütun seçin, içgörüler otomatik oluşsun.
+            Excel&apos;inizi yükleyin, iki sütun seçin, içgörüler otomatik
+            oluşsun.
           </p>
         </Belir>
 
@@ -67,12 +68,14 @@ export default function Uygulama() {
           />
         ) : (
           <>
-            <TestGirisi />
             <VeriGirisi
               onYukle={(tablo, kaynak) =>
                 setVeri({ tablo, kaynak, anahtar: Date.now() })
               }
             />
+            <div className="mt-5 sm:mt-6">
+              <TestGirisi />
+            </div>
           </>
         )}
 

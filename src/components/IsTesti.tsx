@@ -23,6 +23,9 @@ import {
   profilHesapla,
   referanslar,
   tipBul,
+  kalibre,
+  tahminiYuzdelik,
+  siraCumlesi,
   TIP_DETAY,
   tipAdi,
   kodla,
@@ -396,9 +399,12 @@ export function SonucEkrani({
             </p>
             <KonumGrafigi profil={profil} alan={alan} alanAdi={alanAdi} />
             <p className="mt-3 text-[12px] leading-snug text-metin-3">
-              Gri noktalar temsilidir, gerçek ölçüm değildir: tipik profillere
-              göre yerleştirildi. Puanlama SP4&apos;ün kendi modelidir, bilimsel
-              bir kişilik testi değildir.
+              Açık gri noktalar grup ortalamaları, koyu noktalar o grubun en iyi
+              %10&apos;u. Hepsi temsilidir, gerçek ölçüm değildir. İnsanlar
+              kendini iyimser değerlendirdiği için karşılaştırmada cevapların
+              biraz aşağı çekildi. Sıran, her grubun etrafındaki tahmini
+              dağılıma göre hesaplandı. Puanlama SP4&apos;ün kendi modelidir,
+              bilimsel bir kişilik testi değildir.
             </p>
           </Belir>
 
@@ -662,12 +668,18 @@ function KonumGrafigi({
     ...new Set(tumu.filter((r) => !r.ozel).map((r) => r.bolge)),
   ];
   const refs = tumu.filter((r) => r.ozel || !bolge || r.bolge === bolge);
-  const sen = konum(profil);
+  const senP = kalibre(profil);
+  const sen = konum(senP);
   const toplam = (k: { x: number; y: number }) => k.x + k.y;
-  const sayilan = refs.filter((r) => !r.ozel);
-  const onunde = sayilan.filter(
+  const ortalamalar = refs.filter((r) => !r.ozel && !r.ust);
+  const enIyiGruplar = refs.filter((r) => r.ust);
+  const onundeOrt = ortalamalar.filter(
     (r) => toplam(konum(r.profil)) < toplam(sen),
   ).length;
+  const onundeUst = enIyiGruplar.filter(
+    (r) => toplam(konum(r.profil)) < toplam(sen),
+  ).length;
+  const yuzdelik = tahminiYuzdelik(senP, refs);
   const enYakin = refs.reduce(
     (en, r, i) => {
       if (r.ozel) return en;
@@ -724,9 +736,13 @@ function KonumGrafigi({
 
   return (
     <div className="mt-4">
-      <p className="text-[16px] leading-snug">
-        Gösterilen <b>{sayilan.length}</b> grubun{" "}
-        <b className="text-vurgu">{onunde}</b> tanesinin önündesin.
+      <p className="text-[17px] leading-snug">
+        <b>{siraCumlesi(yuzdelik)}</b>
+      </p>
+      <p className="mt-1 text-[14px] leading-snug text-metin-2">
+        {ortalamalar.length} ortalama grubun {onundeOrt} tanesinin,{" "}
+        {enIyiGruplar.length} en iyiler grubunun {onundeUst} tanesinin
+        önündesin.
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {[null, ...bolgeler].map((b) => (
@@ -847,7 +863,14 @@ function KonumGrafigi({
                   cx={sx(k.x)}
                   cy={sy(k.y)}
                   r={aktif ? 7.5 : r.ozel ? 6.5 : 5}
-                  fill={aktif ? "var(--metin)" : "var(--metin-3)"}
+                  fill={
+                    aktif
+                      ? "var(--metin)"
+                      : r.ust
+                        ? "var(--metin-2)"
+                        : "var(--metin-3)"
+                  }
+                  fillOpacity={r.ust && !aktif && !r.ozel ? 0.55 : 1}
                   stroke="var(--yuzey)"
                   strokeWidth={2}
                 />
@@ -900,9 +923,11 @@ function KonumGrafigi({
             }}
           >
             <div className="font-semibold">{sec.ad}</div>
-            <div className="text-[11px] text-metin-3">Temsili konum</div>
+            <div className="text-[11px] text-metin-3">
+              {sec.ust ? "En iyiler, temsili konum" : "Temsili konum"}
+            </div>
             <div className="mt-1.5">
-              {karsilastirmaOnerisi(profil, sec.profil)}
+              {karsilastirmaOnerisi(senP, sec.profil)}
             </div>
           </div>
         )}

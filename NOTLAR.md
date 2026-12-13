@@ -112,3 +112,10 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Türler: aksiyon (1 birim daha ne getirir), kıyas (beklenenin %X üstünde), sıralama (en yüksek 3 kaydın payı), eşik (getirinin yarıya indiği nokta, eğri anlamlıysa), sapma (beklenenin %30'dan fazla altındaki kayıtlar ya da en zayıf tek kayıt), grup (sadece fark istatistiksel olarak kesinse, p<0,05).
 - Başlıkta tek bir sayı var, kaçamak kelime yok. Veri desteklemiyorsa cümle hiç çıkmaz. En fazla 5 cümle gösterilir.
 - Her cümlenin altında "Nasıl hesaplandı?" açılır, 1-2 cümlelik sade açıklama var (lib/icgoru.ts, nasil alanı).
+
+## Test: gerçekçi dünya sırası (2026-12-13)
+- Kullanıcı "45 grubun 45'inin önündesin" görünce inandırıcı bulmadı. Değişiklikler:
+  - Her grup için bir de "en iyi %10" noktası (koyu), dünyada ilk %25 / %10 / %1 noktaları.
+  - Kendini değerlendirme iyimserliği düzeltmesi: karşılaştırmada boyut puanı 0,85*v+2, hedef puanı *0,9 (lib/isTesti.ts kalibre). Profil çubukları ham puanı gösterir.
+  - Başlık artık tahmini yüzdelik: her ortalama grubun etrafında standart sapma 14 puanlık dağılım varsayılır; "Tahmini sıran: ilk %Y" ya da "100 kişiden X kişinin önündesin".
+- Ana sayfa sırası: başlık, dosya yükleme, sonra lacivert test kartı.

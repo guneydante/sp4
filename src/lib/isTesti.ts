@@ -506,6 +506,8 @@ export type Referans = {
   profil: Profil;
   /** İlk %10, yeni başlayan gibi her zaman etiketlenen noktalar */
   ozel?: boolean;
+  /** Ortalama değil, o grubun en iyileri */
+  ust?: boolean;
 };
 
 const P = (
@@ -600,11 +602,28 @@ function kaydir(p: Profil, bolge: string, anahtar: string): Profil {
 
 const OZEL: Referans[] = [
   {
+    ad: "Dünyada alanında ilk %25",
+    kisa: "İlk %25",
+    bolge: "Dünya",
+    ozel: true,
+    ust: true,
+    profil: P(82, 70, [76, 74, 74, 74, 74]),
+  },
+  {
     ad: "Dünyada alanında ilk %10",
     kisa: "İlk %10",
     bolge: "Dünya",
     ozel: true,
-    profil: P(94, 80, [88, 82, 82, 84, 84]),
+    ust: true,
+    profil: P(92, 80, [86, 82, 84, 84, 84]),
+  },
+  {
+    ad: "Dünyada alanında ilk %1",
+    kisa: "İlk %1",
+    bolge: "Dünya",
+    ozel: true,
+    ust: true,
+    profil: P(99, 92, [96, 93, 94, 95, 95]),
   },
   {
     ad: "Dünyada yeni başlayanlar (0-2 yıl)",
@@ -615,6 +634,89 @@ const OZEL: Referans[] = [
   },
 ];
 
+/** Bir grubun en iyi %10'u: ortalamadan belirgin şekilde yukarıda. */
+function enIyiler(p: Profil, anahtar: string): Profil {
+  const j = (t: number) => oyna(anahtar, t) * 4;
+  const yukari = (v: number, t: number) => Math.min(97, v + 17 + j(t));
+  return {
+    hedef: Math.min(99, Math.max((p.hedef ?? 55) + 28, 88) + j(1)),
+    deneyim: Math.min(95, p.deneyim + 15),
+    boyut: {
+      sonuc: yukari(p.boyut.sonuc, 2),
+      iliski: yukari(p.boyut.iliski, 3),
+      duzen: yukari(p.boyut.duzen, 4),
+      ogrenme: yukari(p.boyut.ogrenme, 5),
+      dayaniklilik: yukari(p.boyut.dayaniklilik, 6),
+    },
+  };
+}
+
+/**
+ * İnsanlar kendini değerlendirirken iyimser olur. Karşılaştırmada cevaplar
+ * aşağı doğru düzeltilir: "çoğunlukla uyuyor" (75) yaklaşık 66 sayılır.
+ */
+export function kalibre(p: Profil): Profil {
+  const k = (v: number) => 0.85 * v + 2;
+  return {
+    hedef: p.hedef === null ? null : p.hedef * 0.9,
+    deneyim: p.deneyim,
+    boyut: {
+      sonuc: k(p.boyut.sonuc),
+      iliski: k(p.boyut.iliski),
+      duzen: k(p.boyut.duzen),
+      ogrenme: k(p.boyut.ogrenme),
+      dayaniklilik: k(p.boyut.dayaniklilik),
+    },
+  };
+}
+
+function normalBirikimli(z: number): number {
+  // Abramowitz-Stegun yaklaşımı
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p =
+    d *
+    t *
+    (0.3193815 +
+      t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+/**
+ * Tahmini yüzdelik: her ortalama grubun etrafında insanlar dağılır (standart
+ * sapma 14 puan varsayımı). Kullanıcının bütün bu insanların yüzde kaçının
+ * önünde olduğu hesaplanır.
+ */
+export function tahminiYuzdelik(senKalibre: Profil, refs: Referans[]): number {
+  const ort = refs.filter((r) => !r.ozel && !r.ust);
+  if (!ort.length) return 50;
+  const puan = (p: Profil) => {
+    const k = konum(p);
+    return (k.x + k.y) / 2;
+  };
+  const s = puan(senKalibre);
+  const oran =
+    ort.reduce((t, r) => t + normalBirikimli((s - puan(r.profil)) / 14), 0) /
+    ort.length;
+  return Math.max(0.5, Math.min(99.5, oran * 100));
+}
+
+/** Ekranda ve paylaşım görselinde gösterilen sıra cümlesi. */
+export function siraCumlesi(yuzdelik: number): string {
+  const kisi = Math.round(yuzdelik);
+  return yuzdelik >= 50
+    ? `Tahmini sıran: ilk %${ilkYuzde(yuzdelik)}`
+    : `Tahmini sıran: 100 kişiden ${kisi} kişinin önündesin`;
+}
+
+/** "İlk %Y" biçiminde gösterim. */
+export function ilkYuzde(yuzdelik: number): number {
+  const y = 100 - yuzdelik;
+  if (y < 1) return 1;
+  if (y < 10) return Math.ceil(y);
+  return Math.ceil(y / 5) * 5;
+}
+
 /** Temsili noktalar. Gerçek ölçüm değildir; ekranda böyle yazılır. */
 export function referanslar(alan: Alan | null, alanAdi: string): Referans[] {
   if (alan?.satis) {
@@ -622,11 +724,19 @@ export function referanslar(alan: Alan | null, alanAdi: string): Referans[] {
     for (const [sektor, temel] of SATIS_SEKTORLERI)
       for (const [yer, bolge] of SATIS_BOLGELERI) {
         const anahtar = `${sektor}-${yer}`;
+        const ortalama = kaydir(temel, bolge, anahtar);
         liste.push({
           ad: `${sektor} satışçısı, ${yer} ortalaması`,
           kisa: `${yer} ${sektor}`,
           bolge,
-          profil: kaydir(temel, bolge, anahtar),
+          profil: ortalama,
+        });
+        liste.push({
+          ad: `${sektor} satışçısı, ${yer}: en iyi %10`,
+          kisa: `${yer} ${sektor} ilk %10`,
+          bolge,
+          ust: true,
+          profil: enIyiler(ortalama, `${anahtar}-ust`),
         });
       }
     return [...liste, ...OZEL];
@@ -634,12 +744,24 @@ export function referanslar(alan: Alan | null, alanAdi: string): Referans[] {
   const ad = alanAdi.toLocaleLowerCase("tr");
   const temel = P(58, 52, [60, 60, 58, 56, 56]);
   return [
-    ...ULKELER.map(([ulke, bolge]) => ({
-      ad: `${ulke} ortalaması (${ad})`,
-      kisa: ulke,
-      bolge,
-      profil: kaydir(temel, bolge, `${ulke}-${alan?.id ?? ad}`),
-    })),
+    ...ULKELER.flatMap(([ulke, bolge]): Referans[] => {
+      const ortalama = kaydir(temel, bolge, `${ulke}-${alan?.id ?? ad}`);
+      return [
+        {
+          ad: `${ulke} ortalaması (${ad})`,
+          kisa: ulke,
+          bolge,
+          profil: ortalama,
+        },
+        {
+          ad: `${ulke}: alanındaki en iyi %10 (${ad})`,
+          kisa: `${ulke} ilk %10`,
+          bolge,
+          ust: true,
+          profil: enIyiler(ortalama, `${ulke}-${alan?.id ?? ad}-ust`),
+        },
+      ];
+    }),
     ...OZEL,
   ];
 }

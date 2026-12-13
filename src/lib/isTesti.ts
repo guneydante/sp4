@@ -6,6 +6,8 @@
  * yerleştirildi.
  */
 
+import { ALAN_SORULARI } from "./alanSorulari";
+
 export type Boyut = "sonuc" | "iliski" | "duzen" | "ogrenme" | "dayaniklilik";
 
 export const BOYUTLAR: Boyut[] = [
@@ -123,9 +125,6 @@ export type SenaryoSoru = {
   tur: "senaryo";
   metin: string;
   secenekler: SenaryoSecenek[];
-  /** Satış alanı seçildiyse bunlar kullanılır. */
-  metinSatis?: string;
-  seceneklerSatis?: SenaryoSecenek[];
 };
 
 export type Soru = LikertSoru | SecimSoru | SenaryoSoru;
@@ -180,26 +179,6 @@ export const SORULAR: Soru[] = [
       {
         ad: "Kabul ederim ama ekipten yardım isterim.",
         puan: { iliski: 70, sonuc: 65 },
-      },
-    ],
-    metinSatis:
-      "Büyük bir müşteri imzadan bir gün önce ek indirim istiyor. Ne yaparsın?",
-    seceneklerSatis: [
-      {
-        ad: "Müşteriyi kaçırmamak için kabul ederim.",
-        puan: { iliski: 75, sonuc: 25 },
-      },
-      {
-        ad: "Nedenini sorar, indirim yerine başka bir değer öneririm.",
-        puan: { iliski: 85, sonuc: 85 },
-      },
-      {
-        ad: "Kibarca hayır derim, fiyat bu.",
-        puan: { sonuc: 70, dayaniklilik: 75, iliski: 40 },
-      },
-      {
-        ad: "Karar vermeden önce yöneticime danışırım.",
-        puan: { duzen: 60, sonuc: 35 },
       },
     ],
   },
@@ -303,7 +282,6 @@ export const SORULAR: Soru[] = [
       },
       { ad: "Güvendiğim birine danışırım.", puan: { iliski: 70, ogrenme: 65 } },
     ],
-    metinSatis: "Arka arkaya üç müşteriden “hayır” aldın. Ne yaparsın?",
   },
   {
     id: "deneyim",
@@ -335,17 +313,30 @@ export type Profil = {
   deneyim: number;
 };
 
-/** Seçilen alana göre senaryo metinleri (satışçıya satış örneği). */
-export function soruyuUyarla(s: Soru, satis: boolean): Soru {
-  if (s.tur !== "senaryo" || !satis) return s;
+/**
+ * Soruyu seçilen mesleğe uyarlar: durum sorularının metni ve seçenekleri, hedef sorusunun
+ * açıklaması. Puanlar değişmez, yalnızca metin değişir (alanSorulari.ts).
+ */
+export function soruyuUyarla(s: Soru, alanId?: string): Soru {
+  const a = alanId ? ALAN_SORULARI[alanId] : undefined;
+  if (!a) return s;
+  if (s.tur === "secim" && s.id === "hedef") {
+    return { ...s, aciklama: a.hedefAciklama };
+  }
+  if (s.tur !== "senaryo") return s;
+  const d = a.durumlar[Number(s.id.slice(2)) - 1];
+  if (!d) return s;
   return {
     ...s,
-    metin: s.metinSatis ?? s.metin,
-    secenekler: s.seceneklerSatis ?? s.secenekler,
+    metin: d.metin,
+    secenekler: s.secenekler.map((o, i) => ({
+      ...o,
+      ad: d.secenekler[i] ?? o.ad,
+    })),
   };
 }
 
-export function profilHesapla(c: Cevaplar, satis = false): Profil {
+export function profilHesapla(c: Cevaplar): Profil {
   const boyut = {} as Record<Boyut, number>;
   for (const b of BOYUTLAR) {
     const ss = SORULAR.filter(
@@ -357,9 +348,8 @@ export function profilHesapla(c: Cevaplar, satis = false): Profil {
       return ((d - 1) / 4) * 100;
     });
     // Senaryo soruları: seçilen cevabın bu boyuta verdiği puan, bir soru gibi sayılır.
-    for (const s0 of SORULAR) {
-      if (s0.tur !== "senaryo") continue;
-      const s = soruyuUyarla(s0, satis) as SenaryoSoru;
+    for (const s of SORULAR) {
+      if (s.tur !== "senaryo") continue;
       const i = c[s.id];
       if (i == null) continue;
       const p = s.secenekler[i]?.puan[b];

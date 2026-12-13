@@ -123,4 +123,4 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Test: durum (senaryo) soruları (2026-12-13)
 - 5 Likert soru (s3, i3, o3, d2, y2) çıkarıldı, yerine 5 durum sorusu geldi (sc1..sc5). Toplam yine 17.
 - Her seçenek birkaç boyuta puan verir; hesapta bir Likert soru gibi sayılır (profilHesapla).
-- Satış alanı seçilince sc1 ve sc5 satış örneğiyle sorulur (soruyuUyarla).
+- Her meslek (18 alan) kendi durum metinlerini ve hedef açıklamasını alır: src/lib/alanSorulari.ts. Seçenek sırası her meslekte aynı davranış tipine karşılık gelir, puanlar isTesti.ts'deki sc1..sc5'ten gelir; böylece dünya grafiği karşılaştırılabilir kalır. "Diğer" genel metinleri görür. Likert sorular ortak.

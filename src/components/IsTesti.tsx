@@ -53,9 +53,8 @@ export default function IsTesti() {
   const azHareket = useReducedMotion();
 
   const alanAdi = alan ? alan.ad : digerMetin.trim();
-  const satis = !!alan?.satis;
   const soru =
-    adim >= 1 && adim <= N ? soruyuUyarla(SORULAR[adim - 1], satis) : null;
+    adim >= 1 && adim <= N ? soruyuUyarla(SORULAR[adim - 1], alan?.id) : null;
   const sonucAdimi = adim > N;
 
   function sec(deger: number | null) {
@@ -239,7 +238,7 @@ export default function IsTesti() {
 
           {sonucAdimi && (
             <SonucEkrani
-              profil={profilHesapla(cevap, satis)}
+              profil={profilHesapla(cevap)}
               alan={alan}
               alanAdi={alanAdi}
               onYeniden={yeniden}

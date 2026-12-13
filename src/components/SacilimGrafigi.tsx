@@ -85,6 +85,13 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
   const px = (v: number) => kenar.sol + ((v - xAlan[0]) / (xAlan[1] - xAlan[0])) * cw;
   const py = (v: number) => kenar.ust + ch - ((v - yAlan[0]) / (yAlan[1] - yAlan[0])) * ch;
 
+  // Eğri değişince (yeni model ya da kolon) çizim animasyonu baştan oynar; yeniden boyutlanınca oynamaz.
+  const [egriAnahtari, setEgriAnahtari] = useState(0);
+  const [oncekiEgri, setOncekiEgri] = useState({ f: egri });
+  if (oncekiEgri.f !== egri) {
+    setOncekiEgri({ f: egri });
+    setEgriAnahtari((k) => k + 1);
+  }
   const egriYolu = useMemo(() => {
     if (!egri) return "";
     const parca: string[] = [];
@@ -201,10 +208,10 @@ const SacilimGrafigi = forwardRef<SVGSVGElement, Props>(function SacilimGrafigi(
             </g>
           )}
           {sinirYolu && <path d={sinirYolu} fill="none" stroke="var(--seri-3)" strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
-          {egriYolu && <path d={egriYolu} fill="none" stroke="var(--egri)" strokeWidth={2} strokeLinecap="round" />}
+          {egriYolu && <path key={egriAnahtari} d={egriYolu} pathLength={1} className="cizgi-ciz" fill="none" stroke="var(--egri)" strokeWidth={2} strokeLinecap="round" />}
 
-          {noktalar.map((n) => (
-            <g key={n.id}>
+          {noktalar.map((n, i) => (
+            <g key={n.id} className="nokta-gir" style={{ animationDelay: `${Math.min(i * 18, 700)}ms` }}>
               {n.isaretli && (
                 <circle cx={px(n.x)} cy={py(n.y)} r={9} fill="none" stroke="var(--kritik)" strokeWidth={2} />
               )}

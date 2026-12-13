@@ -28,3 +28,9 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Model adları: Düz çizgi, Tek/Çift kıvrımlı eğri, Yavaşlayan artış, Katlanan büyüme (`MODEL_ADLARI`, teknik adlar `MODEL_TEKNIK`).
 - "Ne olur?" aracı: seçilen eğilime göre bir girdi değeri için beklenen sonucu gösterir.
 - Yapay zekâ şablonu izleri temizlendi: uzun tire (— ve –) kullanılmıyor, ara nokta (·) ayırıcı olarak kullanılmıyor, ikon balonlu madde listeleri yok, el çizimi ikon yerine `@phosphor-icons/react`. Başlıklar kısa ve düz ("Karşılaştırma", "Eğilim modelleri", "Tahmin", "Verimlilik sıralaması").
+
+## Hareket (Regards. ile aynı dil)
+- Kütüphane: `motion` (motion/react). Ortak parçalar `src/components/Hareket.tsx`: `Belir` (ekrana girince aşağıdan süzülme, 0,9 sn, eğri 0.16/1/0.3/1, öğeler arası 90 ms), `AkisYazi` (kaydırdıkça kelime kelime koyulaşan cümle), `SegmentliKontrol` (seçili zemin kayar), `SekmeGecisi` (sekme içeriği yumuşak değişir).
+- Grafik animasyonları CSS ile (`globals.css` sonu): noktalar sırayla belirir (`nokta-gir`), eğilim çizgisi kendini çizer (`cizgi-ciz`, model değişince baştan), dağılım çubukları büyür (`cubuk-buyu`). CSS olduğu için PNG indirmesi etkilenmez.
+- Kutucuklar üzerine gelince hafif kalkar (`kalk`), düğmeler basınca küçülür (`bas`).
+- Hareket azaltma tercihi açıksa hiçbiri çalışmaz; her şey yerinde görünür.

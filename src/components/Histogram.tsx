@@ -49,6 +49,8 @@ export default function Histogram({ satirlar, renk = "var(--seri-1)", yukseklik 
               <rect x={kenar.sol + i * bw} y={kenar.ust} width={bw} height={ch} fill="transparent" />
               {h > 0 && (
                 <path
+                  className="cubuk-buyu"
+                  style={{ animationDelay: `${i * 40}ms` }}
                   d={`M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`}
                   fill={renk}
                   opacity={secili === null || secili === i ? 1 : 0.55}

@@ -5,6 +5,7 @@ import type { Tablo } from "@/lib/veri";
 import VeriGirisi from "./VeriGirisi";
 import Analiz from "./Analiz";
 import TemaDugmesi from "./TemaDugmesi";
+import { Belir } from "./Hareket";
 
 function Logo() {
   return (
@@ -40,12 +41,12 @@ export default function Uygulama() {
       </nav>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
-        <header className="mb-6 sm:mb-8">
+        <Belir className="mb-6 sm:mb-8">
           <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">Saçılım grafiği analizi</h1>
           <p className="mt-1.5 max-w-xl text-[16px] leading-snug text-metin-2">
             Excel ya da CSV dosyanızı yükleyin, iki kolonu seçin; ilişkiyi, eğilimi ve verimliliği görün.
           </p>
-        </header>
+        </Belir>
 
         {veri ? (
           <Analiz key={veri.anahtar} tablo={veri.tablo} kaynak={veri.kaynak} onYeni={() => setVeri(null)} />

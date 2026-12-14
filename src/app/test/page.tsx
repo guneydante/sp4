@@ -6,7 +6,7 @@ import IsTesti from "@/components/IsTesti";
 export const metadata: Metadata = {
   title: "SP4 | İşinde ne kadar iyisin?",
   description:
-    "Durumlar, iş bilgisi ve geçmiş işlerinle çalışan karneni çıkar. 12 profilden hangisi olduğunu, güçlü yanlarını ve dünyadaki yerini gör.",
+    "Durumlar, 10 iş becerisi ve geçmiş işlerinle çalışan karneni çıkar. 12 profilden hangisi olduğunu, güçlü yanlarını ve dünyadaki yerini gör.",
   openGraph: {
     title: "İşinde ne kadar iyisin?",
     description:
@@ -25,7 +25,7 @@ export default function TestSayfasi() {
       <Bant
         ust="Çalışan karnesi"
         baslik="İşinde ne kadar iyisin?"
-        aciklama="Durumlar, iş bilgisi, alanına özel sorular ve bugüne kadar yaptığın işler. Güçlü yanlarını ve dünyadaki yerini gör."
+        aciklama="Alanına özel durumlar, 10 iş becerisi ve bugüne kadar yaptığın işler. Güçlü yanlarını ve dünyadaki yerini gör."
       />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
         <IsTesti />

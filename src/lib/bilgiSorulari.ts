@@ -1,8 +1,9 @@
 /**
  * Bilgi soruları: doğru cevabı olan, iş bilgisini ölçen sorular.
  *
- * 6 genel iş bilgisi sorusu her alanda aynıdır. Ardından seçilen alana özel 2
- * teknik soru gelir. "Diğer" seçildiyse onların yerine 2 genel soru daha sorulur.
+ * Seçilen alana özel 2 teknik soru. "Diğer" seçildiyse onların yerine 2 genel
+ * iş terimi sorusu sorulur. (Genel hesap soruları kullanıcı isteğiyle
+ * 2026-12-14'te kaldırıldı; yerlerine yetkinlikler.ts'teki beceri soruları geldi.)
  * Her sorunun altında, sonuç ekranında gösterilen kısa bir açıklama var.
  * Her şıkta "Emin değilim" de vardır; boş geçmek yanlış sayılır.
  */
@@ -21,66 +22,6 @@ const B = (
   dogru: number,
   aciklama: string,
 ): BilgiIcerik => ({ metin, secenekler, dogru, aciklama });
-
-/** Her alanda sorulan genel iş bilgisi soruları (b1..b6). */
-export const GENEL_BILGI: BilgiIcerik[] = [
-  B(
-    "Bir ürünün fiyatı önce %20 arttı, sonra %20 düştü. Son fiyat ilk fiyata göre nerede?",
-    [
-      "İlk fiyatla aynı",
-      "İlk fiyattan %4 düşük",
-      "İlk fiyattan %4 yüksek",
-      "İlk fiyattan %2 düşük",
-    ],
-    1,
-    "100 TL önce 120 TL olur, sonra 120'nin %20'si olan 24 TL düşer ve 96 TL kalır. Yani %4 düşük.",
-  ),
-  B(
-    "KPI denince ne anlaşılır?",
-    [
-      "Yıllık izin planı",
-      "Şirketin kâr payı dağıtımı",
-      "İşin hedefe ne kadar yaklaştığını gösteren temel ölçü",
-      "Bir proje yönetim programı",
-    ],
-    2,
-    "KPI, temel performans göstergesi demektir: satış, çözülen talep, teslim süresi gibi işin gidişini gösteren ana rakam.",
-  ),
-  B(
-    "100 bin TL harcadığın bir iş, sana toplam 130 bin TL geri getirdi. Yatırımın getirisi (ROI) yüzde kaç?",
-    ["%30", "%130", "%23", "%77"],
-    0,
-    "Getiri, kazancın harcamaya bölümüdür: (130 - 100) / 100 = %30.",
-  ),
-  B(
-    "Bir ekipteki aylık maaşlar (bin TL): 30, 32, 35, 36 ve 200. Ekipte tipik maaşı en iyi hangisi anlatır?",
-    [
-      "Ortalama, yani 66,6 bin TL",
-      "En yüksek maaş",
-      "En düşük maaş",
-      "Ortanca, yani 35 bin TL",
-    ],
-    3,
-    "Tek bir çok yüksek değer ortalamayı yukarı çeker. Sıralayınca ortada kalan değer (ortanca) tipik kişiyi daha iyi anlatır.",
-  ),
-  B(
-    "Bir oran %40'tan %45'e çıktı. Hangisi doğru söylenir?",
-    ["%5 arttı", "5 puan arttı", "%45 arttı", "Değişmedi sayılır"],
-    1,
-    "Yüzdeler arasındaki fark puanla söylenir: 5 puan. Oransal artış ise 5 / 40 = %12,5'tir.",
-  ),
-  B(
-    "Ciro ile kâr arasındaki fark nedir?",
-    [
-      "İkisi aynı şeydir",
-      "Kâr, vergiden önceki cirodur",
-      "Ciro satışların toplamıdır, kâr giderler çıktıktan sonra kalandır",
-      "Ciro yalnızca nakit satışlardır",
-    ],
-    2,
-    "Ciro, satılan her şeyin toplam tutarıdır. Kâr, bu tutardan maliyetler ve giderler çıktıktan sonra kalan paradır.",
-  ),
-];
 
 /** "Diğer" alanı seçildiğinde alana özel soruların yerine sorulanlar. */
 export const DIGER_BILGI: [BilgiIcerik, BilgiIcerik] = [
@@ -414,6 +355,30 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
       ],
       2,
       "Örneğin 'müşteri memnuniyetini artır' değil, 'NPS'i 30'dan 45'e çıkar'.",
+    ),
+  ],
+  girisimci: [
+    B(
+      "Girişimcilikte 'pist' (runway) neyi anlatır?",
+      [
+        "Ürünün piyasaya çıkış tarihini",
+        "Eldeki parayla şirketin kaç ay daha ayakta kalabileceğini",
+        "Yatırımcıya verilen hisse oranını",
+        "Rakiplerle aradaki fiyat farkını",
+      ],
+      1,
+      "Kasadaki para, her ay net olarak eriyen paraya bölünür. Örneğin 1,2 milyon TL kasa ve ayda 100 bin TL net harcama, yaklaşık 12 ay pist demektir.",
+    ),
+    B(
+      "Bir fikir için önce en basit işe yarar ürünü (MVP) yapmanın amacı nedir?",
+      [
+        "Rakiplerden önce patent almak",
+        "Yatırımcıya bitmiş ürünü göstermek",
+        "Fikri az para ve zamanla, gerçek müşterilerle erkenden sınamak",
+        "Ürünü en ucuza üretmek",
+      ],
+      2,
+      "Büyük yatırımdan önce müşterinin gerçekten isteyip istemediği ve para ödeyip ödemeyeceği görülür.",
     ),
   ],
   danismanlik: [

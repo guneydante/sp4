@@ -597,6 +597,46 @@ export const ALAN_SORULARI: Record<string, AlanSorulari> = {
       ),
     ],
   },
+  girisimci: {
+    hedefAciklama: "Ciro, kâr, müşteri sayısı ya da yatırım hedefin.",
+    durumlar: [
+      D(
+        "En büyük müşterin, anlaştığınız işe son anda yeni istekler ekledi ve teslim yarın. Ne yaparsın?",
+        "Bir şey demeden kabul eder, gece kendim yetiştiririm.",
+        "Neyin yarın, neyin sonra teslim edileceğini müşteriyle birlikte belirlerim.",
+        "Anlaşmanın dışında kaldığını açıkça söylerim.",
+        "Kabul ederim ama bir çalışana ya da serbest çalışana destek için yazarım.",
+      ),
+      D(
+        "Ayın bitmesine bir hafta var ve kasaya girmesi gereken paranın %60'ındasın. Ne yaparsın?",
+        "Kalan tahsilatları ve satışları gün gün planlarım.",
+        "En büyük fırsata ya da müşteriye tüm gücümle yüklenirim.",
+        "Bu ay olmadı, gelecek ay telafi ederim.",
+        "Önce neden geride kaldığıma bakarım.",
+      ),
+      D(
+        "Bir yatırımcı ya da ortağın, iş planını herkesin önünde sert biçimde eleştirdi. Ne yaparsın?",
+        "Sonra yanına gidip neyi zayıf bulduğunu sorar, not alırım.",
+        "Haksızlık olduğunu düşünürüm ama sesimi çıkarmam.",
+        "Orada planımı savunurum.",
+        "Moralimi bozmadan bir sonraki görüşmeye hazırlanırım.",
+      ),
+      D(
+        "İşe aldığın ilk çalışanın her konuda sana soru soruyor. Ne yaparsın?",
+        "İlk haftalarda ona düzenli zaman ayırırım.",
+        "İşlerin nasıl yapıldığını yazıya döküp ona veririm.",
+        "Kendi işime odaklanır, kısa cevaplar veririm.",
+        "Onun taze bakışından işimin eksiklerini görmeye çalışırım.",
+      ),
+      D(
+        "Arka arkaya üç müşteri ya da yatırımcıdan “hayır” aldın. Ne yaparsın?",
+        "Durup sunumumda ya da teklifimde neyin işe yaramadığına bakarım.",
+        "Hemen bir sonrakiyle görüşürüm.",
+        "Bir süre yeni görüşme ayarlamam.",
+        "Daha önce bu yoldan geçmiş bir girişimciye danışırım.",
+      ),
+    ],
+  },
   danismanlik: {
     hedefAciklama: "Faturalanan saat, proje teslimleri, müşteri memnuniyeti.",
     durumlar: [

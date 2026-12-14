@@ -48,7 +48,7 @@ export default function TestGirisi() {
           İşinde ne kadar iyisin?
         </div>
         <p className="mt-2 text-[16px] leading-snug text-white/85 sm:text-[18px]">
-          Durumlar, iş bilgisi ve bugüne kadar yaptığın işlerle karneni çıkar.
+          Durumlar, iş becerileri ve bugüne kadar yaptığın işlerle karneni çıkar.
           Güçlü yanlarını ve dünyadaki yerini gör.
         </p>
         <span className="mt-7 inline-flex items-center gap-2 rounded-[4px] bg-white px-6 py-3 text-[15px] font-medium text-[#171a20]">

@@ -123,7 +123,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Test: durum (senaryo) soruları (2026-12-13)
 - 5 Likert soru (s3, i3, o3, d2, y2) çıkarıldı, yerine 5 durum sorusu geldi (sc1..sc5). Toplam yine 17.
 - Her seçenek birkaç boyuta puan verir; hesapta bir Likert soru gibi sayılır (profilHesapla).
-- Her meslek (18 alan) kendi durum metinlerini ve hedef açıklamasını alır: src/lib/alanSorulari.ts. Seçenek sırası her meslekte aynı davranış tipine karşılık gelir, puanlar isTesti.ts'deki sc1..sc5'ten gelir; böylece dünya grafiği karşılaştırılabilir kalır. "Diğer" genel metinleri görür. Likert sorular ortak.
+- Her meslek (18 alan, 2026-12-14'ten beri girişimciyle 19) kendi durum metinlerini ve hedef açıklamasını alır: src/lib/alanSorulari.ts. Seçenek sırası her meslekte aynı davranış tipine karşılık gelir, puanlar isTesti.ts'deki sc1..sc5'ten gelir; böylece dünya grafiği karşılaştırılabilir kalır. "Diğer" genel metinleri görür. Likert sorular ortak.
 
 ## Test: son sonuç saklanır, "Tekrar çöz" (2026-12-13)
 - Test bitince sonuç tarayıcıda (localStorage "sp4-son-sonuc") saklanır; /test yenilenince sonuç ekranı geri gelir. KVKK metnine eklendi.
@@ -170,8 +170,16 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 ## Test: çalışan karnesi ve 12 profil (2026-12-14)
 - "3 dakika" ifadesi her yerden kalktı (vitrin kartı, /test bandı, paylaşım metinleri). Yeni üst etiket "Çalışan karnesi"; cümle "Güçlü yanlarını ve dünyadaki yerini gör."
 - Soru sayısı 17'den 38'e çıktı, türler karışık sırada: 15 "ne kadar uyuyor", 8 durum (sc6 hata, sc7 anlaşmazlık, sc8 iki acil iş yeni ve her meslekte ortak metin), 8 bilgi, 7 iş geçmişi (hedef, deneyim, en büyük ekip, son 3 yılda rol, yürüttüğün en büyük iş, son bir yılda eğitim, sonucu rakamla anlatabilme).
-- Bilgi soruları (src/lib/bilgiSorulari.ts): 6 genel iş bilgisi (yüzde, KPI, getiri, ortanca, puan/yüzde farkı, ciro/kâr) + seçilen alana özel 2 teknik soru (18 alan). "Diğer" seçilirse 2 genel soru daha. Her şıkta "Emin değilim" var, yanlış sayılır. Doğru oranı = İş bilgisi puanı.
+- Bilgi soruları (src/lib/bilgiSorulari.ts): 6 genel iş bilgisi (yüzde, KPI, getiri, ortanca, puan/yüzde farkı, ciro/kâr) + seçilen alana özel 2 teknik soru (18 alan, 2026-12-14'ten beri girişimciyle 19). "Diğer" seçilirse 2 genel soru daha. Her şıkta "Emin değilim" var, yanlış sayılır. Doğru oranı = İş bilgisi puanı.
 - İş geçmişi soruları (birikim: true) ortalaması = İş geçmişi puanı.
 - 12 profil (src/lib/arketipler.ts), her alanda aynı: Bitirici, Köprü Kurucu, Sistemci, Hep Öğrenen, Sarsılmaz, Uzman, Kaptan (sonuç+ilişki), Stratejist (bilgi+öğrenme), Mimar (düzen+bilgi), Koç (ilişki+öğrenme), Kriz Ustası (dayanıklılık+sonuç), Tam Paket (beş ölçü 75+, bilgi %75+). Seçim: puanlar NORM ile ölçeklenir (başlangıç değerleri, gerçek veri değil), kişinin ortalamasına göre ortalanır, imzası en çok benzeyen profil seçilir. Benzetimde 11 profil %3 ile %15 arasında dağılıyor. İsimsiz cevaplar toplanınca NORM gerçek değerlerle güncellenmeli.
 - Sonuç ekranı: "Karnen" kutusu (7 satır, 5 üzerinden not: Pekiyi, İyi, Orta, Geçer, Geliştirilmeli, genel not), "Bilgi soruların" (doğru cevap ve kısa açıklama), "12 profilin hepsi" (seninki mavi). Grafikte X ekseni artık iş geçmişi ve iş bilgisini de içeriyor; gruplarda bu ikisi çalışma tarzından tahmin ediliyor.
 - Paylaşım kodu: alan.s-i-d-o-y.hedef.deneyim.bilgi.birikim. Eski 4 parçalı linkler çalışmaya devam eder (bilgi ve iş geçmişi satırları görünmez). Tarayıcıda cevaplar da saklanır (bilgi cevap anahtarı yenilemede kalsın diye), KVKK metnine eklendi.
+
+## Test: genel hesap soruları yerine 10 beceri (2026-12-14 gece)
+- Kullanıcı genel bilgi sorularını (yüzde, getiri, ortanca vb.) "akıl sorusu, IQ testi değil" diye reddetti; kaldırıldı. Ölçülmesi gereken: karar verebilme ve iş becerileri.
+- Yerine 10 beceri için birer karar sorusu (src/lib/yetkinlikler.ts), alana özel durumlardan sonra (k1..k10): Teknik ustalık, Pratiklik ve çözüm odaklılık, Analitik düşünme, Uygulama hızı ve temiz iş, Öğrenme çevikliği, İnisiyatif ve sorumluluk, Stres ve kriz yönetimi, İletişim ve ekip uyumu, Detay ve kalite bilinci, Zaman ve öncelik yönetimi. Doğru cevap yok; seçeneklerin beceri puanı (yp) var, en iyi seçenek her soruda farklı sırada.
+- Beceri puanı = %60 kendi sorusu + %40 ilgili ölçü (teknikte alana özel 2 teknik sorunun doğru oranı). Karne artık bu 10 beceri + İş geçmişi; "Çok iyi yaptığın / Geliştirebileceğin" de becerilerden.
+- Toplam 42 soru. Paylaşım koduna 7. parça olarak 10 beceri puanı eklendi; eski linkler eski karneyi gösterir.
+- Profil seçiminde "bilgi" ölçüsü artık teknik ustalık. NORM değerleri yeni soru setine göre benzetimle ayarlandı (11 profil %5 ile %12 arası).
+- Yeni alan: "Girişimci, kendi işini kuran" (id girisimci) kendi durum soruları ve 2 teknik sorusuyla (pist/runway, MVP). "Yöneticilik ve girişimcilik" artık "Yöneticilik".

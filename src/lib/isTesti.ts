@@ -7,7 +7,13 @@
  */
 
 import { ALAN_SORULARI } from "./alanSorulari";
-import { ALAN_BILGI, DIGER_BILGI, GENEL_BILGI } from "./bilgiSorulari";
+import { ALAN_BILGI, DIGER_BILGI } from "./bilgiSorulari";
+import {
+  YETKINLIKLER,
+  YETKINLIK_IDLERI,
+  YETKINLIK,
+  type Yetkinlik,
+} from "./yetkinlikler";
 import {
   ARKETIP,
   ARKETIPLER,
@@ -101,7 +107,8 @@ export const ALANLAR: Alan[] = [
   { id: "egitim", ad: "Eğitim" },
   { id: "tasarim", ad: "Tasarım ve yaratıcı işler" },
   { id: "hukuk", ad: "Hukuk" },
-  { id: "yonetim", ad: "Yöneticilik ve girişimcilik" },
+  { id: "yonetim", ad: "Yöneticilik" },
+  { id: "girisimci", ad: "Girişimci, kendi işini kuran" },
   { id: "danismanlik", ad: "Danışmanlık" },
   { id: "turizm", ad: "Turizm, otel, yeme içme" },
   { id: "insaat", ad: "İnşaat ve emlak" },
@@ -129,6 +136,8 @@ export type SecimSoru = {
 export type SenaryoSecenek = {
   ad: string;
   puan: Partial<Record<Boyut, number>>;
+  /** Beceri sorularında seçeneğin beceriye verdiği puan */
+  yp?: number;
 };
 
 export type SenaryoSoru = {
@@ -136,6 +145,8 @@ export type SenaryoSoru = {
   tur: "senaryo";
   metin: string;
   secenekler: SenaryoSecenek[];
+  /** Beceri sorusu ise ölçtüğü beceri (yetkinlikler.ts) */
+  yetkinlik?: Yetkinlik;
 };
 
 /** Doğru cevabı olan bilgi sorusu. Cevap, seçilen şıkkın sırasıdır; -1 "Emin değilim". */
@@ -158,12 +169,6 @@ const L = (
   metin: string,
   ters = false,
 ): LikertSoru => ({ id, tur: "likert", boyut, metin, ters });
-
-const G = (i: number): BilgiSoru => ({
-  id: `b${i + 1}`,
-  tur: "bilgi",
-  ...GENEL_BILGI[i],
-});
 
 const T = (i: 0 | 1): BilgiSoru => ({
   id: `t${i + 1}`,
@@ -204,7 +209,6 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("s1", "sonuc", "Bir işe başladığımda bitene kadar bırakmam."),
-  G(0),
   L(
     "i1",
     "iliski",
@@ -246,7 +250,6 @@ export const SORULAR: Soru[] = [
     "ogrenme",
     "Son 6 ayda işimle ilgili yeni bir şey öğrendim ve uyguladım.",
   ),
-  G(1),
   L("y1", "dayaniklilik", "Bir “hayır” duyduğumda moralim çabuk düzelir."),
   {
     id: "sc2",
@@ -303,7 +306,6 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("d3", "duzen", "Takip etmem gereken şeyleri bazen unuturum.", true),
-  G(2),
   L("o2", "ogrenme", "Bir şey ters gittiğinde önce kendi payıma bakarım."),
   {
     id: "sc6",
@@ -361,7 +363,6 @@ export const SORULAR: Soru[] = [
       },
     ],
   },
-  G(3),
   L(
     "i3",
     "iliski",
@@ -412,7 +413,6 @@ export const SORULAR: Soru[] = [
     "ogrenme",
     "Alanımdaki gelişmeleri ve yeni araçları düzenli takip ederim.",
   ),
-  G(4),
   {
     id: "sc5",
     tur: "senaryo",
@@ -463,7 +463,16 @@ export const SORULAR: Soru[] = [
       },
     ],
   },
-  G(5),
+  // Alana özel durumlardan sonra 10 beceri sorusu (yetkinlikler.ts).
+  ...YETKINLIKLER.map(
+    (y, i): SenaryoSoru => ({
+      id: `k${i + 1}`,
+      tur: "senaryo",
+      metin: y.soru,
+      yetkinlik: y.id,
+      secenekler: y.secenekler,
+    }),
+  ),
   GECMIS("rakam", "Yaptığın işlerin sonucunu rakamla anlatabilir misin?", [
     ["Pek anlatamam", 20],
     ["Birkaç örnek verebilirim", 50],
@@ -510,6 +519,8 @@ export type Profil = {
   bilgi: number | null;
   /** İş geçmişi soruları ortalaması (0-100). Eski paylaşım linklerinde yok. */
   birikim: number | null;
+  /** 10 beceri puanı (0-100). Eski paylaşım linklerinde yok. */
+  yetkinlik: Record<Yetkinlik, number> | null;
 };
 
 /** Bilgi puanı; eski linklerde düzen ve öğrenmenin ortalaması kullanılır. */
@@ -537,7 +548,7 @@ export function soruyuUyarla(s: Soru, alanId?: string): Soru {
   if (s.tur === "secim" && s.id === "hedef") {
     return { ...s, aciklama: a.hedefAciklama };
   }
-  if (s.tur !== "senaryo") return s;
+  if (s.tur !== "senaryo" || s.yetkinlik) return s;
   const d = a.durumlar[Number(s.id.slice(2)) - 1];
   if (!d) return s;
   return {
@@ -589,14 +600,30 @@ export function profilHesapla(c: Cevaplar, alanId?: string): Profil {
   )
     .map((s) => c[s.id])
     .filter((v): v is number => v != null);
+  const bilgi =
+    (bilgiler.filter((b) => b.dogruMu).length / Math.max(1, bilgiler.length)) *
+    100;
+  // Beceri puanı: kendi sorusu %60, ilgili diğer ölçü %40.
+  const yetkinlik = {} as Record<Yetkinlik, number>;
+  for (const y of YETKINLIKLER) {
+    const s = SORULAR.find(
+      (q): q is SenaryoSoru => q.tur === "senaryo" && q.yetkinlik === y.id,
+    );
+    const i = s ? c[s.id] : null;
+    const soruPuani = (i != null ? s?.secenekler[i]?.yp : undefined) ?? 50;
+    const kaynaklar = Array.isArray(y.kaynak) ? y.kaynak : [y.kaynak];
+    const diger =
+      kaynaklar
+        .map((k) => (k === "bilgi" ? bilgi : boyut[k]))
+        .reduce((t, v) => t + v, 0) / kaynaklar.length;
+    yetkinlik[y.id] = 0.6 * soruPuani + 0.4 * diger;
+  }
   return {
     boyut,
     hedef: c.hedef ?? null,
     deneyim: c.deneyim ?? 40,
-    bilgi:
-      (bilgiler.filter((b) => b.dogruMu).length /
-        Math.max(1, bilgiler.length)) *
-      100,
+    bilgi,
+    yetkinlik,
     birikim: gecmis.length
       ? gecmis.reduce((a, x) => a + x, 0) / gecmis.length
       : null,
@@ -629,12 +656,15 @@ export type Tip = { id: TipId; ad: string; aciklama: string };
 
 /** Profilde kullanılan altı ölçü (arketipler.ts NORM ile ölçeklenir). */
 export function olcuPuanlari(p: Profil): Record<Olcu, number> {
-  return { ...p.boyut, bilgi: bilgiDegeri(p) };
+  // İş bilgisi yerine, varsa teknik ustalık becerisi (alan soruları + teknik durum sorusu).
+  return { ...p.boyut, bilgi: p.yetkinlik?.teknik ?? bilgiDegeri(p) };
 }
 
 /** Profilleri benzerlik sırasıyla döndürür (ilki kişinin profili). */
 export function profilSirasi(p: Profil): TipId[] {
-  const tamMi = BOYUTLAR.every((b) => p.boyut[b] >= 75) && bilgiDegeri(p) >= 75;
+  const tamMi =
+    BOYUTLAR.every((b) => p.boyut[b] >= 75) &&
+    (p.yetkinlik?.teknik ?? bilgiDegeri(p)) >= 75;
   return arketipSirala(olcuPuanlari(p), tamMi).map((a) => a.id);
 }
 
@@ -659,6 +689,9 @@ export function kodla(alanId: string, p: Profil): string {
     r(p.deneyim),
     r(p.bilgi),
     r(p.birikim),
+    ...(p.yetkinlik
+      ? [YETKINLIK_IDLERI.map((y) => r(p.yetkinlik![y])).join("-")]
+      : []),
   ].join(".");
 }
 
@@ -669,8 +702,8 @@ export function coz(kod: string | undefined | null): {
 } | null {
   if (!kod) return null;
   const parca = kod.split(".");
-  if (parca.length !== 4 && parca.length !== 6) return null;
-  const [alanId, b, h, d, bi = "x", bk = "x"] = parca;
+  if (![4, 6, 7].includes(parca.length)) return null;
+  const [alanId, b, h, d, bi = "x", bk = "x", yk] = parca;
   if (!alanId || !b || !h || !d) return null;
   const sayi = (t: string) => {
     const v = Number(t);
@@ -693,7 +726,18 @@ export function coz(kod: string | undefined | null): {
   if (hedef === false || bilgi === false || birikim === false) return null;
   const boyut = {} as Record<Boyut, number>;
   BOYUTLAR.forEach((k, i) => (boyut[k] = bs[i]!));
-  return { alanId, profil: { boyut, hedef, deneyim, bilgi, birikim } };
+  let yetkinlik: Record<Yetkinlik, number> | null = null;
+  if (yk) {
+    const ys = yk.split("-").map(sayi);
+    if (ys.length !== YETKINLIK_IDLERI.length || ys.some((v) => v === null))
+      return null;
+    yetkinlik = {} as Record<Yetkinlik, number>;
+    YETKINLIK_IDLERI.forEach((k, i) => (yetkinlik![k] = ys[i]!));
+  }
+  return {
+    alanId,
+    profil: { boyut, hedef, deneyim, bilgi, birikim, yetkinlik },
+  };
 }
 
 export function gucluVeGelisim(p: Profil): {
@@ -703,6 +747,18 @@ export function gucluVeGelisim(p: Profil): {
   const sirali = [...BOYUTLAR].sort((a, b) => p.boyut[b] - p.boyut[a]);
   return { guclu: sirali.slice(0, 2), gelisim: sirali.slice(-2).reverse() };
 }
+
+/** Becerilerde en güçlü 2 ve en zayıf 2 (eski linklerde boş). */
+export function beceriGucluVeGelisim(
+  p: Profil,
+): { guclu: Yetkinlik[]; gelisim: Yetkinlik[] } | null {
+  if (!p.yetkinlik) return null;
+  const y = p.yetkinlik;
+  const sirali = [...YETKINLIK_IDLERI].sort((a, b) => y[b] - y[a]);
+  return { guclu: sirali.slice(0, 2), gelisim: sirali.slice(-2).reverse() };
+}
+
+export { YETKINLIK, YETKINLIKLER };
 
 export type Kaynak = { ad: string; url: string; aciklama: string };
 
@@ -748,6 +804,7 @@ const P = (
   boyut: { sonuc, iliski, duzen, ogrenme, dayaniklilik },
   bilgi: null,
   birikim: null,
+  yetkinlik: null,
 });
 
 /** Bölgeye göre temsili kayma: [hedef, sonuç, ilişki, düzen, öğrenme, dayanıklılık] */
@@ -822,6 +879,7 @@ function kaydir(p: Profil, bolge: string, anahtar: string): Profil {
     deneyim: sinirla(p.deneyim + oyna(anahtar, 7) * 15),
     bilgi: null,
     birikim: null,
+    yetkinlik: null,
     boyut: {
       sonuc: sinirla(p.boyut.sonuc + k[1] * 1.5 + j(2)),
       iliski: sinirla(p.boyut.iliski + k[2] * 1.5 + j(3)),
@@ -875,6 +933,7 @@ function enIyiler(p: Profil, anahtar: string): Profil {
     deneyim: Math.min(95, p.deneyim + 15),
     bilgi: null,
     birikim: null,
+    yetkinlik: null,
     boyut: {
       sonuc: yukari(p.boyut.sonuc, 2),
       iliski: yukari(p.boyut.iliski, 3),
@@ -896,6 +955,7 @@ export function kalibre(p: Profil): Profil {
     deneyim: p.deneyim,
     bilgi: p.bilgi === null ? null : k(p.bilgi),
     birikim: p.birikim === null ? null : k(p.birikim),
+    yetkinlik: p.yetkinlik,
     boyut: {
       sonuc: k(p.boyut.sonuc),
       iliski: k(p.boyut.iliski),

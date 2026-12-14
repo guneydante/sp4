@@ -146,12 +146,13 @@ export const ARKETIP = Object.fromEntries(
  * düzen) herkesi aynı profile itmemesi.
  */
 export const NORM: Record<Olcu, { ort: number; ss: number }> = {
-  sonuc: { ort: 65, ss: 12 },
-  iliski: { ort: 62, ss: 15 },
-  duzen: { ort: 66, ss: 15 },
-  ogrenme: { ort: 64, ss: 15 },
-  dayaniklilik: { ort: 60, ss: 17 },
-  bilgi: { ort: 65, ss: 12 },
+  sonuc: { ort: 68, ss: 9 },
+  iliski: { ort: 64, ss: 9 },
+  duzen: { ort: 71, ss: 8 },
+  ogrenme: { ort: 68, ss: 11 },
+  dayaniklilik: { ort: 65, ss: 14 },
+  // bilgi: teknik ustalık becerisi (alan soruları + teknik durum sorusu)
+  bilgi: { ort: 50, ss: 11 },
 };
 
 /**

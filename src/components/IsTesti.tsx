@@ -39,6 +39,9 @@ import {
   bilgiSonuclari,
   bilgiDegeri,
   birikimDegeri,
+  beceriGucluVeGelisim,
+  YETKINLIK,
+  YETKINLIKLER,
   type TipId,
   type Alan,
   type Cevaplar,
@@ -159,9 +162,9 @@ export default function IsTesti() {
                 Hangi alanda çalışıyorsun?
               </h2>
               <p className="mt-1.5 text-[15px] leading-snug text-metin-2">
-                {N} soru: durumlar, iş bilgisi, alanına özel teknik sorular ve
-                bugüne kadar yaptığın işler. Sonunda karneni, profilini ve
-                dünyadaki yerini görürsün.
+                {N} soru: alanına özel durumlar ve teknik sorular, 10 iş
+                becerisini ölçen karar soruları ve bugüne kadar yaptığın işler.
+                Sonunda karneni, profilini ve dünyadaki yerini görürsün.
               </p>
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
                 {ALANLAR.map((a) => (
@@ -228,7 +231,9 @@ export default function IsTesti() {
                 <span className="rounded-full bg-vurgu-zemin px-2 py-0.5 text-[12px] text-vurgu">
                   {soru.tur === "bilgi" && "alana" in soru && soru.alana && alan
                     ? `Bilgi sorusu, ${alan.ad.toLocaleLowerCase("tr")}`
-                    : SORU_TURU[soru.tur]}
+                    : soru.tur === "senaryo" && soru.yetkinlik
+                      ? "Beceri sorusu"
+                      : SORU_TURU[soru.tur]}
                 </span>
               </div>
               <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight sm:text-[27px]">
@@ -418,6 +423,19 @@ export function SonucEkrani({
   const tip = tipBul(profil);
   const detay = TIP_DETAY[tip.id];
   const { guclu, gelisim } = gucluVeGelisim(profil);
+  const beceri = beceriGucluVeGelisim(profil);
+  const gucluListe = beceri
+    ? beceri.guclu.map((y) => ({
+        ad: YETKINLIK[y].ad,
+        metin: YETKINLIK[y].guclu,
+      }))
+    : guclu.map((b) => ({ ad: BOYUT[b].ad, metin: BOYUT[b].guclu }));
+  const gelisimListe = beceri
+    ? beceri.gelisim.map((y) => ({
+        ad: YETKINLIK[y].ad,
+        metin: YETKINLIK[y].gelisim,
+      }))
+    : gelisim.map((b) => ({ ad: BOYUT[b].ad, metin: BOYUT[b].gelisim }));
   const [kopyalandi, setKopyalandi] = useState(false);
   const alanId = alan?.id ?? "diger";
   const paylasimLinki = `${KOK}/sonuc?p=${encodeURIComponent(kodla(alanId, profil))}${
@@ -511,30 +529,30 @@ export function SonucEkrani({
             </div>
             <p className="mt-3 text-[12px] leading-snug text-metin-3">
               Notlar 5 üzerinden: 5 Pekiyi, 4 İyi, 3 Orta, 2 Geçer, 1
-              Geliştirilmeli. İş bilgisi doğru cevaplardan, diğerleri senin
-              cevaplarından hesaplanır.
+              Geliştirilmeli. Her beceri, kendi karar sorusundaki seçimin ve
+              ilgili diğer cevapların birlikte değerlendirilmesiyle hesaplanır.
             </p>
           </div>
 
           <h3 className="mt-7 text-[17px] font-semibold">Çok iyi yaptığın</h3>
           <ul className="mt-2 space-y-2">
-            {guclu.map((b) => (
-              <li key={b} className="rounded-[8px] bg-vurgu-zemin px-4 py-3">
+            {gucluListe.map((b) => (
+              <li key={b.ad} className="rounded-[8px] bg-vurgu-zemin px-4 py-3">
                 <div className="text-[14px] font-semibold text-vurgu">
-                  {BOYUT[b].ad}
+                  {b.ad}
                 </div>
-                <div className="text-[15px] leading-snug">{BOYUT[b].guclu}</div>
+                <div className="text-[15px] leading-snug">{b.metin}</div>
               </li>
             ))}
           </ul>
 
           <h3 className="mt-6 text-[17px] font-semibold">Geliştirebileceğin</h3>
           <ul className="mt-2 space-y-2">
-            {gelisim.map((b) => (
-              <li key={b} className="rounded-[8px] bg-dolgu-2 px-4 py-3">
-                <div className="text-[14px] font-semibold">{BOYUT[b].ad}</div>
+            {gelisimListe.map((b) => (
+              <li key={b.ad} className="rounded-[8px] bg-dolgu-2 px-4 py-3">
+                <div className="text-[14px] font-semibold">{b.ad}</div>
                 <div className="text-[15px] leading-snug text-metin-2">
-                  {BOYUT[b].gelisim}
+                  {b.metin}
                 </div>
               </li>
             ))}
@@ -559,7 +577,7 @@ export function SonucEkrani({
               %10&apos;u. Hepsi temsilidir, gerçek ölçüm değildir. İnsanlar
               kendini iyimser değerlendirdiği için karşılaştırmada cevapların
               biraz aşağı çekildi. Sıran, her grubun etrafındaki tahmini
-              dağılıma göre hesaplandı. Grup noktalarında iş bilgisi ve iş
+              dağılıma göre hesaplandı. Grup noktalarında teknik bilgi ve iş
               geçmişi, çalışma tarzından tahmin edildi. Puanlama SP4&apos;ün
               kendi modelidir, bilimsel bir kişilik testi değildir.
             </p>
@@ -847,14 +865,18 @@ function notVer(puan: number): { not: number; ad: string } {
   return { not: 1, ad: "Geliştirilmeli" };
 }
 
-/** Karnedeki satırlar: beş çalışma boyutu, iş bilgisi ve iş geçmişi. */
+/**
+ * Karnedeki satırlar: 10 iş becerisi ve iş geçmişi. Eski paylaşım linklerinde
+ * beceri puanı yok; onlarda beş çalışma boyutu ve iş bilgisi gösterilir.
+ */
 function karneSatirlari(
   p: Profil,
 ): { ad: string; puan: number; ek?: string }[] {
-  const satirlar: { ad: string; puan: number; ek?: string }[] = BOYUTLAR.map(
-    (b) => ({ ad: BOYUT[b].ad, puan: p.boyut[b] }),
-  );
-  if (p.bilgi !== null)
+  const y = p.yetkinlik;
+  const satirlar: { ad: string; puan: number; ek?: string }[] = y
+    ? YETKINLIKLER.map((t) => ({ ad: t.ad, puan: y[t.id] }))
+    : BOYUTLAR.map((b) => ({ ad: BOYUT[b].ad, puan: p.boyut[b] }));
+  if (!y && p.bilgi !== null)
     satirlar.push({ ad: "İş bilgisi", puan: bilgiDegeri(p) });
   if (p.birikim !== null)
     satirlar.push({
@@ -1092,7 +1114,7 @@ function KonumGrafigi({
             fontSize={12}
             fill="var(--metin-2)"
           >
-            Sonuçların (hedef, iş geçmişi, iş bilgisi, deneyim) →
+            Sonuçların (hedef, iş geçmişi, teknik bilgi, deneyim) →
           </text>
           <text
             transform={`translate(13 ${(ust + H - alt) / 2}) rotate(-90)`}

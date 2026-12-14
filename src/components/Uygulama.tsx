@@ -70,7 +70,9 @@ export default function Uygulama() {
                   oluşsun. Dosyanız bilgisayarınızdan çıkmaz.
                 </p>
               </Belir>
-              <VeriGirisi onYukle={yukle} />
+              <Belir sira={1}>
+                <VeriGirisi onYukle={yukle} />
+              </Belir>
             </section>
             <div className="mt-6 sm:mt-8">
               <TestGirisi />

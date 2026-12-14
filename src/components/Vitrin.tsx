@@ -122,6 +122,12 @@ export default function Vitrin({
       {/* Üst çubuk ve yazı okunsun diye hafif karartma */}
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(28,28,40,0.55)_0%,rgba(28,28,40,0)_30%,rgba(28,28,40,0)_70%,rgba(28,28,40,0.6)_100%)]" />
       {!kompakt && <Grafik az={az} />}
+      {/* Alt kenar sayfa zeminine yumuşakça erisin, sert çizgi kalmasın */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--zemin)_55%,transparent)_60%,var(--zemin))] transition-[height] duration-[1000ms] ${
+          kompakt ? "h-16" : "h-48"
+        }`}
+      />
 
       <motion.div
         style={{ y, opacity }}

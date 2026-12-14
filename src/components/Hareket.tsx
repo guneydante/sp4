@@ -29,7 +29,8 @@ export function Belir({
   className?: string;
   as?: "div" | "section";
 }) {
-  const azalt = useReducedMotion();
+  // Bilgisayarda "animasyonları azalt" açık olsa da bölümler süzülerek gelsin (kullanıcı isteği)
+  const azalt = false;
   const Bilesen = as === "section" ? motion.section : motion.div;
   return (
     <Bilesen

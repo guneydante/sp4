@@ -1,7 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { SP4_YOL } from "@/components/SP4Logo";
+import {
+  SP4_BOY,
+  SP4_CIZGI,
+  SP4_GEN,
+  SP4_MAVI,
+  SP4_NOKTA,
+  SP4_YOL,
+} from "@/components/SP4Logo";
 import { paylasilanSonuc } from "@/lib/paylasim";
 import {
   BOYUT,
@@ -73,8 +80,10 @@ export async function GET(req: Request) {
             flexDirection: "column",
           }}
         >
-          <svg width={84} height={48} viewBox="0 0 285 162">
-            <path d={SP4_YOL} fill="#1d1d1f" fillRule="evenodd" />
+          <svg width={132} height={48} viewBox={`0 0 ${SP4_GEN} ${SP4_BOY}`}>
+            <path d={SP4_YOL} fill="#1d1d1f" />
+            <path d={SP4_CIZGI} stroke={SP4_MAVI} strokeWidth={6} strokeLinecap="round" fill="none" />
+            <circle cx={SP4_NOKTA.cx} cy={SP4_NOKTA.cy} r={SP4_NOKTA.r} fill={SP4_MAVI} />
           </svg>
           <div style={{ marginTop: 26, fontSize: 22, color: "#6e6e73" }}>
             {`İşinde ne kadar iyisin? ${s.alanAdi}`}

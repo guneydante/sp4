@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /*
  * "Sıvı metal" arka planı. Figma dosyasındaki Liquid Metal dolgusunun
@@ -10,7 +10,8 @@ import { useEffect, useRef } from "react";
  *
  * Performans: ekran çözünürlüğünün yaklaşık yarısında çizilir, saniyede
  * en fazla 30 kare; görünmüyorsa ya da sekme arka plandaysa durur.
- * Hareket azaltma açıksa tek kare çizilir ve durur.
+ * Hareket azaltma açıksa da durmaz (Windows'ta bu ayar çoğu bilgisayarda açık),
+ * sadece daha yavaş akar.
  * WebGL yoksa aynı renklerle düz bir geçiş görünür.
  */
 
@@ -147,6 +148,9 @@ export default function SiviMetal({
   className?: string;
 }) {
   const tuval = useRef<HTMLCanvasElement>(null);
+  // Sayfa gizlenip geri gelince (ör. logoya basınca) eski tuval kaybolmuş olabilir;
+  // o zaman tuvali yenisiyle değiştiririz.
+  const [nesil, setNesil] = useState(0);
   const [r0, r1, r2, r3] = renkler;
 
   useEffect(() => {
@@ -159,6 +163,15 @@ export default function SiviMetal({
       preserveDrawingBuffer: false,
     });
     if (!gl) return;
+    if (gl.isContextLost()) {
+      const t = setTimeout(() => setNesil((n) => n + 1), 0);
+      return () => clearTimeout(t);
+    }
+    const kayip = (e: Event) => {
+      e.preventDefault();
+      setNesil((n) => n + 1);
+    };
+    c.addEventListener("webglcontextlost", kayip);
 
     function derle(tur: number, kaynak: string) {
       const s = gl!.createShader(tur)!;
@@ -170,7 +183,8 @@ export default function SiviMetal({
     gl.attachShader(prog, derle(gl.VERTEX_SHADER, KOSE));
     gl.attachShader(prog, derle(gl.FRAGMENT_SHADER, PARCA));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+      return () => c.removeEventListener("webglcontextlost", kayip);
     gl.useProgram(prog);
     c.dataset.hazir = "1";
 
@@ -221,13 +235,16 @@ export default function SiviMetal({
 
     function ciz(zaman: number) {
       boyutla();
-      gl!.uniform1f(uZaman, (zaman - baslangic) / 1000);
+      gl!.uniform1f(
+        uZaman,
+        ((zaman - baslangic) / 1000) * (azalt.matches ? 0.4 : 1),
+      );
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     }
 
     function dongu(zaman: number) {
       kare = 0;
-      if (!gorunur || document.hidden || azalt.matches) return;
+      if (!gorunur || document.hidden) return;
       if (zaman - son >= 1000 / 30) {
         son = zaman;
         ciz(zaman);
@@ -236,10 +253,6 @@ export default function SiviMetal({
     }
 
     function baslat() {
-      if (azalt.matches) {
-        ciz(baslangic + 20000);
-        return;
-      }
       if (!kare) kare = requestAnimationFrame(dongu);
     }
 
@@ -249,7 +262,7 @@ export default function SiviMetal({
     });
     gozcu.observe(c);
     const boyutGozcu = new ResizeObserver(() => {
-      if (azalt.matches || !kare) ciz(azalt.matches ? baslangic + 20000 : performance.now());
+      if (!kare) ciz(performance.now());
     });
     boyutGozcu.observe(c);
     const sekme = () => !document.hidden && baslat();
@@ -264,9 +277,11 @@ export default function SiviMetal({
       boyutGozcu.disconnect();
       document.removeEventListener("visibilitychange", sekme);
       azalt.removeEventListener("change", baslat);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      c.removeEventListener("webglcontextlost", kayip);
+      gl.deleteBuffer(tampon);
+      gl.deleteProgram(prog);
     };
-  }, [r0, r1, r2, r3, kum, olcek, tohum, bant, hiz]);
+  }, [r0, r1, r2, r3, kum, olcek, tohum, bant, hiz, nesil]);
 
   return (
     <div
@@ -276,7 +291,7 @@ export default function SiviMetal({
         background: `radial-gradient(120% 90% at 30% 20%, ${r2} 0%, ${r1} 40%, ${r0} 80%)`,
       }}
     >
-      <canvas ref={tuval} className="block h-full w-full" />
+      <canvas key={nesil} ref={tuval} className="block h-full w-full" />
     </div>
   );
 }

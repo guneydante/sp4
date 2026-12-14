@@ -29,6 +29,7 @@ import { sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
 import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
+import Pano from "./Pano";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
 import {
@@ -892,6 +893,18 @@ export default function Analiz({
                 ys={ys}
                 xAdi={xAdi}
                 yAdi={yAdi}
+              />
+            </div>
+          )}
+
+          {sonuc && xK !== yK && (
+            <div className="2xl:col-span-3">
+              <Pano
+                veri={veri}
+                xAdi={xAdi}
+                yAdi={yAdi}
+                grupAdi={grupK >= 0 ? tablo.kolonlar[grupK] : null}
+                tahmin={sonuc.regler.dogrusal.tahmin}
               />
             </div>
           )}

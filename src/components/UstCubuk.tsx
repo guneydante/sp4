@@ -21,7 +21,6 @@ const BEYAZ_YAZI = {
 
 const BAGLANTILAR = [
   { href: "/#veri", ad: "Analiz" },
-  { href: "/test", ad: "İşinde ne kadar iyisin?" },
 ];
 
 /**

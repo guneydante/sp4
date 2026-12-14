@@ -1,3 +1,7 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import { EGRI } from "./Hareket";
 import SiviMetal from "./SiviMetal";
 
 /** Alt sayfaların üstündeki sıvı metal bant: başlık ve kısa açıklama. */
@@ -10,6 +14,12 @@ export default function Bant({
   baslik: string;
   aciklama: string;
 }) {
+  const az = !!useReducedMotion();
+  const giris = (sira: number) => ({
+    initial: az ? false : { opacity: 0, y: 24 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.9, ease: EGRI, delay: 0.2 + sira * 0.12 },
+  });
   return (
     <section
       id="vitrin"
@@ -19,16 +29,16 @@ export default function Bant({
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(28,28,40,0.5),rgba(28,28,40,0)_40%,rgba(28,28,40,0.35))]" />
       <div className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-36">
         {ust && (
-          <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
+          <motion.p {...giris(0)} className="text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
             {ust}
-          </p>
+          </motion.p>
         )}
-        <h1 className="mt-3 text-[34px] font-medium leading-tight tracking-[-0.02em] sm:text-[52px]">
+        <motion.h1 {...giris(1)} className="mt-3 text-[34px] font-medium leading-tight tracking-[-0.02em] sm:text-[52px]">
           {baslik}
-        </h1>
-        <p className="mx-auto mt-3 max-w-xl text-[17px] leading-snug text-white/80">
+        </motion.h1>
+        <motion.p {...giris(2)} className="mx-auto mt-3 max-w-xl text-[17px] leading-snug text-white/80">
           {aciklama}
-        </p>
+        </motion.p>
       </div>
     </section>
   );

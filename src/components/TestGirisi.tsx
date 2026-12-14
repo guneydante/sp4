@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { EGRI } from "./Hareket";
 import SiviMetal, { METAL_GECE } from "./SiviMetal";
+import { useYumusakGecis } from "./Perde";
 
 const MotionLink = motion.create(Link);
 
@@ -21,9 +22,15 @@ const NOKTALAR = [
 
 export default function TestGirisi() {
   const az = useReducedMotion();
+  const git = useYumusakGecis();
   return (
     <MotionLink
       href="/test"
+      onClick={(e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        git("/test");
+      }}
       initial={az ? false : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={az ? undefined : "ust"}

@@ -39,7 +39,7 @@ import {
   type Tip,
 } from "@/lib/isTesti";
 import { Belir } from "./Hareket";
-import { SP4_YOL } from "./SP4Logo";
+import { logoTuvaleCiz } from "./SP4Logo";
 import { paylasilanSonuc } from "@/lib/paylasim";
 
 /** Son test sonucu, sayfa yenilense de kalsın diye yalnızca bu tarayıcıda saklanır. */
@@ -1049,13 +1049,7 @@ function gorselIndir(profil: Profil, tip: Tip, alanAdi: string) {
   g.roundRect(40, 40, W - 80, H - 80, 28);
   g.fill();
 
-  const yol = new Path2D(SP4_YOL);
-  g.save();
-  g.translate(80, 74);
-  g.scale(0.3, 0.3);
-  g.fillStyle = "#1d1d1f";
-  g.fill(yol, "evenodd");
-  g.restore();
+  logoTuvaleCiz(g, 80, 74, 34, "#1d1d1f");
 
   g.fillStyle = "#8e8e93";
   g.font = font(500, 20);

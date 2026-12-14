@@ -4,11 +4,11 @@ import { useRef } from "react";
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from "motion/react";
 import { CaretDownIcon } from "@phosphor-icons/react";
+import { useYumusakGecis } from "./Perde";
 import SiviMetal from "./SiviMetal";
 import { EGRI } from "./Hareket";
 
@@ -91,7 +91,10 @@ export default function Vitrin({
   onOrnek: () => void;
   onYeni: () => void;
 }) {
-  const az = !!useReducedMotion();
+  // Vitrin hareketleri, bilgisayarda "animasyonları azalt" ayarı açık olsa da
+  // oynar (kullanıcı isteği: masaüstünde de mobildeki gibi hareket etsin).
+  const az = false;
+  const git = useYumusakGecis();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -195,6 +198,16 @@ export default function Vitrin({
             >
               Örnek veriyle dene
             </button>
+            <a
+              href="/test"
+              onClick={(e) => {
+                e.preventDefault();
+                git("/test");
+              }}
+              className="w-full rounded-[4px] border border-white/60 bg-white/[0.06] px-6 py-3 text-center text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/15 sm:w-[264px]"
+            >
+              İşinde ne kadar iyisin?
+            </a>
           </motion.div>
         )}
       </motion.div>

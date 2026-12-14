@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import PerdeKaldir from "@/components/Perde";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -39,7 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <PerdeKaldir />
+      </body>
     </html>
   );
 }

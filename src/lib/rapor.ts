@@ -2,7 +2,7 @@
  * "Raporu indir" ve "Grafiği indir". Hepsi tarayıcıda üretilir, hiçbir yere gönderilmez.
  * Rapor, ekranda görünen kartların metninden kurulur; böylece ekranda ne yazıyorsa raporda o yazar.
  */
-import { SP4_YOL } from "@/components/SP4Logo";
+import { logoTuvaleCiz } from "@/components/SP4Logo";
 
 const MAVI = "#0a66d8";
 
@@ -51,18 +51,7 @@ function logoCiz(
   y: number,
   yukseklik: number,
 ) {
-  const o = yukseklik / 162;
-  const yol = new Path2D(SP4_YOL);
-  g.save();
-  g.translate(x, y);
-  g.scale(o, o);
-  g.fillStyle = "rgba(29,29,31,0.16)";
-  g.translate(10, 6);
-  g.fill(yol, "evenodd");
-  g.translate(-10, -6);
-  g.fillStyle = "#1d1d1f";
-  g.fill(yol, "evenodd");
-  g.restore();
+  logoTuvaleCiz(g, x, y, yukseklik, "#1d1d1f");
 }
 
 export type GrafikBilgi = {
@@ -114,7 +103,7 @@ export async function grafikGorseli(
     g.fillText(e.ad, bx, 100);
     ex = bx + g.measureText(e.ad).width + 22;
   }
-  logoCiz(g, W - kenar - 62, 24, 35);
+  logoCiz(g, W - kenar - 99, 24, 35);
   g.drawImage(img, (W - w) / 2, ust, w, h);
   g.fillStyle = "#86868b";
   g.font = `400 12px ${yazi}`;
@@ -407,10 +396,10 @@ export async function raporIndir(
 
   // Logo
   const lc = document.createElement("canvas");
-  lc.width = 300;
+  lc.width = 460;
   lc.height = 170;
-  logoCiz(lc.getContext("2d")!, 0, 0, 160);
-  pdf.addImage(lc.toDataURL("image/png"), "PNG", K, y, 17.6, 10);
+  logoCiz(lc.getContext("2d")!, 0, 5, 160);
+  pdf.addImage(lc.toDataURL("image/png"), "PNG", K, y, 27.1, 10);
   pdf.setFont("Inter", "normal");
   pdf.setFontSize(9);
   pdf.setTextColor("#86868b");

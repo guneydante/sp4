@@ -150,3 +150,9 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Renkler: yazı #171a20, vurgu mavisi #3e6ae1, zemin #f4f4f4, kartlar gölgesiz ince çerçeveli. Köşeler küçüldü (kart 12 px, iç kutu 8 px, düğme 4 px). Yazı tipi Inter (next/font).
 - Odak modu artık #1c1c28 tabanlı lacivert; vitrinle aynı aileden olduğu için koyuya geçişte sayfa vitrinle bütünleşir. Vitrin her iki modda da koyudur.
 - Veri yüklenince grafiğe otomatik kaydırma 1,1 sn bekler (vitrin önce kısalsın diye).
+
+## Logo C, sayfa geçişi, analiz panosu (2026-12-14 akşam)
+- Logo: Inter Bold "SP4" + yükselen kısa çizgi ve mavi nokta (SP4Logo.tsx, 212x75). Rapor ve paylaşım görselleri logoTuvaleCiz ile çizer.
+- "İşinde ne kadar iyisin?" üst çubuktan kalktı, vitrinde üçüncü düğme. Teste giderken ekran lacivert perdeyle kararıp yeni sayfada açılır (Perde.tsx, html.perde sınıfı).
+- Sıvı metal: geri dönüşte (logo) kaybolan WebGL tuvali yenilenir. "Animasyonları azalt" açık olsa da durmaz, yavaş akar; vitrin hareketleri de oynar (kullanıcı isteği).
+- Analiz panosu (Pano.tsx): grup payları halkası, x aralıklarına göre beklenenin üstü/altı çubukları, beklenenin üstündekilerin yüzdesi, en iyi %20'nin toplamdaki payı. Saçılım grafiğinin altında, sekmelerin üstünde.

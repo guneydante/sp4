@@ -29,6 +29,7 @@ import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
 import Pano from "./Pano";
+import RaporAyarlari, { type MarkaBilgi } from "./RaporAyarlari";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
 import {
@@ -603,7 +604,7 @@ export default function Analiz({
     }
   }
 
-  async function raporuIndir() {
+  async function raporuIndir(marka: MarkaBilgi) {
     if (!grafikRef.current || hazirlaniyor) return;
     setHazirlaniyor("rapor");
     try {
@@ -620,6 +621,7 @@ export default function Analiz({
         icgoruler,
         kaynak,
         svg: svgRef.current,
+        marka,
       });
     } finally {
       setHazirlaniyor(null);
@@ -823,16 +825,10 @@ export default function Analiz({
                         ? "Hazırlanıyor"
                         : "Grafiği indir"}
                     </Dugme>
-                    <button
-                      type="button"
-                      onClick={raporuIndir}
-                      className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90"
-                    >
-                      <IndirIkonu />
-                      {hazirlaniyor === "rapor"
-                        ? "Hazırlanıyor"
-                        : "Raporu indir"}
-                    </button>
+                    <RaporAyarlari
+                      hazirlaniyor={hazirlaniyor === "rapor"}
+                      onIndir={raporuIndir}
+                    />
                   </div>
                 </div>
                 <div

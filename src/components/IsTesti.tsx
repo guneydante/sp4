@@ -9,6 +9,8 @@ import {
   DownloadSimpleIcon,
   LinkIcon,
   LinkedinLogoIcon,
+  CheckCircleIcon,
+  XCircleIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import {
@@ -29,10 +31,15 @@ import {
   tahminiYuzdelik,
   siraCumlesi,
   TIP_DETAY,
+  ARKETIPLER,
+  SORU_TURU,
   tipAdi,
   kodla,
+  profilSirasi,
+  bilgiSonuclari,
+  bilgiDegeri,
+  birikimDegeri,
   type TipId,
-  type Boyut,
   type Alan,
   type Cevaplar,
   type Profil,
@@ -44,14 +51,16 @@ import { paylasilanSonuc } from "@/lib/paylasim";
 
 /** Son test sonucu, sayfa yenilense de kalsın diye yalnızca bu tarayıcıda saklanır. */
 const SAKLA = "sp4-son-sonuc";
-type Saklanan = { p: string; a: string };
+/** c: cevaplar (bilgi sorularının cevap anahtarını yeniden göstermek için). */
+type Saklanan = { p: string; a: string; c?: Cevaplar };
 
 function sonSonucuOku() {
   try {
     const x = JSON.parse(
       localStorage.getItem(SAKLA) ?? "null",
     ) as Saklanan | null;
-    return x ? paylasilanSonuc(x.p, x.a) : null;
+    const s = x ? paylasilanSonuc(x.p, x.a) : null;
+    return s ? { ...s, cevaplar: x?.c } : null;
   } catch {
     return null;
   }
@@ -86,8 +95,7 @@ export default function IsTesti() {
   }
 
   // Kayıtlı son sonuç: yenilenince sonuç ekranı geri gelsin.
-  const [kayitli, setKayitli] =
-    useState<ReturnType<typeof paylasilanSonuc>>(null);
+  const [kayitli, setKayitli] = useState<ReturnType<typeof sonSonucuOku>>(null);
   useEffect(() => {
     const k = sonSonucuOku();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- yalnızca ilk açılışta tarayıcıdan okunur
@@ -97,14 +105,15 @@ export default function IsTesti() {
   // Test bitince sonucu sakla (yeni çözüm eskisinin yerine geçer).
   useEffect(() => {
     if (!sonucAdimi) return;
-    const p = profilHesapla(cevap);
+    const p = profilHesapla(cevap, alan?.id);
     try {
       localStorage.setItem(
         SAKLA,
         JSON.stringify({
           p: kodla(alan?.id ?? "diger", p),
           a: alan ? "" : alanAdi,
-        }),
+          c: cevap,
+        } satisfies Saklanan),
       );
     } catch {}
   }, [sonucAdimi, cevap, alan, alanAdi]);
@@ -149,6 +158,11 @@ export default function IsTesti() {
               <h2 className="text-[24px] font-semibold tracking-tight">
                 Hangi alanda çalışıyorsun?
               </h2>
+              <p className="mt-1.5 text-[15px] leading-snug text-metin-2">
+                {N} soru: durumlar, iş bilgisi, alanına özel teknik sorular ve
+                bugüne kadar yaptığın işler. Sonunda karneni, profilini ve
+                dünyadaki yerini görürsün.
+              </p>
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
                 {ALANLAR.map((a) => (
                   <button
@@ -211,11 +225,11 @@ export default function IsTesti() {
             <div className="rounded-[12px] bg-yuzey p-6 shadow-kart sm:p-9">
               <div className="flex items-center gap-2 text-[13px] font-medium text-metin-3">
                 {adim} / {N}
-                {soru.tur === "senaryo" && (
-                  <span className="rounded-full bg-vurgu-zemin px-2 py-0.5 text-[12px] text-vurgu">
-                    Durum sorusu
-                  </span>
-                )}
+                <span className="rounded-full bg-vurgu-zemin px-2 py-0.5 text-[12px] text-vurgu">
+                  {soru.tur === "bilgi" && "alana" in soru && soru.alana && alan
+                    ? `Bilgi sorusu, ${alan.ad.toLocaleLowerCase("tr")}`
+                    : SORU_TURU[soru.tur]}
+                </span>
               </div>
               <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight sm:text-[27px]">
                 {soru.metin}
@@ -228,6 +242,28 @@ export default function IsTesti() {
 
               {soru.tur === "likert" ? (
                 <Likert secili={cevap[soru.id] ?? null} onSec={sec} />
+              ) : soru.tur === "bilgi" ? (
+                <div className="mt-6 grid gap-2">
+                  {[...soru.secenekler, "Emin değilim"].map((s, i, d) => {
+                    const deger = i === d.length - 1 ? -1 : i;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => sec(deger)}
+                        className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+                          cevap[soru.id] === deger
+                            ? "bg-vurgu text-white"
+                            : deger === -1
+                              ? "text-metin-2 hover:bg-dolgu-2"
+                              : "bg-dolgu-2 hover:bg-dolgu"
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
               ) : soru.tur === "senaryo" ? (
                 <div className="mt-6 grid gap-2">
                   {soru.secenekler.map((s, i) => (
@@ -290,15 +326,17 @@ export default function IsTesti() {
               profil={kayitli.profil}
               alan={kayitli.alan}
               alanAdi={kayitli.alanAdi}
+              cevaplar={kayitli.cevaplar}
               onYeniden={yeniden}
             />
           )}
 
           {sonucAdimi && (
             <SonucEkrani
-              profil={profilHesapla(cevap)}
+              profil={profilHesapla(cevap, alan?.id)}
               alan={alan}
               alanAdi={alanAdi}
+              cevaplar={cevap}
               onYeniden={yeniden}
             />
           )}
@@ -366,6 +404,7 @@ export function SonucEkrani({
   alanAdi,
   onYeniden,
   paylasim = false,
+  cevaplar,
 }: {
   profil: Profil;
   alan: Alan | null;
@@ -373,6 +412,8 @@ export function SonucEkrani({
   onYeniden?: () => void;
   /** Paylaşılan linkten açıldıysa: düğmeler yerine "Sen de dene" */
   paylasim?: boolean;
+  /** Varsa bilgi sorularının cevap anahtarı gösterilir (paylaşım linkinde yok). */
+  cevaplar?: Cevaplar;
 }) {
   const tip = tipBul(profil);
   const detay = TIP_DETAY[tip.id];
@@ -382,18 +423,15 @@ export function SonucEkrani({
   const paylasimLinki = `${KOK}/sonuc?p=${encodeURIComponent(kodla(alanId, profil))}${
     alan ? "" : `&a=${encodeURIComponent(alanAdi)}`
   }`;
-  const sirali = [...BOYUTLAR].sort(
-    (a, b) => profil.boyut[b] - profil.boyut[a],
-  );
-  const ad = (b: Boyut) => BOYUT[b].ad.toLocaleLowerCase("tr");
+  const sira = profilSirasi(profil).filter((id) => id !== tip.id);
   const yakinlar: { id: TipId; neden: string }[] = [
     {
-      id: sirali[tip.id === "tam" ? 0 : 1],
-      neden: `İkinci güçlü yanın ${ad(sirali[tip.id === "tam" ? 0 : 1])}. Bu profile çok yakınsın.`,
+      id: sira[0],
+      neden: "Puanların bu profile de çok yakın.",
     },
     {
-      id: sirali[tip.id === "tam" ? 1 : 2],
-      neden: `Üçüncü güçlü yanın ${ad(sirali[tip.id === "tam" ? 1 : 2])}. Zaman zaman bu profil gibi çalışırsın.`,
+      id: sira[1],
+      neden: "Zaman zaman bu profil gibi çalışırsın.",
     },
     {
       id: detay.iyiAnlasir,
@@ -403,6 +441,9 @@ export function SonucEkrani({
   ].filter(
     (y, i, d) => y.id !== tip.id && d.findIndex((z) => z.id === y.id) === i,
   );
+  const bilgiler = cevaplar ? bilgiSonuclari(cevaplar, alan?.id) : null;
+  const karne = karneSatirlari(profil);
+  const genel = karne.reduce((t, k) => t + k.puan, 0) / karne.length;
 
   return (
     <div className="grid gap-4 lg:gap-5">
@@ -427,30 +468,52 @@ export function SonucEkrani({
           </h2>
           <p className="mt-3 text-[16px] leading-relaxed">{detay.uzun}</p>
 
-          <div className="mt-6 space-y-3">
-            {BOYUTLAR.map((b, i) => (
-              <div key={b}>
-                <div className="flex items-baseline justify-between text-[14px]">
-                  <span className="font-medium">{BOYUT[b].ad}</span>
-                  <span className="sayi text-metin-2">
-                    {Math.round(profil.boyut[b])}
-                  </span>
+          <div className="mt-6 rounded-[8px] border border-ayrac p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-[17px] font-semibold">Karnen</h3>
+              <span className="text-[14px] text-metin-2">
+                Genel not:{" "}
+                <b className="sayi text-metin">
+                  {notVer(genel).not} ({notVer(genel).ad})
+                </b>
+              </span>
+            </div>
+            <div className="mt-3 space-y-3">
+              {karne.map((k, i) => (
+                <div key={k.ad}>
+                  <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                    <span className="font-medium">
+                      {k.ad}
+                      {k.ek && (
+                        <span className="ml-1.5 font-normal text-metin-3">
+                          {k.ek}
+                        </span>
+                      )}
+                    </span>
+                    <span className="sayi shrink-0 text-metin-2">
+                      <b className="text-metin">{notVer(k.puan).not}</b>{" "}
+                      {notVer(k.puan).ad}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-dolgu">
+                    <div
+                      className="cubuk-yatay h-full rounded-full"
+                      style={{
+                        width: `${Math.max(3, k.puan)}%`,
+                        background:
+                          k.puan < 55 ? "var(--seri-2)" : "var(--vurgu)",
+                        animationDelay: `${250 + i * 100}ms`,
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-dolgu">
-                  <div
-                    className="cubuk-yatay h-full rounded-full"
-                    style={{
-                      width: `${Math.max(3, profil.boyut[b])}%`,
-                      background:
-                        gelisim.includes(b) && profil.boyut[b] < 60
-                          ? "var(--seri-2)"
-                          : "var(--vurgu)",
-                      animationDelay: `${250 + i * 100}ms`,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <p className="mt-3 text-[12px] leading-snug text-metin-3">
+              Notlar 5 üzerinden: 5 Pekiyi, 4 İyi, 3 Orta, 2 Geçer, 1
+              Geliştirilmeli. İş bilgisi doğru cevaplardan, diğerleri senin
+              cevaplarından hesaplanır.
+            </p>
           </div>
 
           <h3 className="mt-7 text-[17px] font-semibold">Çok iyi yaptığın</h3>
@@ -496,8 +559,9 @@ export function SonucEkrani({
               %10&apos;u. Hepsi temsilidir, gerçek ölçüm değildir. İnsanlar
               kendini iyimser değerlendirdiği için karşılaştırmada cevapların
               biraz aşağı çekildi. Sıran, her grubun etrafındaki tahmini
-              dağılıma göre hesaplandı. Puanlama SP4&apos;ün kendi modelidir,
-              bilimsel bir kişilik testi değildir.
+              dağılıma göre hesaplandı. Grup noktalarında iş bilgisi ve iş
+              geçmişi, çalışma tarzından tahmin edildi. Puanlama SP4&apos;ün
+              kendi modelidir, bilimsel bir kişilik testi değildir.
             </p>
           </Belir>
 
@@ -511,7 +575,7 @@ export function SonucEkrani({
                   Sen hangi profilsin?
                 </h3>
                 <p className="mt-1 text-[15px] text-metin-2">
-                  17 kısa soru, 3 dakika. Kendi sonucunu gör.
+                  Kendi karneni çıkar. Güçlü yanlarını ve dünyadaki yerini gör.
                 </p>
                 <Link
                   href="/test"
@@ -672,9 +736,98 @@ export function SonucEkrani({
                   {y.neden}
                 </div>
                 <div className="mt-1.5 text-[13px] leading-snug">
-                  {y.id === "tam"
-                    ? TIP_DETAY.tam.uzun.split(". ")[0] + "."
-                    : BOYUT[y.id].tipAciklama}
+                  {ARKETIPLER.find((a) => a.id === y.id)?.aciklama}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Belir>
+
+        {bilgiler && (
+          <Belir
+            sira={8}
+            className="rounded-[12px] bg-yuzey p-6 shadow-kart md:col-span-2 xl:col-span-3"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-[19px] font-semibold tracking-tight">
+                Bilgi soruların
+              </h3>
+              <span className="text-[14px] text-metin-2">
+                {bilgiler.length} sorudan{" "}
+                <b className="text-metin">
+                  {bilgiler.filter((b) => b.dogruMu).length}
+                </b>{" "}
+                doğru
+              </span>
+            </div>
+            <ul className="mt-3 grid gap-2.5 lg:grid-cols-2">
+              {bilgiler.map(({ soru, cevap, dogruMu }) => (
+                <li
+                  key={soru.id}
+                  className="rounded-[8px] bg-dolgu-2 px-4 py-3 text-[14px] leading-snug"
+                >
+                  <div className="flex gap-2">
+                    {dogruMu ? (
+                      <CheckCircleIcon
+                        size={18}
+                        weight="fill"
+                        className="mt-px shrink-0 text-vurgu"
+                      />
+                    ) : (
+                      <XCircleIcon
+                        size={18}
+                        weight="fill"
+                        className="mt-px shrink-0"
+                        style={{ color: "var(--seri-2)" }}
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-medium">{soru.metin}</div>
+                      {!dogruMu && (
+                        <div className="mt-1 text-metin-2">
+                          Senin cevabın:{" "}
+                          {cevap === null || cevap < 0
+                            ? "Emin değilim"
+                            : soru.secenekler[cevap]}
+                        </div>
+                      )}
+                      <div className="mt-1">
+                        Doğru cevap: <b>{soru.secenekler[soru.dogru]}</b>
+                      </div>
+                      <div className="mt-1 text-metin-2">{soru.aciklama}</div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Belir>
+        )}
+
+        <Belir
+          sira={9}
+          className="rounded-[12px] bg-yuzey p-6 shadow-kart md:col-span-2 xl:col-span-3"
+        >
+          <h3 className="text-[19px] font-semibold tracking-tight">
+            12 profilin hepsi
+          </h3>
+          <p className="mt-1 text-[14px] text-metin-2">
+            Her alanda aynı 12 profil var. Seninki mavi.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {ARKETIPLER.map((a) => (
+              <div
+                key={a.id}
+                className={`rounded-[8px] px-4 py-3 ${
+                  a.id === tip.id ? "bg-vurgu text-white" : "bg-dolgu-2"
+                }`}
+              >
+                <div className="text-[15px] font-semibold">{a.ad}</div>
+                <div
+                  className={`mt-0.5 text-[13px] leading-snug ${
+                    a.id === tip.id ? "text-white/85" : "text-metin-2"
+                  }`}
+                >
+                  {a.aciklama}
                 </div>
               </div>
             ))}
@@ -683,6 +836,33 @@ export function SonucEkrani({
       </div>
     </div>
   );
+}
+
+/** Karne notu, 5 üzerinden. */
+function notVer(puan: number): { not: number; ad: string } {
+  if (puan >= 85) return { not: 5, ad: "Pekiyi" };
+  if (puan >= 70) return { not: 4, ad: "İyi" };
+  if (puan >= 55) return { not: 3, ad: "Orta" };
+  if (puan >= 40) return { not: 2, ad: "Geçer" };
+  return { not: 1, ad: "Geliştirilmeli" };
+}
+
+/** Karnedeki satırlar: beş çalışma boyutu, iş bilgisi ve iş geçmişi. */
+function karneSatirlari(
+  p: Profil,
+): { ad: string; puan: number; ek?: string }[] {
+  const satirlar: { ad: string; puan: number; ek?: string }[] = BOYUTLAR.map(
+    (b) => ({ ad: BOYUT[b].ad, puan: p.boyut[b] }),
+  );
+  if (p.bilgi !== null)
+    satirlar.push({ ad: "İş bilgisi", puan: bilgiDegeri(p) });
+  if (p.birikim !== null)
+    satirlar.push({
+      ad: "İş geçmişi",
+      puan: birikimDegeri(p),
+      ek: "liderlik, rol, yürüttüğün işler",
+    });
+  return satirlar;
 }
 
 const MAX = 100;
@@ -912,7 +1092,7 @@ function KonumGrafigi({
             fontSize={12}
             fill="var(--metin-2)"
           >
-            Sonuçların (hedef, deneyim, bitiricilik) →
+            Sonuçların (hedef, iş geçmişi, iş bilgisi, deneyim) →
           </text>
           <text
             transform={`translate(13 ${(ust + H - alt) / 2}) rotate(-90)`}

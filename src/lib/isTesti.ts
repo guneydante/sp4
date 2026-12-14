@@ -7,6 +7,15 @@
  */
 
 import { ALAN_SORULARI } from "./alanSorulari";
+import { ALAN_BILGI, DIGER_BILGI, GENEL_BILGI } from "./bilgiSorulari";
+import {
+  ARKETIP,
+  ARKETIPLER,
+  TIP_DETAY,
+  arketipSirala,
+  type ArketipId,
+  type Olcu,
+} from "./arketipler";
 
 export type Boyut = "sonuc" | "iliski" | "duzen" | "ogrenme" | "dayaniklilik";
 
@@ -108,10 +117,12 @@ export type LikertSoru = {
 };
 
 export type SecimSoru = {
-  id: "hedef" | "deneyim";
+  id: string;
   tur: "secim";
   metin: string;
   aciklama?: string;
+  /** İş geçmişi puanına (birikim) katılır. */
+  birikim?: boolean;
   secenekler: { ad: string; puan: number | null }[];
 };
 
@@ -127,7 +138,19 @@ export type SenaryoSoru = {
   secenekler: SenaryoSecenek[];
 };
 
-export type Soru = LikertSoru | SecimSoru | SenaryoSoru;
+/** Doğru cevabı olan bilgi sorusu. Cevap, seçilen şıkkın sırasıdır; -1 "Emin değilim". */
+export type BilgiSoru = {
+  id: string;
+  tur: "bilgi";
+  metin: string;
+  secenekler: string[];
+  dogru: number;
+  aciklama: string;
+  /** Alana özel teknik soru mu (t1, t2) */
+  alana?: boolean;
+};
+
+export type Soru = LikertSoru | SecimSoru | SenaryoSoru | BilgiSoru;
 
 const L = (
   id: string,
@@ -136,7 +159,35 @@ const L = (
   ters = false,
 ): LikertSoru => ({ id, tur: "likert", boyut, metin, ters });
 
-/** Boyutlar birbirine karışsın diye sıra bilerek karışık. */
+const G = (i: number): BilgiSoru => ({
+  id: `b${i + 1}`,
+  tur: "bilgi",
+  ...GENEL_BILGI[i],
+});
+
+const T = (i: 0 | 1): BilgiSoru => ({
+  id: `t${i + 1}`,
+  tur: "bilgi",
+  alana: true,
+  ...DIGER_BILGI[i],
+});
+
+const GECMIS = (
+  id: string,
+  metin: string,
+  secenekler: [string, number][],
+): SecimSoru => ({
+  id,
+  tur: "secim",
+  metin,
+  birikim: true,
+  secenekler: secenekler.map(([ad, puan]) => ({ ad, puan })),
+});
+
+/**
+ * Soru türleri bilerek karışık sırada: iş geçmişi, "ne kadar uyuyor",
+ * durum (senaryo) ve bilgi soruları. Bilgi sorularının 2'si seçilen alana özel.
+ */
 export const SORULAR: Soru[] = [
   {
     id: "hedef",
@@ -153,6 +204,7 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("s1", "sonuc", "Bir işe başladığımda bitene kadar bırakmam."),
+  G(0),
   L(
     "i1",
     "iliski",
@@ -183,11 +235,18 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("d1", "duzen", "Haftamı önceden planlarım."),
+  GECMIS("ekip", "Bugüne kadar en fazla kaç kişiye liderlik ettin?", [
+    ["Sadece kendi işimden sorumlu oldum", 25],
+    ["Bir işte 2 ile 5 kişiyi yönettim", 50],
+    ["6 ile 20 kişilik bir ekibi yönettim", 75],
+    ["20 kişiden büyük bir ekibi yönettim", 95],
+  ]),
   L(
     "o1",
     "ogrenme",
     "Son 6 ayda işimle ilgili yeni bir şey öğrendim ve uyguladım.",
   ),
+  G(1),
   L("y1", "dayaniklilik", "Bir “hayır” duyduğumda moralim çabuk düzelir."),
   {
     id: "sc2",
@@ -214,7 +273,14 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("s2", "sonuc", "Hedefim belli değilse kendime bir hedef koyarım."),
+  T(0),
   L("i2", "iliski", "Karşımdakinin ne istediğini o söylemeden anlarım."),
+  GECMIS("rol", "Son 3 yılda işindeki rolün nasıl değişti?", [
+    ["Aynı kaldı", 30],
+    ["Sorumluluklarım arttı", 55],
+    ["Terfi aldım", 75],
+    ["Birden fazla terfi aldım ya da yeni bir birim kurdum", 95],
+  ]),
   {
     id: "sc3",
     tur: "senaryo",
@@ -237,7 +303,40 @@ export const SORULAR: Soru[] = [
     ],
   },
   L("d3", "duzen", "Takip etmem gereken şeyleri bazen unuturum.", true),
+  G(2),
   L("o2", "ogrenme", "Bir şey ters gittiğinde önce kendi payıma bakarım."),
+  {
+    id: "sc6",
+    tur: "senaryo",
+    metin:
+      "Teslim ettiğin bir işte, kimsenin fark etmediği bir hata buldun. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Hemen ilgililere söyler ve düzeltirim.",
+        puan: { ogrenme: 80, iliski: 70, sonuc: 65 },
+      },
+      {
+        ad: "Kimseye söylemeden sessizce düzeltirim.",
+        puan: { duzen: 55, sonuc: 55, iliski: 35 },
+      },
+      {
+        ad: "Biri sorarsa söylerim.",
+        puan: { ogrenme: 25, iliski: 30, duzen: 30 },
+      },
+      {
+        ad: "Söyler, düzeltir ve bir daha olmasın diye bir kontrol adımı eklerim.",
+        puan: { duzen: 95, ogrenme: 85, sonuc: 70 },
+      },
+    ],
+  },
+  L("y3", "dayaniklilik", "Kötü geçen bir gün ertesi günümü de etkiler.", true),
+  GECMIS("is", "Baştan sona senin yürüttüğün en büyük iş hangisiydi?", [
+    ["Henüz böyle bir iş olmadı", 20],
+    ["Ekibimin içinde küçük bir iş", 45],
+    ["Bütün birimi etkileyen bir iş", 70],
+    ["Şirketin geneline ya da en büyük müşteriye dokunan bir iş", 92],
+  ]),
+  L("s3", "sonuc", "Kimse istemeden işin bir sonraki adımını üstlenirim."),
   {
     id: "sc4",
     tur: "senaryo",
@@ -262,7 +361,58 @@ export const SORULAR: Soru[] = [
       },
     ],
   },
-  L("y3", "dayaniklilik", "Kötü geçen bir gün ertesi günümü de etkiler.", true),
+  G(3),
+  L(
+    "i3",
+    "iliski",
+    "Fikrimi kabul ettirmem gerektiğinde karşımdakini ikna edebilirim.",
+  ),
+  T(1),
+  {
+    id: "sc7",
+    tur: "senaryo",
+    metin:
+      "İki ekip arkadaşın bir konuda anlaşamıyor ve iş durdu. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "İkisini bir araya getirip ortak noktayı bulmaya çalışırım.",
+        puan: { iliski: 90, sonuc: 65 },
+      },
+      {
+        ad: "Yöneticiye haber veririm, o çözsün.",
+        puan: { duzen: 50, iliski: 40, sonuc: 35 },
+      },
+      {
+        ad: "Bana düşen kısmı bitirir ve beklerim.",
+        puan: { sonuc: 45, dayaniklilik: 55 },
+      },
+      {
+        ad: "Rakamlara bakıp hangi yolun daha iyi olduğunu gösteririm.",
+        puan: { duzen: 75, sonuc: 80, ogrenme: 60 },
+      },
+    ],
+  },
+  L(
+    "d2",
+    "duzen",
+    "Verdiğim sözleri ve teslim tarihlerini tek bir yerde takip ederim.",
+  ),
+  GECMIS(
+    "egitim",
+    "Son bir yılda işinle ilgili ne kadar eğitim aldın ya da kendi başına çalıştın?",
+    [
+      ["Hiç", 15],
+      ["Birkaç saat", 35],
+      ["Bir kurs ya da sertifika tamamladım", 65],
+      ["Birden fazla kurs, düzenli çalışıyorum", 90],
+    ],
+  ),
+  L(
+    "o3",
+    "ogrenme",
+    "Alanımdaki gelişmeleri ve yeni araçları düzenli takip ederim.",
+  ),
+  G(4),
   {
     id: "sc5",
     tur: "senaryo",
@@ -283,6 +433,43 @@ export const SORULAR: Soru[] = [
       { ad: "Güvendiğim birine danışırım.", puan: { iliski: 70, ogrenme: 65 } },
     ],
   },
+  L(
+    "y2",
+    "dayaniklilik",
+    "Belirsiz ve sürekli değişen dönemlerde verimim düşer.",
+    true,
+  ),
+  {
+    id: "sc8",
+    tur: "senaryo",
+    metin:
+      "Aynı gün iki acil iş geldi ve ikisine birden yetişemeyeceksin. Ne yaparsın?",
+    secenekler: [
+      {
+        ad: "Etkisi büyük olanı seçer, diğerinin sahibine durumu hemen söylerim.",
+        puan: { sonuc: 85, duzen: 75, iliski: 70 },
+      },
+      {
+        ad: "İkisine de biraz biraz bakarım.",
+        puan: { sonuc: 35, dayaniklilik: 55 },
+      },
+      {
+        ad: "Kim daha çok baskı yapıyorsa önce onu yaparım.",
+        puan: { iliski: 45, sonuc: 45, duzen: 30 },
+      },
+      {
+        ad: "Birini ekipten birine devreder, takibini yaparım.",
+        puan: { iliski: 75, duzen: 75, sonuc: 70 },
+      },
+    ],
+  },
+  G(5),
+  GECMIS("rakam", "Yaptığın işlerin sonucunu rakamla anlatabilir misin?", [
+    ["Pek anlatamam", 20],
+    ["Birkaç örnek verebilirim", 50],
+    ["İşlerimin çoğunu rakamla anlatabilirim", 75],
+    ["Sonuçlarımı düzenli olarak kayıt altında tutuyorum", 95],
+  ]),
   {
     id: "deneyim",
     tur: "secim",
@@ -296,6 +483,14 @@ export const SORULAR: Soru[] = [
     ],
   },
 ];
+
+/** Soru türlerinin ekranda görünen adları. */
+export const SORU_TURU: Record<Soru["tur"], string> = {
+  likert: "Sana ne kadar uyuyor",
+  senaryo: "Durum sorusu",
+  bilgi: "Bilgi sorusu",
+  secim: "İş geçmişin",
+};
 
 export const LIKERT_ETIKET = [
   "Bana hiç uymuyor",
@@ -311,13 +506,32 @@ export type Profil = {
   boyut: Record<Boyut, number>;
   hedef: number | null;
   deneyim: number;
+  /** Bilgi sorularında doğru oranı (0-100). Eski paylaşım linklerinde yok. */
+  bilgi: number | null;
+  /** İş geçmişi soruları ortalaması (0-100). Eski paylaşım linklerinde yok. */
+  birikim: number | null;
 };
+
+/** Bilgi puanı; eski linklerde düzen ve öğrenmenin ortalaması kullanılır. */
+export function bilgiDegeri(p: Profil): number {
+  return p.bilgi ?? (p.boyut.duzen + p.boyut.ogrenme) / 2;
+}
+
+/** İş geçmişi puanı; eski linklerde deneyim kullanılır. */
+export function birikimDegeri(p: Profil): number {
+  return p.birikim ?? p.deneyim;
+}
 
 /**
  * Soruyu seçilen mesleğe uyarlar: durum sorularının metni ve seçenekleri, hedef sorusunun
- * açıklaması. Puanlar değişmez, yalnızca metin değişir (alanSorulari.ts).
+ * açıklaması, alana özel bilgi soruları. Durum sorularında puanlar değişmez,
+ * yalnızca metin değişir (alanSorulari.ts).
  */
 export function soruyuUyarla(s: Soru, alanId?: string): Soru {
+  if (s.tur === "bilgi") {
+    const t = s.alana && alanId ? ALAN_BILGI[alanId] : undefined;
+    return t ? { ...s, ...t[Number(s.id.slice(1)) - 1] } : s;
+  }
   const a = alanId ? ALAN_SORULARI[alanId] : undefined;
   if (!a) return s;
   if (s.tur === "secim" && s.id === "hedef") {
@@ -336,7 +550,19 @@ export function soruyuUyarla(s: Soru, alanId?: string): Soru {
   };
 }
 
-export function profilHesapla(c: Cevaplar): Profil {
+/** Bilgi sorularının cevap anahtarı: her soru, verilen cevap ve doğru mu. */
+export function bilgiSonuclari(
+  c: Cevaplar,
+  alanId?: string,
+): { soru: BilgiSoru; cevap: number | null; dogruMu: boolean }[] {
+  return SORULAR.filter((s) => s.tur === "bilgi").map((s) => {
+    const soru = soruyuUyarla(s, alanId) as BilgiSoru;
+    const cevap = c[s.id] ?? null;
+    return { soru, cevap, dogruMu: cevap === soru.dogru };
+  });
+}
+
+export function profilHesapla(c: Cevaplar, alanId?: string): Profil {
   const boyut = {} as Record<Boyut, number>;
   for (const b of BOYUTLAR) {
     const ss = SORULAR.filter(
@@ -357,263 +583,117 @@ export function profilHesapla(c: Cevaplar): Profil {
     }
     boyut[b] = puanlar.reduce((a, x) => a + x, 0) / puanlar.length;
   }
+  const bilgiler = bilgiSonuclari(c, alanId);
+  const gecmis = SORULAR.filter(
+    (s): s is SecimSoru => s.tur === "secim" && !!s.birikim,
+  )
+    .map((s) => c[s.id])
+    .filter((v): v is number => v != null);
   return {
     boyut,
     hedef: c.hedef ?? null,
     deneyim: c.deneyim ?? 40,
+    bilgi:
+      (bilgiler.filter((b) => b.dogruMu).length /
+        Math.max(1, bilgiler.length)) *
+      100,
+    birikim: gecmis.length
+      ? gecmis.reduce((a, x) => a + x, 0) / gecmis.length
+      : null,
   };
 }
 
-/** X: bugünkü sonuçlar. Y: çalışma tarzı (ilişki, düzen, öğrenme, dayanıklılık). */
+/**
+ * X: bugünkü sonuçlar ve birikim (hedef, deneyim, iş geçmişi, iş bilgisi).
+ * Y: çalışma tarzı (ilişki, düzen, öğrenme, dayanıklılık).
+ */
 export function konum(p: Profil): { x: number; y: number } {
+  const b = bilgiDegeri(p);
+  const g = birikimDegeri(p);
   const x =
     p.hedef === null
-      ? 0.75 * p.boyut.sonuc + 0.25 * p.deneyim
-      : 0.55 * p.hedef + 0.3 * p.boyut.sonuc + 0.15 * p.deneyim;
+      ? 0.45 * p.boyut.sonuc + 0.15 * p.deneyim + 0.2 * g + 0.2 * b
+      : 0.4 * p.hedef +
+        0.2 * p.boyut.sonuc +
+        0.1 * p.deneyim +
+        0.15 * g +
+        0.15 * b;
   const y =
     (p.boyut.iliski + p.boyut.duzen + p.boyut.ogrenme + p.boyut.dayaniklilik) /
     4;
   return { x, y };
 }
 
-export type TipId = Boyut | "tam";
-export type Tip = { id: TipId; ad: string; aciklama: string; ikinci: Boyut };
+export type TipId = ArketipId;
+export type Tip = { id: TipId; ad: string; aciklama: string };
+
+/** Profilde kullanılan altı ölçü (arketipler.ts NORM ile ölçeklenir). */
+export function olcuPuanlari(p: Profil): Record<Olcu, number> {
+  return { ...p.boyut, bilgi: bilgiDegeri(p) };
+}
+
+/** Profilleri benzerlik sırasıyla döndürür (ilki kişinin profili). */
+export function profilSirasi(p: Profil): TipId[] {
+  const tamMi = BOYUTLAR.every((b) => p.boyut[b] >= 75) && bilgiDegeri(p) >= 75;
+  return arketipSirala(olcuPuanlari(p), tamMi).map((a) => a.id);
+}
 
 export function tipBul(p: Profil): Tip {
-  const sirali = [...BOYUTLAR].sort((a, b) => p.boyut[b] - p.boyut[a]);
-  if (BOYUTLAR.every((b) => p.boyut[b] >= 75))
-    return {
-      id: "tam",
-      ad: "Tam Paket",
-      aciklama:
-        "Beş alanın hepsinde güçlüsün. Hem sonuç alıyor hem de bunu sürdürülebilir bir şekilde yapıyorsun.",
-      ikinci: sirali[0],
-    };
-  const ilk = BOYUT[sirali[0]];
-  return {
-    id: sirali[0],
-    ad: ilk.tip,
-    aciklama: ilk.tipAciklama,
-    ikinci: sirali[1],
-  };
+  const a = ARKETIP[profilSirasi(p)[0]];
+  return { id: a.id, ad: a.ad, aciklama: a.aciklama };
 }
 
-export type TipDetay = {
-  uzun: string;
-  simdi: string[];
-  gelecek: { ad: string; neden: string }[];
-  ekip: string;
-  dikkat: string[];
-  iyiAnlasir: TipId;
-};
-
-/** Her profil için sonuç ekranının dolu bölümleri. */
-export const TIP_DETAY: Record<TipId, TipDetay> = {
-  sonuc: {
-    uzun: "Senin için iş, bitince iştir. Belirsiz bir hedef seni rahatsız eder; ne istendiğini netleştirir, yolu çizer ve sonuna kadar gidersin. Ekipler zor bir dönemde genellikle sana bakar, çünkü sözünü tuttuğunu bilirler.",
-    simdi: [
-      "Bu çeyrek için tek bir büyük hedef seç ve her pazartesi ona ne kadar yaklaştığını yaz.",
-      "Bitirdiğin işleri ayda bir kez yöneticine rakamla göster. Sonuçların görünür olsun.",
-      "Bir sonraki projede planlama kısmını başka birine bırakma, kendin üstlen.",
-    ],
-    gelecek: [
-      {
-        ad: "Ekip liderliği",
-        neden: "Hedefi netleştirip ekibi oraya taşımak senin doğal işin.",
-      },
-      {
-        ad: "Proje ve operasyon yönetimi",
-        neden: "Teslim tarihi olan her işte öne çıkarsın.",
-      },
-      {
-        ad: "Kendi işini kurmak",
-        neden: "Sonucu kimsenin sana getirmediği yerde rahat edersin.",
-      },
-    ],
-    ekip: "Ekipte tempo belirleyen kişisin. İnsanlar senin yanında daha hızlı çalışır, ama herkes senin hızında olmayabilir; bazen durup kimin geride kaldığına bakman ekibi daha güçlü yapar.",
-    dikkat: [
-      "Sonuca odaklanırken yol üzerindeki insanları atlayabilirsin.",
-      "Her şeyi kendin bitirmeye çalışmak seni uzun vadede yorar. İş dağıtmayı öğren.",
-    ],
-    iyiAnlasir: "iliski",
-  },
-  iliski: {
-    uzun: "İnsanları okursun. Bir toplantıya girdiğinde kimin ne düşündüğünü, kimin ikna olmadığını erkenden fark edersin. İşlerin çoğu senin kurduğun güven sayesinde yürür, çoğu zaman bunu fark etmeden yaparsın.",
-    simdi: [
-      "Ağındaki 5 kişiye bu hafta sadece hal hatır için yaz. Bir iş istemeden.",
-      "Ertelediğin bir zor konuşmayı bu hafta yap; senin için sandığından kolay olacak.",
-      "Bir müşterinin ya da iş arkadaşının sorununu çözdüğünde bunu kısa bir notla kayda geçir.",
-    ],
-    gelecek: [
-      {
-        ad: "Kilit müşteri yönetimi",
-        neden: "Uzun ilişkiler senin elinde büyür.",
-      },
-      {
-        ad: "İş geliştirme ve ortaklıklar",
-        neden: "Doğru insanları bir araya getirmekte iyisin.",
-      },
-      {
-        ad: "İnsan ve ekip yönetimi",
-        neden: "İnsanlar sana açılır, bu iyi yöneticinin en önemli malzemesi.",
-      },
-    ],
-    ekip: "Ekibin yapıştırıcısısın. Gerginlikleri yumuşatır, yeni gelenleri içeri alırsın. En verimli olduğun yer, insanlarla sık temas ettiğin ve kararların konuşarak alındığı ortamlar.",
-    dikkat: [
-      "Herkesi memnun etmeye çalışırken kendi önceliğini kaybedebilirsin.",
-      "Rakam ve takip tarafını ihmal edersen kurduğun ilişkiler sonuca dönmeyebilir.",
-    ],
-    iyiAnlasir: "duzen",
-  },
-  duzen: {
-    uzun: "Sende her şeyin bir yeri var. Takvimin dolu ama karışık değil, rakamların güncel. Başkalarının unuttuğu küçük işleri sen hatırlarsın ve bu yüzden işler sende aksamaz. Güvenilirlik senin markan.",
-    simdi: [
-      "Kullandığın takip sistemini bir sayfalık bir rehbere çevir ve ekiple paylaş.",
-      "Haftalık rakamlarından bir tanesini seç ve 3 ay boyunca iyileştirmeye odaklan.",
-      "Planladığın bir işe bilerek biraz boşluk bırak; beklenmedik fırsatlara yer açılsın.",
-    ],
-    gelecek: [
-      {
-        ad: "Operasyon ve süreç yönetimi",
-        neden: "Dağınık işleri sisteme bağlamak senin uzmanlığın.",
-      },
-      {
-        ad: "Analiz ve raporlama",
-        neden: "Rakamları takip etmek sana zahmet değil, keyif.",
-      },
-      {
-        ad: "Kalite ve uyum",
-        neden: "Detayı kaçırmaman bu işlerde altın değerinde.",
-      },
-    ],
-    ekip: "Ekibin hafızasısın. Kim neyi ne zaman söz verdi, sen bilirsin. İnsanlar senin sayende sakin çalışır. Plansız ve sürekli değişen ortamlar ise seni yorabilir.",
-    dikkat: [
-      "Plana fazla bağlı kalmak hızlı değişen durumlarda seni yavaşlatabilir.",
-      "Her detayı mükemmel yapmaya çalışırken önemli olanı geciktirebilirsin.",
-    ],
-    iyiAnlasir: "sonuc",
-  },
-  ogrenme: {
-    uzun: "Bugün dünden biraz daha iyisin ve bunu bilerek yapıyorsun. Geri bildirim seni kırmaz, besler. Yeni bir yöntemi ilk deneyenlerden birisin ve hatalarından çabuk ders çıkarırsın. Bu, uzun vadede en hızlı büyüyen profil.",
-    simdi: [
-      "Bu ay öğrenmek istediğin tek bir beceri seç ve her hafta 2 saatini ona ayır.",
-      "Öğrendiğin bir şeyi ekibine 15 dakikalık bir sunumla anlat. Öğretmek kalıcı yapar.",
-      "Senden iyi yapan birinden düzenli bir geri bildirim görüşmesi iste.",
-    ],
-    gelecek: [
-      {
-        ad: "Uzmanlık ve danışmanlık",
-        neden: "Bir konuyu derinlemesine öğrenip başkalarına aktarabilirsin.",
-      },
-      {
-        ad: "Ürün ve inovasyon",
-        neden: "Yeni şeyleri denemekten çekinmiyorsun.",
-      },
-      {
-        ad: "Eğitim ve koçluk",
-        neden: "Gelişimin nasıl çalıştığını kendinden biliyorsun.",
-      },
-    ],
-    ekip: "Ekibe yeni fikirler getirirsin. Toplantılarda 'bunu başka türlü deneyelim mi' diyen genellikle sensin. Rutin ve tekrar eden işlerde ise sıkılabilirsin.",
-    dikkat: [
-      "Sürekli yeni şeylere geçerken başladığın işleri yarım bırakabilirsin.",
-      "Öğrenmek, sonuç almanın yerine geçmesin. Öğrendiğini bir hedefe bağla.",
-    ],
-    iyiAnlasir: "sonuc",
-  },
-  dayaniklilik: {
-    uzun: "Baskı arttığında sesin değil, odağın yükselir. Bir 'hayır' seni durdurmaz, bir sonraki denemeye geçersin. Kötü günler sende iz bırakmaz; ertesi sabah yeniden başlarsın. Zor işlerin ve zor dönemlerin insanısın.",
-    simdi: [
-      "En zor müşteriyi, projeyi ya da görevi bu ay bilerek sen üstlen.",
-      "Kötü geçen günlerin ardından seni toparlayan şeyleri yaz ve ekiple paylaş.",
-      "Dinlenmeyi de planına koy. Dayanıklılık, sürekli zorlanmak demek değil.",
-    ],
-    gelecek: [
-      {
-        ad: "Saha ve yeni pazar açma",
-        neden: "Reddedilmenin bol olduğu işlerde ayakta kalırsın.",
-      },
-      {
-        ad: "Kriz ve değişim yönetimi",
-        neden: "Herkes panik yaparken sakin kalmak senin işin.",
-      },
-      {
-        ad: "Yüksek hedefli satış",
-        neden: "Baskı seni yavaşlatmaz, hızlandırır.",
-      },
-    ],
-    ekip: "Ekibin çapasısın. Zor zamanlarda insanlar sana bakıp sakinleşir. Ama herkes senin kadar çabuk toparlanmaz; onlara zaman tanımak ekibi bir arada tutar.",
-    dikkat: [
-      "Yorulduğunu geç fark edebilirsin. İşaretleri dinle.",
-      "Zorluğa alışık olduğun için yardım istemeyi erteleyebilirsin.",
-    ],
-    iyiAnlasir: "ogrenme",
-  },
-  tam: {
-    uzun: "Beş alanın hepsinde güçlüsün. Hem sonuç alıyor hem de insanlarla, düzenle ve öğrenmeyle bunu sürdürülebilir kılıyorsun. Bu profil az görülür ve genellikle hızla sorumluluk alan kişilerde çıkar.",
-    simdi: [
-      "Bildiklerini birine öğret, düzenli görüştüğün bir mentorluk ilişkisi kur.",
-      "Seni zorlayacak, daha büyük bir hedef ya da rol iste.",
-      "Güçlü yanlarından birini bilerek bir başkasının işine kat ve etkisini ölç.",
-    ],
-    gelecek: [
-      {
-        ad: "Üst düzey yöneticilik",
-        neden: "Hem sonucu hem insanı aynı anda taşıyabilirsin.",
-      },
-      {
-        ad: "Kendi işini kurmak",
-        neden: "Bir şirketin ihtiyaç duyduğu her şeyden biraz sende var.",
-      },
-      {
-        ad: "Dönüşüm projeleri",
-        neden: "Çok yönlü olmak büyük değişimleri yönetmeyi kolaylaştırır.",
-      },
-    ],
-    ekip: "Ekipte rol model olursun. Dikkat etmen gereken tek şey, herkesin senin kadar çok yönlü olmadığını unutmamak; insanların güçlü yanlarına göre iş dağıtmak.",
-    dikkat: [
-      "Her şeyi yapabildiğin için her şeyi üstlenme tuzağına düşebilirsin.",
-      "Kendini geliştirecek zorluk bulamazsan motivasyonun düşebilir.",
-    ],
-    iyiAnlasir: "ogrenme",
-  },
-};
+export { TIP_DETAY, ARKETIPLER };
 
 export function tipAdi(id: TipId): string {
-  return id === "tam" ? "Tam Paket" : BOYUT[id].tip;
+  return ARKETIP[id].ad;
 }
 
-/** Paylaşım linki için profil kodu: alan.s-i-d-o-y.hedef.deneyim */
+/** Paylaşım linki için profil kodu: alan.s-i-d-o-y.hedef.deneyim.bilgi.birikim */
 export function kodla(alanId: string, p: Profil): string {
-  const r = (v: number) => Math.round(v);
+  const r = (v: number | null) => (v === null ? "x" : Math.round(v));
   return [
     alanId,
     BOYUTLAR.map((b) => r(p.boyut[b])).join("-"),
-    p.hedef === null ? "x" : r(p.hedef),
+    r(p.hedef),
     r(p.deneyim),
+    r(p.bilgi),
+    r(p.birikim),
   ].join(".");
 }
 
+/** Eski linkler (bilgi ve birikim olmadan, 4 parça) de okunur. */
 export function coz(kod: string | undefined | null): {
   alanId: string;
   profil: Profil;
 } | null {
   if (!kod) return null;
-  const [alanId, b, h, d] = kod.split(".");
+  const parca = kod.split(".");
+  if (parca.length !== 4 && parca.length !== 6) return null;
+  const [alanId, b, h, d, bi = "x", bk = "x"] = parca;
   if (!alanId || !b || !h || !d) return null;
   const sayi = (t: string) => {
     const v = Number(t);
-    return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null;
+    return t !== "" && Number.isFinite(v)
+      ? Math.max(0, Math.min(100, v))
+      : null;
+  };
+  const bosOlabilir = (t: string): number | null | false => {
+    if (t === "x") return null;
+    const v = sayi(t);
+    return v === null ? false : v;
   };
   const bs = b.split("-").map(sayi);
   if (bs.length !== 5 || bs.some((v) => v === null)) return null;
   const deneyim = sayi(d);
   if (deneyim === null) return null;
-  const hedef = h === "x" ? null : sayi(h);
-  if (h !== "x" && hedef === null) return null;
+  const hedef = bosOlabilir(h);
+  const bilgi = bosOlabilir(bi);
+  const birikim = bosOlabilir(bk);
+  if (hedef === false || bilgi === false || birikim === false) return null;
   const boyut = {} as Record<Boyut, number>;
   BOYUTLAR.forEach((k, i) => (boyut[k] = bs[i]!));
-  return { alanId, profil: { boyut, hedef, deneyim } };
+  return { alanId, profil: { boyut, hedef, deneyim, bilgi, birikim } };
 }
 
 export function gucluVeGelisim(p: Profil): {
@@ -666,6 +746,8 @@ const P = (
   hedef,
   deneyim,
   boyut: { sonuc, iliski, duzen, ogrenme, dayaniklilik },
+  bilgi: null,
+  birikim: null,
 });
 
 /** Bölgeye göre temsili kayma: [hedef, sonuç, ilişki, düzen, öğrenme, dayanıklılık] */
@@ -738,6 +820,8 @@ function kaydir(p: Profil, bolge: string, anahtar: string): Profil {
   return {
     hedef: sinirla((p.hedef ?? 55) + k[0] * 1.5 + oyna(anahtar, 1) * 14),
     deneyim: sinirla(p.deneyim + oyna(anahtar, 7) * 15),
+    bilgi: null,
+    birikim: null,
     boyut: {
       sonuc: sinirla(p.boyut.sonuc + k[1] * 1.5 + j(2)),
       iliski: sinirla(p.boyut.iliski + k[2] * 1.5 + j(3)),
@@ -789,6 +873,8 @@ function enIyiler(p: Profil, anahtar: string): Profil {
   return {
     hedef: Math.min(99, Math.max((p.hedef ?? 55) + 28, 88) + j(1)),
     deneyim: Math.min(95, p.deneyim + 15),
+    bilgi: null,
+    birikim: null,
     boyut: {
       sonuc: yukari(p.boyut.sonuc, 2),
       iliski: yukari(p.boyut.iliski, 3),
@@ -808,6 +894,8 @@ export function kalibre(p: Profil): Profil {
   return {
     hedef: p.hedef === null ? null : p.hedef * 0.9,
     deneyim: p.deneyim,
+    bilgi: p.bilgi === null ? null : k(p.bilgi),
+    birikim: p.birikim === null ? null : k(p.birikim),
     boyut: {
       sonuc: k(p.boyut.sonuc),
       iliski: k(p.boyut.iliski),

@@ -42,14 +42,14 @@ export default function TestGirisi() {
       <SiviMetal renkler={METAL_GECE} olcek={0.7} tohum={512} />
       <div className="relative z-10 max-w-[600px]">
         <p className="mb-3 text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
-          3 dakikalık test
+          Çalışan karnesi
         </p>
         <div className="text-[32px] font-medium leading-tight tracking-[-0.02em] sm:text-[48px]">
           İşinde ne kadar iyisin?
         </div>
         <p className="mt-2 text-[16px] leading-snug text-white/85 sm:text-[18px]">
-          17 kısa soru, 3 dakika. Çalışma profilini, güçlü yanlarını ve
-          dünyadaki yerini gör.
+          Durumlar, iş bilgisi ve bugüne kadar yaptığın işlerle karneni çıkar.
+          Güçlü yanlarını ve dünyadaki yerini gör.
         </p>
         <span className="mt-7 inline-flex items-center gap-2 rounded-[4px] bg-white px-6 py-3 text-[15px] font-medium text-[#171a20]">
           Teste başla

@@ -24,7 +24,7 @@ export async function generateMetadata({
     a ? `&a=${encodeURIComponent(a)}` : ""
   }`;
   const baslik = `Profilim: ${tip.ad} | İşinde ne kadar iyisin?`;
-  const aciklama = `${s.alanAdi}. ${tip.aciklama} Sen hangi profilsin? 17 soru, 3 dakika.`;
+  const aciklama = `${s.alanAdi}. ${tip.aciklama} Sen hangi profilsin? Güçlü yanlarını ve dünyadaki yerini gör.`;
   return {
     title: `SP4 | ${baslik}`,
     description: aciklama,

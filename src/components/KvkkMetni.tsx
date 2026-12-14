@@ -145,7 +145,7 @@ export default function KvkkMetni() {
                     <Baslik>Cihazınızda tutulan bilgi</Baslik>
                     <p>
                       Odak modu tercihiniz ve “İşinde ne kadar iyisin?”
-                      testindeki son sonucunuz ve rapor kapağı için girdiğiniz marka adı ve logosu, bir dahaki ziyaretinizde
+                      testindeki son sonucunuz ve cevaplarınız, rapor kapağı için girdiğiniz marka adı ve logosu, bir dahaki ziyaretinizde
                       hatırlanması için sadece kendi tarayıcınızda (yerel
                       depolama) saklanır. Bu bilgiler bize gönderilmez. Tarayıcı
                       ayarlarınızdan istediğiniz zaman silebilirsiniz.

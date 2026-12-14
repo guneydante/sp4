@@ -19,9 +19,9 @@ const BEYAZ_YAZI = {
   "--vurgu-zemin": "rgba(255,255,255,0.14)",
 } as React.CSSProperties;
 
-const BAGLANTILAR = [
-  { href: "/#veri", ad: "Analiz" },
-];
+// Kullanıcı isteğiyle (2026-12-14) ortadaki "Analiz" bağlantısı kaldırıldı;
+// yapı yeni bağlantılar için duruyor.
+const BAGLANTILAR: { href: string; ad: string }[] = [];
 
 /**
  * Sabit üst çubuk. Ortada bağlantılar; üstüne gelince arkadaki yumuşak kutu

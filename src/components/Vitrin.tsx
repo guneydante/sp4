@@ -180,8 +180,7 @@ export default function Vitrin({
                 {...giris(2)}
                 className="mt-5 max-w-xl text-[17px] leading-snug text-white/80 sm:text-[19px]"
               >
-                Excel&apos;inizi yükleyin. Bir kişi daha almanın satışa ne
-                katacağını, en verimli şubeyi ve geride kalanı hemen görün.
+                Tablonuzu seçin, içgörülerinizi keşfedin
               </motion.p>
             </motion.div>
           )}

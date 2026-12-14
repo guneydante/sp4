@@ -32,7 +32,7 @@ export default function TestGirisi() {
       variants={{ ust: { y: -4 } }}
       className="group relative isolate block overflow-hidden rounded-[12px] bg-[#10131f] px-6 py-8 text-white sm:px-12 sm:py-14"
     >
-      <SiviMetal renkler={METAL_GECE} olcek={1.2} />
+      <SiviMetal renkler={METAL_GECE} olcek={0.7} tohum={512} />
       <div className="relative z-10 max-w-[600px]">
         <p className="mb-3 text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
           3 dakikalık test

@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 
 /*
  * "Sıvı metal" arka planı. Figma dosyasındaki Liquid Metal dolgusunun
- * tarifine göre yazıldı: dört rengin birbirine akan, bükülmüş bantları,
- * renkler göze doğal gelen OKLab uzayında karışır, üstünde ince kumlanma var.
+ * (sürüm 6310) WebGL'e çevrilmiş hali: aynı alan hesabı, aynı dört renkli
+ * OKLCH karışımı, aynı kumlanma. Ayarlar Figma'dakiyle aynı
+ * (tohum 348, hız 1,6, ölçek 0,53, bant 1,7, kum 0,04, karşıtlık 1,2).
  *
  * Performans: ekran çözünürlüğünün yaklaşık yarısında çizilir, saniyede
  * en fazla 30 kare; görünmüyorsa ya da sekme arka plandaysa durur.
@@ -28,44 +29,20 @@ uniform vec3 uR2;
 uniform vec3 uR3;
 uniform float uKum;
 uniform float uOlcek;
+uniform float uTohum;
+uniform float uBant;
+uniform float uHiz;
 
-float h21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float gurultu(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  float a = h21(i);
-  float b = h21(i + vec2(1.0, 0.0));
-  float c = h21(i + vec2(0.0, 1.0));
-  float d = h21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float fbm(vec2 p) {
-  float t = 0.0;
-  float g = 0.5;
-  mat2 d = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 5; i++) {
-    t += g * gurultu(p);
-    p = d * p * 2.02 + 3.1;
-    g *= 0.5;
-  }
-  return t;
-}
-
-vec3 dogrusal(vec3 c) { return pow(c, vec3(2.2)); }
-vec3 srgb(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
+float sL(float c) { return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4); }
+float Ls(float c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1.0 / 2.4) - 0.055; }
+vec3 dogrusal(vec3 c) { return vec3(sL(c.r), sL(c.g), sL(c.b)); }
+vec3 srgb(vec3 c) { return vec3(Ls(c.r), Ls(c.g), Ls(c.b)); }
 
 vec3 oklab(vec3 c) {
   float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
   float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
   float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
-  l = pow(l, 1.0 / 3.0); m = pow(m, 1.0 / 3.0); s = pow(s, 1.0 / 3.0);
+  l = pow(max(l, 0.0), 1.0 / 3.0); m = pow(max(m, 0.0), 1.0 / 3.0); s = pow(max(s, 0.0), 1.0 / 3.0);
   return vec3(
     0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
     1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
@@ -83,42 +60,63 @@ vec3 oklabTers(vec3 c) {
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
 }
 
+// Renkler OKLCH'de karışır (Figma'daki dolguyla aynı)
+vec3 karistir(vec3 a, vec3 b, float t) {
+  vec3 A = oklab(a);
+  vec3 B = oklab(b);
+  float ca = length(A.yz), cb = length(B.yz);
+  float ha = atan(A.z, A.y), hb = atan(B.z, B.y);
+  float dh = hb - ha;
+  if (dh > 3.14159265) dh -= 6.28318530;
+  if (dh < -3.14159265) dh += 6.28318530;
+  float L = mix(A.x, B.x, t), C = mix(ca, cb, t), h = ha + dh * t;
+  return oklabTers(vec3(L, C * cos(h), C * sin(h)));
+}
+
 void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uCoz) / uCoz.y * uOlcek;
-  float t = uZaman * 0.045;
+  vec2 uv = vec2(gl_FragCoord.x / uCoz.x, 1.0 - gl_FragCoord.y / uCoz.y);
+  float en = uCoz.x / max(uCoz.y, 1.0);
+  float T = uZaman * 0.3 * uHiz;
 
-  // İki kat bükülme: bantlar sıvı gibi akar
-  vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - t));
-  vec2 r = vec2(
-    fbm(p + 2.6 * q + vec2(1.7, 9.2) + 0.7 * t),
-    fbm(p + 2.6 * q + vec2(8.3, 2.8) - 0.6 * t));
-  float f = fbm(p + 2.4 * r);
+  vec2 p0 = vec2((uv.x * 2.0 - 1.0) * en, -(uv.y * 2.0 - 1.0));
+  float ang = uTohum * 2.3999632;
+  float ca = cos(ang), sa = sin(ang);
+  vec2 p = vec2(ca * p0.x + sa * p0.y, -sa * p0.x + ca * p0.y) * uOlcek;
 
-  // Metal parıltısı: ince, keskin bantlar
-  float bant = 0.5 + 0.5 * sin(6.2831 * (f * 2.4 + 0.25 * r.x) + t * 3.0);
-  float parilti = pow(bant, 9.0) * smoothstep(0.35, 0.8, f);
+  vec3 so = vec3(0.185610, 0.435062, 0.842443);
+  vec3 so2 = vec3(0.640671, 0.186654, 0.946699);
+  vec2 q = p;
+  float a = 0.883862;
+  float d = -1.968811;
+  for (int j = 2; j < 6; j++) {
+    float fj = float(j);
+    a = a + cos(fj + d * 1.2 + q.x * 2.0 - T + so2.z);
+    d = d + sin(fj * q.y + a + so.z + T + so2.y);
+  }
 
-  vec3 L0 = oklab(dogrusal(uR0));
-  vec3 L1 = oklab(dogrusal(uR1));
-  vec3 L2 = oklab(dogrusal(uR2));
-  vec3 L3 = oklab(dogrusal(uR3));
+  float L = length(q.yx + vec2(a, d) * 0.2) * uBant + so.x;
+  float s1 = 0.5 + 0.5 * sin(L + 1.0);
+  float s2 = 0.5 + 0.5 * sin(L + 4.0);
+  float s3 = 0.5 + 0.5 * sin(L + 9.0);
+  float v = (s1 * 0.5 + s2 + s3 * 0.5) * 0.5;
+  v = clamp((v - 0.3) / 0.4, 0.0, 1.0);
 
-  vec3 c = mix(L0, L1, smoothstep(0.15, 0.75, f));
-  c = mix(c, L2, smoothstep(0.35, 1.0, length(r) * 0.9) * bant);
-  c = mix(c, L3, parilti * 0.85);
+  vec2 pix = floor(uv * uCoz);
+  float ign = fract(52.9829189 * fract(dot(pix, vec2(0.06711056, 0.00583715))));
+  v = clamp(v + (ign - 0.5) * uKum, 0.0, 1.0);
 
-  vec3 renk = srgb(oklabTers(c));
+  vec3 l0 = dogrusal(uR0), l1 = dogrusal(uR1), l2 = dogrusal(uR2), l3 = dogrusal(uR3);
+  vec3 c;
+  if (v < 0.333333) c = karistir(l0, l1, v * 3.0);
+  else if (v < 0.666667) c = karistir(l1, l2, (v - 0.333333) * 3.0);
+  else c = karistir(l2, l3, (v - 0.666667) * 3.0);
 
-  // Kenarlar taban rengine doğru kararır, yazı her yerde okunur kalır
-  vec2 uv = gl_FragCoord.xy / uCoz;
-  float vinyet = smoothstep(1.25, 0.25, length((uv - vec2(0.5, 0.55)) * vec2(1.1, 1.4)));
-  renk = mix(uR0, renk, 0.35 + 0.65 * vinyet);
+  // Karşıtlık 1,2 (Figma'daki ayar)
+  vec3 lab = oklab(max(c, 0.0));
+  lab.x = clamp((lab.x - 0.5) * 1.2 + 0.5, 0.0, 1.0);
+  c = clamp(oklabTers(lab), 0.0, 1.0);
 
-  // İnce kumlanma
-  float k = h21(gl_FragCoord.xy + fract(uZaman) * 97.0) - 0.5;
-  renk += k * uKum;
-
-  gl_FragColor = vec4(renk, 1.0);
+  gl_FragColor = vec4(srgb(c), 1.0);
 }
 `;
 
@@ -127,18 +125,25 @@ function hex(h: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-export const METAL_MAVI = ["#1c1c28", "#2c3558", "#5d72ad", "#d3ddf7"] as const;
-export const METAL_GECE = ["#10131f", "#1d2f63", "#3e6ae1", "#c4d3ff"] as const;
+// Figma'daki renk sırası: 1 koyu, 2 açık, 3 orta, 4 açık
+export const METAL_MAVI = ["#1c1c28", "#8e9ccc", "#3a4470", "#7d8bbd"] as const;
+export const METAL_GECE = ["#10131f", "#7f9cf0", "#24358a", "#5f80e6"] as const;
 
 export default function SiviMetal({
   renkler = METAL_MAVI,
-  olcek = 1.6,
-  kum = 0.045,
+  olcek = 0.53,
+  kum = 0.04,
+  tohum = 348,
+  bant = 1.7,
+  hiz = 1.6,
   className = "",
 }: {
   renkler?: readonly [string, string, string, string] | readonly string[];
   olcek?: number;
   kum?: number;
+  tohum?: number;
+  bant?: number;
+  hiz?: number;
   className?: string;
 }) {
   const tuval = useRef<HTMLCanvasElement>(null);
@@ -189,6 +194,9 @@ export default function SiviMetal({
     gl.uniform3fv(yer("uR3"), hex(r3));
     gl.uniform1f(yer("uKum"), kum);
     gl.uniform1f(yer("uOlcek"), olcek);
+    gl.uniform1f(yer("uTohum"), tohum);
+    gl.uniform1f(yer("uBant"), bant);
+    gl.uniform1f(yer("uHiz"), hiz);
 
     const azalt = window.matchMedia("(prefers-reduced-motion: reduce)");
     let gorunur = true;
@@ -258,7 +266,7 @@ export default function SiviMetal({
       azalt.removeEventListener("change", baslat);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [r0, r1, r2, r3, kum, olcek]);
+  }, [r0, r1, r2, r3, kum, olcek, tohum, bant, hiz]);
 
   return (
     <div

@@ -204,7 +204,7 @@ export default function AcilirListe({
                         transformOrigin: "bottom",
                       }),
                 }}
-                className="z-50 overflow-y-auto rounded-[14px] border border-ayrac/70 bg-yuzey p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.06)] outline-none"
+                className="z-50 overflow-y-auto rounded-[8px] border border-ayrac/70 bg-yuzey p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22),0_2px_6px_rgba(0,0,0,0.06)] outline-none"
               >
                 {secenekler.map((s, i) => {
                   const seciliMi = s.deger === deger;

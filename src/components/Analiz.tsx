@@ -85,7 +85,7 @@ export function Kart({
   className?: string;
 }) {
   return (
-    <section className={`rounded-[20px] bg-yuzey shadow-kart ${className}`}>
+    <section className={`rounded-[12px] bg-yuzey shadow-kart ${className}`}>
       {children}
     </section>
   );
@@ -180,7 +180,7 @@ function OneCikanlar({
 }) {
   const azalt = useReducedMotion();
   return (
-    <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-5">
+    <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-5">
       <h2 className="px-1 text-[17px] font-semibold tracking-tight">
         Öne çıkanlar
       </h2>
@@ -201,7 +201,7 @@ function OneCikanlar({
               }}
             >
               <div
-                className={`rounded-[14px] transition-[background-color,box-shadow] duration-300 ${
+                className={`rounded-[8px] transition-[background-color,box-shadow] duration-300 ${
                   acik ? "bg-vurgu-zemin ring-2 ring-vurgu/60" : "bg-dolgu-2"
                 }`}
               >
@@ -216,7 +216,7 @@ function OneCikanlar({
                         onClick: () => onSec(acik ? null : o.baslik),
                       }
                     : {})}
-                  className={`flex w-full gap-3 rounded-[14px] px-3.5 pb-1.5 pt-3 text-left ${
+                  className={`flex w-full gap-3 rounded-[8px] px-3.5 pb-1.5 pt-3 text-left ${
                     tiklanir ? "bas cursor-pointer hover:bg-dolgu" : ""
                   }`}
                 >
@@ -286,7 +286,7 @@ function Dugme({
   return (
     <button
       onClick={onClick}
-      className="bas inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-vurgu-zemin px-3.5 py-1.5 text-[13px] font-medium text-vurgu hover:brightness-95"
+      className="bas inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-vurgu-zemin px-3.5 py-1.5 text-[13px] font-medium text-vurgu hover:brightness-95"
     >
       {children}
     </button>
@@ -307,7 +307,7 @@ function Ayrinti({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-[14px] bg-dolgu-2 px-4 py-3">
+    <details className="group rounded-[8px] bg-dolgu-2 px-4 py-3">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-vurgu">
         <CaretRightIcon
           size={13}
@@ -388,7 +388,8 @@ export default function Analiz({
         behavior: azalt ? "auto" : "smooth",
         block: "start",
       });
-    }, 250);
+      // Üstteki vitrin önce kısalsın (1 sn), sonra karar verilsin
+    }, 1100);
     return () => clearTimeout(z);
   }, []);
 
@@ -513,7 +514,7 @@ export default function Analiz({
         </p>
         <button
           onClick={onYeni}
-          className="mt-4 rounded-full bg-vurgu px-5 py-2 text-[15px] font-semibold text-white"
+          className="mt-4 rounded-[4px] bg-vurgu px-5 py-2 text-[15px] font-semibold text-white"
         >
           Başka veri yükle
         </button>
@@ -799,7 +800,7 @@ export default function Analiz({
                         <button
                           type="button"
                           onClick={() => icgoruSec(null)}
-                          className="bas flex items-center gap-1.5 rounded-full bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
+                          className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
                         >
                           Gösterilen: {aktifIcgoru.baslik}
                           <XIcon size={12} weight="bold" aria-hidden />
@@ -818,7 +819,7 @@ export default function Analiz({
                     <button
                       type="button"
                       onClick={raporuIndir}
-                      className="bas flex items-center gap-1.5 rounded-full bg-vurgu px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90"
+                      className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90"
                     >
                       <IndirIkonu />
                       {hazirlaniyor === "rapor"
@@ -1349,7 +1350,7 @@ function ModelListesi({
       <p data-rapor-gizle className="mb-3 mt-0.5 text-[13px] text-metin-2">
         Birine dokunun, grafikteki çizgi değişsin.
       </p>
-      <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
+      <div className="overflow-hidden rounded-[8px] bg-dolgu-2">
         {MODELLER.map((m, i) => {
           const r = sonuc.regler[m];
           const g = guvenilirlik(r.fP);
@@ -1509,7 +1510,7 @@ function NeOlurAraci({
   const tahmin = x !== null ? reg.tahmin(x) : NaN;
   const aralikDisi = x !== null && (x < sonuc.tx.min || x > sonuc.tx.max);
   return (
-    <div className="rounded-[14px] bg-dolgu-2 p-4">
+    <div className="rounded-[8px] bg-dolgu-2 p-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1.5">
           <span className="px-1 text-[13px] text-metin-2">{xAdi}</span>
@@ -1591,7 +1592,7 @@ function IliskiSekmesi({
           ).map(([ad, aciklama, k]) => {
             const g = guvenilirlik(k.p);
             return (
-              <div key={ad} className="rounded-[14px] bg-dolgu-2 p-4">
+              <div key={ad} className="rounded-[8px] bg-dolgu-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{ad}</span>
                   <Baloncuk icerik={`${g.aciklama}`}>
@@ -1990,7 +1991,7 @@ function DikkatSekmesi({
       {liste.length === 0 ? (
         <p className="text-[15px]">Sıra dışı görünen satır yok.</p>
       ) : (
-        <div className="overflow-hidden rounded-[14px] bg-dolgu-2">
+        <div className="overflow-hidden rounded-[8px] bg-dolgu-2">
           {liste.map((i, sira) => {
             const nedenler: string[] = [];
             const v = veri[i];
@@ -2089,7 +2090,7 @@ function VerimlilikSekmesi({
       >
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {bolgeler.map((b) => (
-            <div key={b.ad} className="rounded-[14px] bg-dolgu-2 p-3.5">
+            <div key={b.ad} className="rounded-[8px] bg-dolgu-2 p-3.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[15px] font-semibold">{b.ad}</span>
                 <span className="sayi text-[20px] font-semibold">

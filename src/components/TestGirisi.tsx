@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { EGRI } from "./Hareket";
+import SiviMetal, { METAL_GECE } from "./SiviMetal";
 
 const MotionLink = motion.create(Link);
 
@@ -29,17 +30,21 @@ export default function TestGirisi() {
       whileTap={az ? undefined : { scale: 0.99 }}
       transition={{ duration: 0.8, ease: EGRI }}
       variants={{ ust: { y: -4 } }}
-      className="group relative block overflow-hidden rounded-[24px] bg-[#0b2a63] px-6 py-6 text-white shadow-kart sm:px-9 sm:py-8"
+      className="group relative isolate block overflow-hidden rounded-[12px] bg-[#10131f] px-6 py-8 text-white sm:px-12 sm:py-14"
     >
-      <div className="relative z-10 max-w-[560px]">
-        <div className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">
+      <SiviMetal renkler={METAL_GECE} olcek={1.2} />
+      <div className="relative z-10 max-w-[600px]">
+        <p className="mb-3 text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
+          3 dakikalık test
+        </p>
+        <div className="text-[32px] font-medium leading-tight tracking-[-0.02em] sm:text-[48px]">
           İşinde ne kadar iyisin?
         </div>
         <p className="mt-2 text-[16px] leading-snug text-white/85 sm:text-[18px]">
           17 kısa soru, 3 dakika. Çalışma profilini, güçlü yanlarını ve
           dünyadaki yerini gör.
         </p>
-        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[16px] font-semibold text-[#0b2a63]">
+        <span className="mt-7 inline-flex items-center gap-2 rounded-[4px] bg-white px-6 py-3 text-[15px] font-medium text-[#171a20]">
           Teste başla
           <motion.span
             variants={{ ust: { x: 5 } }}

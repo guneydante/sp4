@@ -129,7 +129,7 @@ export default function VeriGirisi({
   }
 
   return (
-    <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-6">
+    <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <SegmentliKontrol<Sekme>
           secenekler={[
@@ -152,7 +152,7 @@ export default function VeriGirisi({
       <SekmeGecisi anahtar={sekme}>
         {sekme === "dosya" ? (
           <div
-            className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-6 py-14 text-center transition ${
+            className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[8px] border-2 border-dashed px-6 py-14 text-center transition ${
               surukleniyor
                 ? "border-vurgu bg-vurgu-zemin"
                 : "border-ayrac hover:bg-dolgu-2"
@@ -274,7 +274,7 @@ export default function VeriGirisi({
                 Temizle
               </button>
               <button
-                className="bas ml-auto rounded-full bg-vurgu px-6 py-2 text-[15px] font-semibold text-white hover:brightness-110"
+                className="bas ml-auto rounded-[4px] bg-vurgu px-6 py-2 text-[15px] font-semibold text-white hover:brightness-110"
                 onClick={elleAnalizEt}
               >
                 Analiz et
@@ -287,7 +287,7 @@ export default function VeriGirisi({
       {hata && (
         <p
           role="alert"
-          className="mt-3 rounded-[12px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik"
+          className="mt-3 rounded-[6px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik"
         >
           {hata}
         </p>

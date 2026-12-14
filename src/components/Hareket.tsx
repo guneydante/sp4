@@ -110,7 +110,7 @@ export function SegmentliKontrol<T extends string>({
   return (
     <div className="-mx-1 overflow-x-auto px-1 pb-1">
       <div
-        className="inline-flex rounded-[10px] bg-dolgu p-[3px]"
+        className="inline-flex rounded-[6px] bg-dolgu p-[3px]"
         role="tablist"
       >
         {secenekler.map((s) => (
@@ -119,14 +119,14 @@ export function SegmentliKontrol<T extends string>({
             role="tab"
             aria-selected={deger === s.id}
             onClick={() => onChange(s.id)}
-            className={`relative whitespace-nowrap rounded-[8px] px-3.5 py-1.5 text-[13px] font-medium transition-opacity sm:px-5 ${
+            className={`relative whitespace-nowrap rounded-[4px] px-3.5 py-1.5 text-[13px] font-medium transition-opacity sm:px-5 ${
               deger === s.id ? "text-metin" : "text-metin hover:opacity-70"
             }`}
           >
             {deger === s.id && (
               <motion.span
                 layoutId={`secili-${kimlik}`}
-                className="absolute inset-0 rounded-[8px] bg-secili shadow-secili"
+                className="absolute inset-0 rounded-[4px] bg-secili shadow-secili"
                 transition={
                   azalt
                     ? { duration: 0 }

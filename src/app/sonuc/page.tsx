@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import UstCubuk from "@/components/UstCubuk";
+import Bant from "@/components/Bant";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { SonucEkrani } from "@/components/IsTesti";
-import SP4Logo from "@/components/SP4Logo";
-import TemaDugmesi from "@/components/TemaDugmesi";
-import KvkkMetni from "@/components/KvkkMetni";
 import { paylasilanSonuc } from "@/lib/paylasim";
 import { tipBul } from "@/lib/isTesti";
 
@@ -59,30 +57,13 @@ async function SonucIcerik({ searchParams }: Props) {
 export default function SonucSayfasi({ searchParams }: Props) {
   return (
     <>
-      <nav className="sticky top-0 z-20 border-b border-ayrac/70 bg-[var(--yuzey-ust)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2"
-            aria-label="Ana sayfa"
-          >
-            <SP4Logo yukseklik={28} />
-          </Link>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <KvkkMetni />
-            <TemaDugmesi />
-          </div>
-        </div>
-      </nav>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-8 sm:px-6 sm:pt-12">
-        <div className="mx-auto mb-7 max-w-5xl">
-          <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">
-            İşinde ne kadar iyisin?
-          </h1>
-          <p className="mt-2 text-[17px] leading-snug text-metin-2">
-            Birinin sonucuna bakıyorsun. Kendi profilini görmek için testi çöz.
-          </p>
-        </div>
+      <UstCubuk vitrinUstunde />
+      <Bant
+        ust="Paylaşılan sonuç"
+        baslik="İşinde ne kadar iyisin?"
+        aciklama="Birinin sonucuna bakıyorsun. Kendi profilini görmek için testi çöz."
+      />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
         <div className="mx-auto max-w-5xl">
           <Suspense fallback={null}>
             <SonucIcerik searchParams={searchParams} />

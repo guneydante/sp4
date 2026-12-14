@@ -177,7 +177,7 @@ export default function EkBirim({
   }
 
   return (
-    <Belir className="rounded-[20px] bg-yuzey p-4 shadow-kart sm:p-6">
+    <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
       <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
         Bir birim daha ne getirir?
       </h2>
@@ -216,7 +216,7 @@ export default function EkBirim({
                   <Belir
                     key={k.ad}
                     sira={i + 1}
-                    className="rounded-[14px] bg-dolgu-2 px-3 py-3"
+                    className="rounded-[8px] bg-dolgu-2 px-3 py-3"
                   >
                     <div data-rapor-satir>
                       <div className="text-[12px] text-metin-2">
@@ -240,7 +240,7 @@ export default function EkBirim({
           )}
         </div>
 
-        <div className="rounded-[16px] bg-dolgu-2 p-4 sm:p-5">
+        <div className="rounded-[8px] bg-dolgu-2 p-4 sm:p-5">
           <h3 className="text-[17px] font-semibold tracking-tight">Tahmin</h3>
           <div className="mt-3 grid grid-cols-2 items-end gap-3">
             <SayiKutusu
@@ -268,7 +268,7 @@ export default function EkBirim({
               toplamMaliyet > 0 &&
               simdikiSatis !== null ? (
                 <>
-                  <div className="rounded-[14px] bg-yuzey px-4 py-3.5">
+                  <div className="rounded-[8px] bg-yuzey px-4 py-3.5">
                     <div className="text-[14px] leading-snug text-metin-2">
                       {yaz(artis ?? 1, 0)} kişiyi ekleyebilmeniz için ekibin{" "}
                       {ySade.toLocaleLowerCase("tr")} en az
@@ -362,7 +362,7 @@ export default function EkBirim({
             <button
               data-rapor-gizle
               onClick={() => setEnIyiIstendi(true)}
-              className="bas rounded-full bg-vurgu px-5 py-2 text-[15px] font-semibold text-white hover:brightness-110"
+              className="bas rounded-[4px] bg-vurgu px-5 py-2 text-[15px] font-semibold text-white hover:brightness-110"
             >
               En kârlı sayıyı bul
             </button>

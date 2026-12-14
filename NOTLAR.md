@@ -140,3 +140,13 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Rapora girmesin istenen öğeye data-rapor-gizle, "etiket: değer" tek satır olsun istenene data-rapor-satir, alt başlığa data-rapor-ara, özel metne data-rapor-metin konur. Resimde yan yana sütunları alt alta açmak için data-rapor-blok.
 - "Grafiği indir": başlık, kaynak, efsane, çizgi adı ve açıklama notlu, 3 kat çözünürlükte PNG. Odak modu açık olsa da rapor ve grafik beyaz zeminli çıkar.
 - İndirilen dosya adları Türkçe harfsiz (ör. sp4-rapor-personel-sayisi-aylik-satis.pdf).
+
+## Tesla çizgisinde yeni görünüm (2026-12-14)
+- Kullanıcı eski görünümü düz ve "yapay zekâ yapmış gibi" buldu; referans tesla.com. Apple HIG yönü bırakıldı.
+- Ana sayfa tam ekran vitrinle açılır (Vitrin.tsx): sıvı metal zemin, ortada büyük başlık, altta iki düz düğme (mavi "Dosya yükle", açık "Örnek veriyle dene"), soluk saçılım noktaları ve kendini çizen eğri. Aşağı kaydırınca yazı yavaşça kayıp solar. Veri yüklenince vitrin 300 px'lik banda iner, başlıkta veri adı yazar.
+- Sıvı metal (SiviMetal.tsx): Figma'daki "Liquid Metal" dolgusunun tarifiyle yazılmış WebGL efekti (dört renk, bükülmüş bantlar, OKLab karışım, ince kumlanma). Taban rengi #1c1c28 (kullanıcı verdi). Yarı çözünürlük, en fazla 30 kare/sn, ekranda değilse ya da sekme arka plandaysa durur, hareket azaltma açıksa tek kare. WebGL yoksa aynı renklerde düz geçiş. Figma'daki asıl kaynak kod MCP üzerinden okunamadı.
+- Üst çubuk (UstCubuk.tsx) tüm sayfalarda ortak, sabit. Vitrinin üstündeyken saydam ve beyaz yazılı, aşağı inince buzlu zemine geçer. Ortada "Analiz" ve "İşinde ne kadar iyisin?" bağlantıları; üstüne gelince arkadaki kutu bağlantılar arasında kayar.
+- /test ve /sonuc sayfalarının üstünde sıvı metal bant (Bant.tsx). Test kartı da sıvı metal zeminli (daha canlı mavi tonlar, METAL_GECE).
+- Renkler: yazı #171a20, vurgu mavisi #3e6ae1, zemin #f4f4f4, kartlar gölgesiz ince çerçeveli. Köşeler küçüldü (kart 12 px, iç kutu 8 px, düğme 4 px). Yazı tipi Inter (next/font).
+- Odak modu artık #1c1c28 tabanlı lacivert; vitrinle aynı aileden olduğu için koyuya geçişte sayfa vitrinle bütünleşir. Vitrin her iki modda da koyudur.
+- Veri yüklenince grafiğe otomatik kaydırma 1,1 sn bekler (vitrin önce kısalsın diye).

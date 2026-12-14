@@ -145,7 +145,7 @@ export default function IsTesti() {
           transition={{ duration: 0.3, ease: EGRI }}
         >
           {adim === 0 && !eskiSonuc && (
-            <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
+            <div className="rounded-[12px] bg-yuzey p-6 shadow-kart sm:p-8">
               <h2 className="text-[24px] font-semibold tracking-tight">
                 Hangi alanda çalışıyorsun?
               </h2>
@@ -155,7 +155,7 @@ export default function IsTesti() {
                     key={a.id}
                     type="button"
                     onClick={() => alanSec(a)}
-                    className={`bas flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                    className={`bas flex items-center justify-between rounded-[8px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
                       alan?.id === a.id
                         ? "bg-vurgu-zemin text-vurgu"
                         : "bg-dolgu-2 hover:bg-dolgu"
@@ -168,7 +168,7 @@ export default function IsTesti() {
                 <button
                   type="button"
                   onClick={() => setDigerAcik(true)}
-                  className={`bas flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                  className={`bas flex items-center justify-between rounded-[8px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
                     digerAcik
                       ? "bg-vurgu-zemin text-vurgu"
                       : "bg-dolgu-2 hover:bg-dolgu"
@@ -198,7 +198,7 @@ export default function IsTesti() {
                   <button
                     type="submit"
                     disabled={!digerMetin.trim()}
-                    className="bas flex items-center gap-1.5 rounded-full bg-vurgu px-5 py-3 text-[15px] font-semibold text-white disabled:opacity-40"
+                    className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu px-5 py-3 text-[15px] font-semibold text-white disabled:opacity-40"
                   >
                     Başla <ArrowRightIcon size={15} weight="bold" />
                   </button>
@@ -208,7 +208,7 @@ export default function IsTesti() {
           )}
 
           {soru && (
-            <div className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-9">
+            <div className="rounded-[12px] bg-yuzey p-6 shadow-kart sm:p-9">
               <div className="flex items-center gap-2 text-[13px] font-medium text-metin-3">
                 {adim} / {N}
                 {soru.tur === "senaryo" && (
@@ -235,7 +235,7 @@ export default function IsTesti() {
                       key={s.ad}
                       type="button"
                       onClick={() => sec(i)}
-                      className={`bas rounded-[14px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+                      className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
                         cevap[soru.id] === i
                           ? "bg-vurgu text-white"
                           : "bg-dolgu-2 hover:bg-dolgu"
@@ -252,7 +252,7 @@ export default function IsTesti() {
                       key={s.ad}
                       type="button"
                       onClick={() => sec(s.puan)}
-                      className={`bas rounded-[14px] px-4 py-3 text-left text-[16px] font-medium transition-colors ${
+                      className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] font-medium transition-colors ${
                         soru.id in cevap && cevap[soru.id] === s.puan
                           ? "bg-vurgu text-white"
                           : "bg-dolgu-2 hover:bg-dolgu"
@@ -407,7 +407,7 @@ export function SonucEkrani({
   return (
     <div className="grid gap-4 lg:gap-5">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-5">
-        <Belir className="rounded-[22px] bg-yuzey p-6 shadow-kart sm:p-8">
+        <Belir className="rounded-[12px] bg-yuzey p-6 shadow-kart sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <div className="text-[13px] font-medium text-metin-3">
               Profilin, {alanAdi}
@@ -456,7 +456,7 @@ export function SonucEkrani({
           <h3 className="mt-7 text-[17px] font-semibold">Çok iyi yaptığın</h3>
           <ul className="mt-2 space-y-2">
             {guclu.map((b) => (
-              <li key={b} className="rounded-[14px] bg-vurgu-zemin px-4 py-3">
+              <li key={b} className="rounded-[8px] bg-vurgu-zemin px-4 py-3">
                 <div className="text-[14px] font-semibold text-vurgu">
                   {BOYUT[b].ad}
                 </div>
@@ -468,7 +468,7 @@ export function SonucEkrani({
           <h3 className="mt-6 text-[17px] font-semibold">Geliştirebileceğin</h3>
           <ul className="mt-2 space-y-2">
             {gelisim.map((b) => (
-              <li key={b} className="rounded-[14px] bg-dolgu-2 px-4 py-3">
+              <li key={b} className="rounded-[8px] bg-dolgu-2 px-4 py-3">
                 <div className="text-[14px] font-semibold">{BOYUT[b].ad}</div>
                 <div className="text-[15px] leading-snug text-metin-2">
                   {BOYUT[b].gelisim}
@@ -481,7 +481,7 @@ export function SonucEkrani({
         <div className="flex flex-col gap-4 lg:gap-5">
           <Belir
             sira={1}
-            className="rounded-[22px] bg-yuzey p-5 shadow-kart sm:p-7"
+            className="rounded-[12px] bg-yuzey p-5 shadow-kart sm:p-7"
           >
             <h3 className="text-[20px] font-semibold tracking-tight">
               Dünyada neredesin?
@@ -503,7 +503,7 @@ export function SonucEkrani({
 
           <Belir
             sira={2}
-            className="rounded-[22px] bg-yuzey p-5 shadow-kart sm:p-7"
+            className="rounded-[12px] bg-yuzey p-5 shadow-kart sm:p-7"
           >
             {paylasim ? (
               <>
@@ -515,7 +515,7 @@ export function SonucEkrani({
                 </p>
                 <Link
                   href="/test"
-                  className="bas mt-4 inline-flex items-center gap-2 rounded-full bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
+                  className="bas mt-4 inline-flex items-center gap-2 rounded-[4px] bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
                 >
                   Sen de dene <ArrowRightIcon size={15} weight="bold" />
                 </Link>
@@ -527,7 +527,7 @@ export function SonucEkrani({
                     href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(paylasimLinki)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bas flex items-center gap-2 rounded-full bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
+                    className="bas flex items-center gap-2 rounded-[4px] bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
                   >
                     <LinkedinLogoIcon size={17} weight="fill" />
                     LinkedIn&apos;de paylaş
@@ -539,7 +539,7 @@ export function SonucEkrani({
                       setKopyalandi(true);
                       setTimeout(() => setKopyalandi(false), 2000);
                     }}
-                    className="bas flex items-center gap-2 rounded-full bg-vurgu-zemin px-5 py-2.5 text-[15px] font-semibold text-vurgu"
+                    className="bas flex items-center gap-2 rounded-[4px] bg-vurgu-zemin px-5 py-2.5 text-[15px] font-semibold text-vurgu"
                   >
                     <LinkIcon size={16} weight="bold" />
                     {kopyalandi ? "Kopyalandı" : "Linki kopyala"}
@@ -600,7 +600,7 @@ export function SonucEkrani({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:gap-5 xl:grid-cols-3">
-        <Belir sira={3} className="rounded-[22px] bg-yuzey p-6 shadow-kart">
+        <Belir sira={3} className="rounded-[12px] bg-yuzey p-6 shadow-kart">
           <h3 className="text-[19px] font-semibold tracking-tight">
             Şimdi yapabileceklerin
           </h3>
@@ -616,7 +616,7 @@ export function SonucEkrani({
           </ol>
         </Belir>
 
-        <Belir sira={4} className="rounded-[22px] bg-yuzey p-6 shadow-kart">
+        <Belir sira={4} className="rounded-[12px] bg-yuzey p-6 shadow-kart">
           <h3 className="text-[19px] font-semibold tracking-tight">
             Gelecekte sana yakışan yollar
           </h3>
@@ -632,14 +632,14 @@ export function SonucEkrani({
           </ul>
         </Belir>
 
-        <Belir sira={5} className="rounded-[22px] bg-yuzey p-6 shadow-kart">
+        <Belir sira={5} className="rounded-[12px] bg-yuzey p-6 shadow-kart">
           <h3 className="text-[19px] font-semibold tracking-tight">
             Başkalarıyla çalışırken
           </h3>
           <p className="mt-3 text-[15px] leading-relaxed">{detay.ekip}</p>
         </Belir>
 
-        <Belir sira={6} className="rounded-[22px] bg-yuzey p-6 shadow-kart">
+        <Belir sira={6} className="rounded-[12px] bg-yuzey p-6 shadow-kart">
           <h3 className="text-[19px] font-semibold tracking-tight">
             Dikkat etmen gerekenler
           </h3>
@@ -657,14 +657,14 @@ export function SonucEkrani({
 
         <Belir
           sira={7}
-          className="rounded-[22px] bg-yuzey p-6 shadow-kart md:col-span-2 xl:col-span-2"
+          className="rounded-[12px] bg-yuzey p-6 shadow-kart md:col-span-2 xl:col-span-2"
         >
           <h3 className="text-[19px] font-semibold tracking-tight">
             Sana yakın profiller
           </h3>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
             {yakinlar.map((y) => (
-              <div key={y.id} className="rounded-[14px] bg-dolgu-2 px-4 py-3">
+              <div key={y.id} className="rounded-[8px] bg-dolgu-2 px-4 py-3">
                 <div className="text-[17px] font-semibold text-vurgu">
                   {tipAdi(y.id)}
                 </div>
@@ -1002,7 +1002,7 @@ function KonumGrafigi({
 
         {sec && secK && (
           <div
-            className="pointer-events-none absolute z-10 w-[240px] rounded-[14px] bg-yuzey p-3 text-[13px] leading-snug shadow-[0_8px_30px_rgba(0,0,0,0.16)] ring-1 ring-ayrac"
+            className="pointer-events-none absolute z-10 w-[240px] rounded-[8px] bg-yuzey p-3 text-[13px] leading-snug shadow-[0_8px_30px_rgba(0,0,0,0.16)] ring-1 ring-ayrac"
             style={{
               left: `clamp(0px, calc(${(sx(secK.x) / W) * 100}% - 120px), calc(100% - 240px))`,
               top:

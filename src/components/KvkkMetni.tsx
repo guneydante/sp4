@@ -82,7 +82,7 @@ export default function KvkkMetni() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={azHareket ? { opacity: 0 } : { opacity: 0, y: 16 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-t-[22px] bg-yuzey p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] sm:rounded-[22px] sm:p-8"
+                  className="relative max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-t-[12px] bg-yuzey p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] sm:rounded-[12px] sm:p-8"
                 >
                   <button
                     ref={kapat}

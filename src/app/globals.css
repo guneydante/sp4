@@ -1,62 +1,63 @@
 @import "tailwindcss";
 
-/* Apple İnsan Arayüzü Yönergeleri'ne (HIG) yakın sistem renkleri.
-   Grafik serileri renk körlüğü denetiminden geçirildi (dataviz doğrulayıcı, tüm çiftler). */
+/* Tesla çizgisinde sade, ölçülü renkler: beyaz zemin, koyu antrasit yazı,
+   tek bir mavi vurgu, gölgesiz kartlar. Odak modu #1c1c28 tabanlı lacivert.
+   Grafik serileri renk körlüğü denetiminden geçirildi. */
 :root {
   color-scheme: light;
-  --zemin: #f7f7f8;
+  --zemin: #f4f4f4;
   --yuzey: #ffffff;
-  --yuzey-ust: rgba(255, 255, 255, 0.72);
-  --metin: #1d1d1f;
-  --metin-2: #6e6e73;
-  --metin-3: #8e8e93;
-  --ayrac: #d1d1d6;
-  --dolgu: rgba(118, 118, 128, 0.12);
-  --dolgu-2: rgba(118, 118, 128, 0.08);
-  --izgara: #e5e5ea;
-  --eksen: #c7c7cc;
-  --vurgu: #007aff;
-  --vurgu-zemin: rgba(0, 122, 255, 0.1);
-  --seri-1: #007aff;
-  --seri-2: #ff9500;
-  --seri-3: #30b0c7;
-  --diger: #8e8e93;
-  --egri: #1d1d1f;
-  --kritik: #ff3b30;
-  --kritik-zemin: rgba(255, 59, 48, 0.1);
-  --notr: #f2f2f7;
-  --golge: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  --yuzey-ust: rgba(255, 255, 255, 0.78);
+  --metin: #171a20;
+  --metin-2: #5c5e62;
+  --metin-3: #8e8e8e;
+  --ayrac: #d0d1d2;
+  --dolgu: rgba(23, 26, 32, 0.07);
+  --dolgu-2: rgba(23, 26, 32, 0.045);
+  --izgara: #e8e8e8;
+  --eksen: #c4c5c6;
+  --vurgu: #3e6ae1;
+  --vurgu-zemin: rgba(62, 106, 225, 0.1);
+  --seri-1: #3e6ae1;
+  --seri-2: #f08c00;
+  --seri-3: #2aa6bd;
+  --diger: #8e8e8e;
+  --egri: #171a20;
+  --kritik: #e0322b;
+  --kritik-zemin: rgba(224, 50, 43, 0.09);
+  --notr: #f4f4f4;
+  --golge: 0 0 0 1px rgba(23, 26, 32, 0.06);
+  --secili-golge: 0 1px 3px rgba(0, 0, 0, 0.1);
   --secili: #ffffff;
 }
 
-/* Koyu tema yalnızca kullanıcı üst çubuktaki düğmeden seçerse açılır */
+/* Odak modu: sıvı metal vitrinle aynı lacivert taban (#1c1c28) */
 :root[data-tema="koyu"] {
   color-scheme: dark;
-    --zemin: #0c0c0d;
-    --yuzey: #1c1c1e;
-    --yuzey-ust: rgba(28, 28, 30, 0.72);
-    --metin: #f5f5f7;
-    --metin-2: #98989f;
-    --metin-3: #7c7c80;
-    --ayrac: #38383a;
-    --dolgu: rgba(118, 118, 128, 0.24);
-    --dolgu-2: rgba(118, 118, 128, 0.16);
-    --izgara: #2c2c2e;
-    --eksen: #48484a;
-    --vurgu: #0a84ff;
-    --vurgu-zemin: rgba(10, 132, 255, 0.18);
-    --seri-1: #0a84ff;
-    --seri-2: #e07b00;
-    --seri-3: #30b0c7;
-    --diger: #8e8e93;
-    --egri: #f5f5f7;
-    --kritik: #ff453a;
-    --kritik-zemin: rgba(255, 69, 58, 0.16);
-    --notr: #2c2c2e;
-    --golge: 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --secili-golge: 0 3px 8px rgba(0, 0, 0, 0.3);
-    --secili: #636366;
+  --zemin: #15151f;
+  --yuzey: #1c1c28;
+  --yuzey-ust: rgba(21, 21, 31, 0.78);
+  --metin: #eef0f6;
+  --metin-2: #a3a6b8;
+  --metin-3: #7d8095;
+  --ayrac: #33344a;
+  --dolgu: rgba(160, 170, 220, 0.14);
+  --dolgu-2: rgba(160, 170, 220, 0.08);
+  --izgara: #2a2b3c;
+  --eksen: #4a4c63;
+  --vurgu: #6b8ff0;
+  --vurgu-zemin: rgba(107, 143, 240, 0.18);
+  --seri-1: #6b8ff0;
+  --seri-2: #e58a10;
+  --seri-3: #3bb5c9;
+  --diger: #8a8ca0;
+  --egri: #eef0f6;
+  --kritik: #ff5a4f;
+  --kritik-zemin: rgba(255, 90, 79, 0.16);
+  --notr: #24253a;
+  --golge: 0 0 0 1px rgba(170, 180, 230, 0.08);
+  --secili-golge: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --secili: #3a3c58;
 }
 
 @theme inline {
@@ -73,7 +74,7 @@
   --color-kritik: var(--kritik);
   --color-kritik-zemin: var(--kritik-zemin);
   --color-secili: var(--secili);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --shadow-kart: var(--golge);
   --shadow-secili: var(--secili-golge);
 }
@@ -83,7 +84,7 @@ body {
   color: var(--metin);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.006em;
 }
 
 .sayi {
@@ -165,12 +166,12 @@ input[type="range"] {
   }
   .kalk:hover {
     transform: translateY(-4px);
-    box-shadow: var(--golge), 0 12px 32px -12px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--golge), 0 16px 40px -18px rgba(23, 26, 32, 0.22);
   }
   .bas {
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .bas:hover { transform: scale(1.03); }
+  .bas:hover { transform: scale(1.015); }
   .bas:active { transform: scale(0.98); }
 }
 

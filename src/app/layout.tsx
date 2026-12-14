@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sp4.live"),
@@ -18,12 +25,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f7f8",
+  themeColor: "#1c1c28",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="tr" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* Kaydedilmiş tema tercihini sayfa çizilmeden uygula (beyaz/koyu yanıp sönmesin) */}
         <script

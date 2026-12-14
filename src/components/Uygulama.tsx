@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { Tablo } from "@/lib/veri";
+import { metinOku, ORNEK_VERI, type Tablo } from "@/lib/veri";
 import VeriGirisi from "./VeriGirisi";
 import TestGirisi from "./TestGirisi";
 import Analiz from "./Analiz";
-import TemaDugmesi from "./TemaDugmesi";
 import { Belir } from "./Hareket";
-import SP4Logo from "./SP4Logo";
-import KvkkMetni from "./KvkkMetni";
+import UstCubuk from "./UstCubuk";
+import Vitrin from "./Vitrin";
 
 export default function Uygulama() {
   const [veri, setVeri] = useState<{
@@ -17,48 +16,36 @@ export default function Uygulama() {
     anahtar: number;
   } | null>(null);
 
+  function yukle(tablo: Tablo, kaynak: string) {
+    setVeri({ tablo, kaynak, anahtar: Date.now() });
+    // Vitrin kısalırken analiz yukarıdan başlasın
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function basaDon() {
     setVeri(null);
     window.scrollTo({ top: 0 });
   }
 
+  function veriyeKay() {
+    document
+      .getElementById("veri")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <>
-      <nav className="sticky top-0 z-20 border-b border-ayrac/70 bg-[var(--yuzey-ust)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6 2xl:max-w-[1840px] 2xl:px-10">
-          <button
-            onClick={basaDon}
-            className="flex items-center gap-2"
-            aria-label="Başa dön"
-          >
-            <SP4Logo yukseklik={28} />
-          </button>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <KvkkMetni />
-            {veri && (
-              <button
-                onClick={basaDon}
-                className="whitespace-nowrap rounded-full px-2.5 py-1 text-[14px] text-vurgu hover:bg-vurgu-zemin sm:px-3"
-              >
-                Yeni veri
-              </button>
-            )}
-            <TemaDugmesi />
-          </div>
-        </div>
-      </nav>
+      <UstCubuk vitrinUstunde onLogo={basaDon} />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10 2xl:max-w-[1840px] 2xl:px-10 2xl:pt-6">
-        <Belir className="mb-6 sm:mb-8 2xl:mb-5 2xl:flex 2xl:items-baseline 2xl:gap-6">
-          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.02em] sm:text-[36px]">
-            Tablonuz size ne anlatıyor?
-          </h1>
-          <p className="mt-1.5 max-w-xl 2xl:mt-0 2xl:max-w-3xl text-[16px] leading-snug text-metin-2">
-            Excel&apos;inizi yükleyin, iki sütun seçin, içgörüler otomatik
-            oluşsun.
-          </p>
-        </Belir>
+      <Vitrin
+        kompakt={!!veri}
+        kaynak={veri?.kaynak}
+        onDosya={veriyeKay}
+        onOrnek={() => yukle(metinOku(ORNEK_VERI), "Örnek veri: şube satışları")}
+        onYeni={basaDon}
+      />
 
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pt-16 2xl:max-w-[1840px] 2xl:px-10 2xl:pt-10">
         {veri ? (
           <>
             <Analiz
@@ -67,27 +54,35 @@ export default function Uygulama() {
               kaynak={veri.kaynak}
               onYeni={() => setVeri(null)}
             />
-            <div className="mt-8">
+            <div className="mt-10">
               <TestGirisi />
             </div>
           </>
         ) : (
           <>
-            <VeriGirisi
-              onYukle={(tablo, kaynak) =>
-                setVeri({ tablo, kaynak, anahtar: Date.now() })
-              }
-            />
-            <div className="mt-5 sm:mt-6">
+            <section id="veri" className="scroll-mt-20">
+              <Belir className="mb-6 sm:mb-8">
+                <h2 className="text-[28px] font-medium leading-tight tracking-[-0.01em] sm:text-[34px]">
+                  Verinizi ekleyin
+                </h2>
+                <p className="mt-1.5 max-w-2xl text-[16px] leading-snug text-metin-2">
+                  İki sütun seçin, grafik ve öne çıkanlar kendiliğinden
+                  oluşsun. Dosyanız bilgisayarınızdan çıkmaz.
+                </p>
+              </Belir>
+              <VeriGirisi onYukle={yukle} />
+            </section>
+            <div className="mt-6 sm:mt-8">
               <TestGirisi />
             </div>
           </>
         )}
-
-        <footer className="mt-12 text-[12px] text-metin-3">
-          Veriler tarayıcınızda işlenir, hiçbir sunucuya gönderilmez.
-        </footer>
       </main>
+
+      <footer className="border-t border-ayrac/60 py-8 text-center text-[12px] text-metin-3">
+        <p>Veriler tarayıcınızda işlenir, hiçbir sunucuya gönderilmez.</p>
+        <p className="mt-1">SP4 © 2026</p>
+      </footer>
     </>
   );
 }

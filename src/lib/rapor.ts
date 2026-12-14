@@ -113,6 +113,22 @@ export async function grafikGorseli(
   return c;
 }
 
+/** Ekrandaki grafiğin yalnızca kendisi, açık temada, beyaz zeminde. */
+export async function grafikResmi(
+  svg: SVGSVGElement,
+  olcek = 3,
+): Promise<HTMLCanvasElement> {
+  const { img, w, h } = await svgTuvale(svg, olcek);
+  const c = document.createElement("canvas");
+  c.width = w * olcek;
+  c.height = h * olcek;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
 export function tuvaliIndir(c: HTMLCanvasElement, ad: string) {
   c.toBlob((blob) => blob && dosyaIndir(ad, blob), "image/png");
 }
@@ -341,7 +357,7 @@ async function kartResimleri(kok: HTMLElement, svg: SVGSVGElement | null) {
 }
 
 let fontlar: Promise<[string, string]> | null = null;
-function fontlariYukle() {
+export function fontlariYukle() {
   const oku = async (yol: string) => {
     const b = new Uint8Array(await (await fetch(yol)).arrayBuffer());
     let s = "";

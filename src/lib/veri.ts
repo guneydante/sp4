@@ -142,28 +142,28 @@ export async function dosyaOku(dosya: File): Promise<Tablo> {
   return metinOku(await dosya.text());
 }
 
-export const ORNEK_VERI = `Şube;Personel sayısı;Aylık satış (bin ₺);Bölge
-Kadıköy;12;410;İstanbul
-Beşiktaş;15;455;İstanbul
-Üsküdar;9;300;İstanbul
-Bakırköy;14;470;İstanbul
-Şişli;18;520;İstanbul
-Ataşehir;11;395;İstanbul
-Çankaya;10;330;Ankara
-Keçiören;8;240;Ankara
-Yenimahalle;13;350;Ankara
-Etimesgut;7;225;Ankara
-Mamak;6;160;Ankara
-Konak;11;345;İzmir
-Karşıyaka;10;365;İzmir
-Bornova;12;390;İzmir
-Buca;9;250;İzmir
-Bayraklı;7;235;İzmir
-Nilüfer;13;420;Bursa
-Osmangazi;16;430;Bursa
-Yıldırım;8;210;Bursa
-Gemlik;5;190;Bursa
-Muratpaşa;14;600;Antalya
-Kepez;17;390;Antalya
-Seyhan;12;285;Adana
-Çukurova;10;330;Adana`;
+export const ORNEK_VERI = `Şube;Personel sayısı;Aylık satış (bin ₺);Bölge;Mağaza alanı (m²);Günlük ziyaretçi;Ortalama sepet (₺);Ortalama kıdem (yıl);Personel devri (%)
+Kadıköy;12;410;İstanbul;310;260;229;4,0;18
+Beşiktaş;15;455;İstanbul;460;290;219;3,3;35
+Üsküdar;9;300;İstanbul;200;170;217;2,0;28
+Bakırköy;14;470;İstanbul;340;280;223;3,6;14
+Şişli;18;520;İstanbul;530;360;207;3,2;27
+Ataşehir;11;395;İstanbul;290;250;225;4,1;23
+Çankaya;10;330;Ankara;310;210;221;2,7;23
+Keçiören;8;240;Ankara;330;130;220;2,9;31
+Yenimahalle;13;350;Ankara;360;260;194;2,3;29
+Etimesgut;7;225;Ankara;190;160;206;2,8;29
+Mamak;6;160;Ankara;190;110;203;3,5;37
+Konak;11;345;İzmir;350;220;219;2,9;21
+Karşıyaka;10;365;İzmir;290;220;233;4,0;21
+Bornova;12;390;İzmir;350;280;214;4,2;21
+Buca;9;250;İzmir;300;170;201;2,6;29
+Bayraklı;7;235;İzmir;230;150;222;3,3;19
+Nilüfer;13;420;Bursa;350;250;211;3,7;20
+Osmangazi;16;430;Bursa;480;290;194;2,9;29
+Yıldırım;8;210;Bursa;240;160;180;2,1;35
+Gemlik;5;190;Bursa;110;120;207;3,6;30
+Muratpaşa;14;600;Antalya;430;330;260;5,2;11
+Kepez;17;390;Antalya;480;290;173;1,6;44
+Seyhan;12;285;Adana;400;230;174;2,6;37
+Çukurova;10;330;Adana;310;200;223;3,6;14`;

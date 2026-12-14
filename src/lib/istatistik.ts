@@ -341,7 +341,7 @@ function tersMatris(a: number[][]): number[][] | null {
   return m.map((satir) => satir.slice(n));
 }
 
-type EkkSonucu = {
+export type EkkSonucu = {
   beta: number[];
   xtxTers: number[][];
   tahmin: number[];
@@ -350,7 +350,7 @@ type EkkSonucu = {
 };
 
 /** En küçük kareler. X satırları tasarım vektörleridir (sabit terim dahil). */
-function ekk(X: number[][], y: number[]): EkkSonucu | null {
+export function ekk(X: number[][], y: number[]): EkkSonucu | null {
   const p = X[0].length;
   const xtx = Array.from({ length: p }, () => new Array<number>(p).fill(0));
   const xty = new Array<number>(p).fill(0);

@@ -2,7 +2,6 @@
 
 import {
   grafikGorseli,
-  raporIndir,
   tuvaliIndir,
   type GrafikBilgi,
 } from "@/lib/rapor";
@@ -608,12 +607,19 @@ export default function Analiz({
     if (!grafikRef.current || hazirlaniyor) return;
     setHazirlaniyor("rapor");
     try {
-      await raporIndir(grafikRef.current, svgRef.current, {
+      // Rapor artık slayt sunumu: her slaytta bir bulgu ve verideki sütunlardan nedenleri.
+      const { sunumIndir } = await import("@/lib/sunum");
+      await sunumIndir({
+        tablo,
+        satirlar: veri,
+        xK,
+        yK,
+        grupK,
+        etiketK,
+        sayisalKolonlar,
+        icgoruler,
         kaynak,
-        kayit: veri.length,
-        xAdi,
-        yAdi,
-        grafik: grafikBilgisi(),
+        svg: svgRef.current,
       });
     } finally {
       setHazirlaniyor(null);

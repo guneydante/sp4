@@ -156,3 +156,10 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - "İşinde ne kadar iyisin?" üst çubuktan kalktı, vitrinde üçüncü düğme. Teste giderken ekran lacivert perdeyle kararıp yeni sayfada açılır (Perde.tsx, html.perde sınıfı).
 - Sıvı metal: geri dönüşte (logo) kaybolan WebGL tuvali yenilenir. "Animasyonları azalt" açık olsa da durmaz, yavaş akar; vitrin hareketleri de oynar (kullanıcı isteği).
 - Analiz panosu (Pano.tsx): grup payları halkası, x aralıklarına göre beklenenin üstü/altı çubukları, beklenenin üstündekilerin yüzdesi, en iyi %20'nin toplamdaki payı. Saçılım grafiğinin altında, sekmelerin üstünde.
+
+## Raporu indir: slayt sunumu (2026-12-14)
+- "Raporu indir" artık A4 rapor değil, 16:9 slayt sunumu (PDF, jsPDF, src/lib/sunum.ts). Eski A4 kodu rapor.ts'te duruyor ama tuş artık sunumIndir'i çağırıyor.
+- Slaytlar: kapak (lacivert, #1c1c28), "Kısaca" (bulgu listesi), genel tablo (grafik + 1 birim daha), beklenenin üstünde/altında kalan her kayıt için bir slayt (öne çıkanlardakiler + farkı tipik farkın 1,25 katını aşanlar, en fazla 4), öne çıkanlardaki diğer bulgular, "Nedenler, tüm veride", grup bazında fark, "Nereye bakmalı?".
+- Nedenler yalnızca verideki sütunlardan (src/lib/nedenler.ts): her kaydın beklenenden farkı (düz çizgi artığı) diğer sayı sütunlarıyla karşılaştırılır; p < 0,2 olanlardan en fazla (n-2)/6 tanesi (en çok 4) birlikte farka oturtulur, yönü dönen sütun çıkarılır. Kaydın payı = katsayı x (değer - ortalama). Açıklanamayan kalan ayrıca yazılır, "kaydın doğruluğu ve veride olmayan etken kontrol edilmeli" denir. Sektörel/uydurma sebep yazılmaz. Her slaytta "birliktelik, kanıt değil" notu var.
+- Renk: satışı artıran etken mavi #3e6ae1, düşüren turuncu #e07b00. "bin ₺" tutarları tam TL'ye çevrilip 100'e yuvarlanır (600 -> 600.000 ₺).
+- Örnek veriye 5 açıklayıcı sütun eklendi: Mağaza alanı (m²), Günlük ziyaretçi, Ortalama sepet (₺), Ortalama kıdem (yıl), Personel devri (%). Personel/satış/bölge değerleri aynı kaldı (Muratpaşa %42 üstünde, Kepez %23 altında).

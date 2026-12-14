@@ -185,18 +185,28 @@ input[type="range"] {
   transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1) !important;
 }
 
-/* Sayfa geçiş perdesi (Perde.tsx) */
+/* Sayfa geçiş paneli (Perde.tsx): sağdan kayıp örter, sola kayıp çekilir */
 html::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 100;
   background: #1c1c28;
-  opacity: 0;
+  transform: translateX(100%);
   pointer-events: none;
-  transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 html.perde::after {
-  opacity: 1;
+  transform: translateX(0);
   pointer-events: auto;
+  transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+}
+html.perde.perde-cik::after {
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+html.perde body {
+  transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+}
+html.perde:not(.perde-cik) body {
+  transform: translateX(-6%);
 }

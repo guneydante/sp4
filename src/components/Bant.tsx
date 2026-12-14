@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { EGRI } from "./Hareket";
 import SiviMetal from "./SiviMetal";
 
@@ -14,7 +14,8 @@ export default function Bant({
   baslik: string;
   aciklama: string;
 }) {
-  const az = !!useReducedMotion();
+  // Giriş hareketi "hareketi azalt" açıkken de oynar (kullanıcı isteği)
+  const az = false;
   const giris = (sira: number) => ({
     initial: az ? false : { opacity: 0, y: 24 },
     animate: { opacity: 1, y: 0 },
@@ -27,7 +28,9 @@ export default function Bant({
     >
       <SiviMetal />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(28,28,40,0.5),rgba(28,28,40,0)_40%,rgba(28,28,40,0.35))]" />
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-12 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-36">
+      {/* Bandın alt kenarı sayfa zeminine yumuşakça karışır */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--zemin)_55%,transparent)_60%,var(--zemin))] sm:h-36" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-28 text-center sm:px-6 sm:pb-32 sm:pt-36">
         {ust && (
           <motion.p {...giris(0)} className="text-[13px] font-medium uppercase tracking-[0.16em] text-white/60">
             {ust}

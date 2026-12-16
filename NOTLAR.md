@@ -227,3 +227,5 @@ Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu
 - Önceki ilk tercih (Glassy Button Component) kullanıcı tarafından "dandik" bulunup bırakıldı.
 
 - 2026-12-16: Cam ikonlar (CamIkon) ve tum dugmelerin yeni sivi cami kullanici begenmedigi icin geri alindi. Sivi metal cizgi duzeltmesi kaldi: gecis vitrinin %75'ine (kisa vitrin %85), bantlarin %90'ina yayiliyor, bant alti bosluk buyuk, bolum zemini bg-zemin.
+
+- 2026-12-16: Cam ikonlar ve tum dugmelerin canli cami geri alindi, sivi metal cizgi duzeltmesi kaldi. Vitrindeki uc dugme deneme olarak Figma 'Glassboopism' dugmesi (BoopDugme.tsx/.css): yuvarlak koseli cok seffaf cam (dolgu %6, ustunde %18), ince beyaz kenar, sagda ok, basinca isik dalgasi.

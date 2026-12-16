@@ -1,0 +1,66 @@
+/* Glassboopism düğmesi (BoopDugme.tsx). Figma: dolgu beyaz %16, bulanıklık
+   8 px, 1 px beyaz kenar, 16 px köşe, gölge 0 4 4 #1b1b1b29, üstüne gelince
+   dolgu %40. Kullanıcı isteği: daha şeffaf, o yüzden dolgu %6, üstünde %18,
+   bulanıklık 3 px. */
+.boop {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 48px;
+  padding: 12px 12px 12px 32px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  filter: drop-shadow(0 4px 4px rgba(27, 27, 27, 0.16));
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 24px;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.boop-yazi { position: relative; }
+.boop-ok {
+  position: relative;
+  flex: none;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .boop:hover { background-color: rgba(255, 255, 255, 0.18); }
+  .boop:hover .boop-ok { transform: translateX(3px); }
+}
+.boop:active {
+  transform: translateY(1px) scale(0.97);
+  background-color: rgba(255, 255, 255, 0.22);
+  transition-duration: 0.12s;
+}
+.boop:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 2px;
+}
+.boop-dalga {
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.32) 42%, rgba(255, 255, 255, 0) 54%);
+  mix-blend-mode: plus-lighter;
+  transform: scale(0.04);
+  animation: boop-dalga 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes boop-dalga {
+  0% { transform: scale(0.04); opacity: 1; }
+  55% { opacity: 0.75; }
+  100% { transform: scale(1); opacity: 0; }
+}

@@ -11,7 +11,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { useYumusakGecis } from "./Perde";
 import SiviMetal from "./SiviMetal";
 import { EGRI } from "./Hareket";
-import CamDugme from "./CamDugme";
+import CamDugme from "./BoopDugme";
 
 /*
  * Ana sayfanın en üstündeki tam ekran vitrin: sıvı metal zemin, üstünde

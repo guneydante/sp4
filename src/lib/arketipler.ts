@@ -288,7 +288,7 @@ export const TIP_DETAY: Record<ArketipId, TipDetay> = {
         neden: "Gelişimin nasıl çalıştığını kendinden biliyorsun.",
       },
     ],
-    ekip: "Ekibe yeni fikirler getirirsin. Toplantılarda 'bunu başka türlü deneyelim mi' diyen genellikle sensin. Rutin ve tekrar eden işlerde ise sıkılabilirsin.",
+    ekip: "Ekibe yeni fikirler getirirsin. Toplantılarda “Bunu başka türlü deneyelim mi?” diyen genellikle sensin. Rutin ve tekrar eden işlerde ise sıkılabilirsin.",
     dikkat: [
       "Sürekli yeni şeylere geçerken başladığın işleri yarım bırakabilirsin.",
       "Öğrenmek, sonuç almanın yerine geçmesin. Öğrendiğini bir hedefe bağla.",
@@ -296,7 +296,7 @@ export const TIP_DETAY: Record<ArketipId, TipDetay> = {
     iyiAnlasir: "sonuc",
   },
   dayaniklilik: {
-    uzun: "Baskı arttığında sesin değil, odağın yükselir. Bir 'hayır' seni durdurmaz, bir sonraki denemeye geçersin. Kötü günler sende iz bırakmaz; ertesi sabah yeniden başlarsın. Zor işlerin ve zor dönemlerin insanısın.",
+    uzun: "Baskı arttığında sesin değil, odağın yükselir. Bir “hayır” seni durdurmaz, bir sonraki denemeye geçersin. Kötü günler sende iz bırakmaz; ertesi sabah yeniden başlarsın. Zor işlerin ve zor dönemlerin insanısın.",
     simdi: [
       "En zor müşteriyi, projeyi ya da görevi bu ay bilerek sen üstlen.",
       "Kötü geçen günlerin ardından seni toparlayan şeyleri yaz ve ekiple paylaş.",
@@ -429,7 +429,7 @@ export const TIP_DETAY: Record<ArketipId, TipDetay> = {
         neden: "Rakamların arkasındaki hikâyeyi bulmayı seversin.",
       },
     ],
-    ekip: "Ekibin yön bulucususun. 'Buna başka açıdan bakalım mı' diyen sensin. Fikirlerini uygulamaya geçirecek bir Bitirici ile çok iyi iş çıkarırsın.",
+    ekip: "Ekibin yön bulucususun. “Buna başka açıdan bakalım mı?” diyen sensin. Fikirlerini uygulamaya geçirecek bir Bitirici ile çok iyi iş çıkarırsın.",
     dikkat: [
       "Düşünmek, harekete geçmeyi geciktirmesin. Fikirlerine tarih koy.",
       "Herkes senin kadar ileriyi görmeyebilir; adım adım anlat.",

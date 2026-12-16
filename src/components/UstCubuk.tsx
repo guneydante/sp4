@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import SP4Logo from "./SP4Logo";
 import KvkkMetni from "./KvkkMetni";
-import TemaDugmesi from "./TemaDugmesi";
 
 /* Koyu vitrinin üstündeyken çubuk saydamdır ve yazılar beyazdır. */
 const BEYAZ_YAZI = {
@@ -112,7 +111,6 @@ export default function UstCubuk({
         <div className="col-start-3 flex items-center gap-1 sm:gap-2">
           {sag}
           <KvkkMetni />
-          <TemaDugmesi />
         </div>
       </div>
     </nav>

@@ -80,7 +80,7 @@ export const YETKINLIKLER: YetkinlikTanim[] = [
       "Sorunlar karşısında vakit kaybetmeden uygulanabilir ve hızlı çözümler üretebilme.",
     guclu: "Sorun çıkınca vakit kaybetmeden işe yarar bir çözüm buluyorsun.",
     gelisim:
-      "Bir sorunla karşılaşınca önce 'bugün işi ne yürütür' diye sor, kalıcı çözümü sonra planla.",
+      "Bir sorunla karşılaşınca önce “Bugün işi ne yürütür?” diye sor, kalıcı çözümü sonra planla.",
     kaynak: "sonuc",
     soru: "Bir sorun bildirildi ve kesin çözüm bir hafta sürecek. Ne yaparsın?",
     secenekler: [
@@ -109,7 +109,7 @@ export const YETKINLIKLER: YetkinlikTanim[] = [
       "Karmaşık durumları parçalara ayırıp sebep sonuç ilişkisi kurarak doğru karar verebilme.",
     guclu: "Karışık bir durumu parçalarına ayırıp asıl nedeni bulabiliyorsun.",
     gelisim:
-      "Bir karar vermeden önce 'bunu hangi rakam gösterir' diye sor ve o rakama bak.",
+      "Bir karar vermeden önce “Bunu hangi rakam gösterir?” diye sor ve o rakama bak.",
     kaynak: ["ogrenme", "duzen"],
     soru: "Son üç ayda işindeki önemli bir rakam (satış, şikâyet, teslim süresi gibi) belirgin şekilde kötüleşti. İlk ne yaparsın?",
     secenekler: [
@@ -284,7 +284,7 @@ export const YETKINLIKLER: YetkinlikTanim[] = [
       "Birden fazla görevi önem sırasına koyup planlı bir şekilde tamamlayabilme.",
     guclu: "İşlerini önem sırasına koyuyor, planladığını bitiriyorsun.",
     gelisim:
-      "Her sabah listenden sadece üç işi 'bugün mutlaka' diye işaretle ve önce onları bitir.",
+      "Her sabah listenden sadece üç işi “bugün mutlaka” diye işaretle ve önce onları bitir.",
     kaynak: "duzen",
     soru: "Pazartesi sabahı listende 12 iş var. Nasıl başlarsın?",
     secenekler: [

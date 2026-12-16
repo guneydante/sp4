@@ -32,14 +32,6 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="tr" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
-      <head>
-        {/* Kaydedilmiş tema tercihini sayfa çizilmeden uygula (beyaz/koyu yanıp sönmesin) */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("sp4-tema")==="koyu")document.documentElement.dataset.tema="koyu"}catch(e){}`,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <PerdeKaldir />

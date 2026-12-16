@@ -22,7 +22,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 
 ## Tasarım ve dil (2026-12-12)
 - Apple İnsan Arayüzü Yönergeleri'ne yakın görünüm: sistem yazı tipi (Apple cihazlarda SF), gruplu kartlar, segmentli kontrol, kapsül düğmeler, yarı saydam üst çubuk.
-- Varsayılan açık (beyaz) tema. Üst çubuktaki anahtarla koyu temaya geçilir; tercih tarayıcıda (`localStorage` `sp4-tema`) saklanır, `<html data-tema="koyu">`. Renkler `globals.css`'te CSS değişkenleri; grafikler de bu değişkenleri kullanır. PNG indirmede değişkenler o anki renklere çevrilir.
+- Tek tema koyu (2026-12-16'dan beri; ayrıntı aşağıda "Sadece koyu tema"). Renkler `globals.css`'te CSS değişkenleri; grafikler de bu değişkenleri kullanır. PNG indirmede değişkenler o anki renklere çevrilir.
 - Seri renkleri (açık: #007aff, #ff9500, #30b0c7; koyu: #0a84ff, #e07b00, #30b0c7) renk körlüğü doğrulayıcısından geçti.
 - Dil: istatistik terimleri iş diline çevrildi (ör. korelasyon → ilişki gücü, R² → açıklama gücü, p-değeri → güvenilirlik, aykırı → dikkat çeken kayıt). Teknik değerler "Teknik ayrıntılar" katlanır bölümünde ve ipuçlarında duruyor.
 - Model adları: Düz çizgi, Tek/Çift kıvrımlı eğri, Yavaşlayan artış, Katlanan büyüme (`MODEL_ADLARI`, teknik adlar `MODEL_TEKNIK`).
@@ -55,7 +55,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Ekrandaki metinler teknik terimsiz yazıldı: "kolon" yerine "sütun", çizgi adları Düz artış / Bir noktada dönen / İki kez dönen / Giderek yavaşlayan / Giderek hızlanan. Teknik adlar yalnızca "Teknik ayrıntılar" katlanır bölümünde.
 - Çizgi seçici grafiğin sağında (telefonda altında); her çizginin yanında "?" baloncuğu (ne varsayar, ne söyler, ne zaman seçilir). Altında "Çizgileri karşılaştırma" ve "Notlar".
 - "En kârlı sayıyı bul" (Tahmin kutusu, EkBirim.tsx): getiri azalıyorsa (x² terimi anlamlı ve eksi) ek birimin getirisinin maliyetin altına indiği sayı; azalma yoksa veri bir en iyi sayı göstermez ve bu açıkça yazılır. Verideki aralığın dışına çıkılmaz.
-- Tema anahtarı yerine "Odak modu"; açılıp kapanırken renkler 1,4 sn'de yumuşakça değişir (`.tema-gecis`). Hareket azaltma açıksa anında değişir.
+- (Kaldırıldı 2026-12-16) Odak modu anahtarı ve `.tema-gecis` geçişi.
 - Logo artık vektör (`SP4Logo.tsx`, potrace ile çizildi); PNG maskeler kaldırıldı. Sekme simgeleri vektörden üretildi.
 
 ## 1920x1080 geniş pano (2026-12-13)
@@ -82,7 +82,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 
 ## KVKK metni (2026-12-13)
 - Üst çubukta "KVKK" bağlantısı, açılır pencere (KvkkMetni.tsx). Veri sorumlusu adı, adresi ve e-postası dosyanın başındaki sabitlere yazılınca metinde görünür; boşken "yakında eklenecek" yazar.
-- Metin gerçeğe dayanır: veriler tarayıcıda işlenir, çerez/analiz yok, sadece Odak modu tercihi localStorage'da, Vercel teknik kayıtları. Yayından önce hukukçu kontrolü önerildi.
+- Metin gerçeğe dayanır: veriler tarayıcıda işlenir, çerez/analiz yok, Odak modu tercihi artık yok, Vercel teknik kayıtları. Yayından önce hukukçu kontrolü önerildi.
 
 ## Satışçı testi, /test (2026-12-13)
 - "Satışçılar arasında neredesin?" testi: sektör seçimi, 2-3 soru (hedef tutturma, 10 teklifin kaçı satışa dönüşüyor, satış süresi, otomotivde aylık araç), sonuçta her ölçü için çubuk, ortalama ve kaynak.
@@ -138,7 +138,7 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Analiz ekranındaki eski "Grafik" (PNG) ve "Excel (CSV)" düğmeleri kaldırıldı (kullanıcı: indirilen grafik ve Excel tek başına anlaşılmıyordu).
 - "Raporu indir": tarayıcıda jsPDF ile SP4 logolu A4 PDF (src/lib/rapor.ts). Kullanıcı düz yazıyı sıkıcı buldu; artık kartlar ekrandaki görünümleriyle (çubuklar, büyük rakamlar) html-to-image ile resim olarak eklenir, 760px sabit genişlikte, açık temada, açıklamalar açık. Resim alınamazsa eski metin yöntemi devreye girer. Metin yöntemi ekrandaki kartların metninden kurulur (ekranda ne yazıyorsa raporda o): öne çıkanlar ve nasıl hesaplandı, karşılaştırma seçimleri, grafik, çizgiler, notlar, bir birim daha, tahmin, açık sekme. Türkçe harfler için public/fonts/Inter-*.ttf yalnızca tıklanınca indirilir.
 - Rapora girmesin istenen öğeye data-rapor-gizle, "etiket: değer" tek satır olsun istenene data-rapor-satir, alt başlığa data-rapor-ara, özel metne data-rapor-metin konur. Resimde yan yana sütunları alt alta açmak için data-rapor-blok.
-- "Grafiği indir": başlık, kaynak, efsane, çizgi adı ve açıklama notlu, 3 kat çözünürlükte PNG. Odak modu açık olsa da rapor ve grafik beyaz zeminli çıkar.
+- "Grafiği indir": başlık, kaynak, efsane, çizgi adı ve açıklama notlu, 3 kat çözünürlükte PNG. Site koyu olsa da rapor ve grafik beyaz zeminli çıkar.
 - İndirilen dosya adları Türkçe harfsiz (ör. sp4-rapor-personel-sayisi-aylik-satis.pdf).
 
 ## Tesla çizgisinde yeni görünüm (2026-12-14)
@@ -183,3 +183,34 @@ Herkese açık, girişsiz bir web sitesi. Kullanıcı veriyi dosya (xlsx/csv/txt
 - Toplam 42 soru. Paylaşım koduna 7. parça olarak 10 beceri puanı eklendi; eski linkler eski karneyi gösterir.
 - Profil seçiminde "bilgi" ölçüsü artık teknik ustalık. NORM değerleri yeni soru setine göre benzetimle ayarlandı (11 profil %5 ile %12 arası).
 - Yeni alan: "Girişimci, kendi işini kuran" (id girisimci) kendi durum soruları ve 2 teknik sorusuyla (pist/runway, MVP). "Yöneticilik ve girişimcilik" artık "Yöneticilik".
+
+## Sadece koyu tema (2026-12-16)
+- Kullanıcı isteği: beyaz tema ve üst çubuktaki "Odak modu" anahtarı tamamen kaldırıldı. Site her sayfada (ana sayfa, analiz, test, sonuç, KVKK penceresi) #1c1c28 tabanlı lacivert koyu temayla açılır.
+- `globals.css` `:root` artık koyu renkleri taşır. `TemaDugmesi.tsx` silindi, `layout.tsx`'teki `sp4-tema` okuyan betik kaldırıldı. Eski ziyaretçilerin tarayıcısında kalan `sp4-tema` kaydı zararsız, okunmuyor.
+- İndirilen rapor/sunum ve "Grafiği indir" çıktısı kâğıtta okunur olsun diye beyaz zeminli kalır: `rapor.ts` resim alırken kısa süreliğine `<html data-cikti="acik">` koyar, açık renkler yalnızca bu seçicide (`:root[data-cikti="acik"]`). Sitede beyaz tema değildir.
+- KVKK metninden "Odak modu tercihiniz" ifadesi çıkarıldı.
+
+## Test: her meslek için ayrı sorular (2026-12-15)
+- Kullanıcı: "her meslek grubu için farklı sorular olmalı". src/lib/alanBecerileri.ts: 19 alanın her biri için 10 beceri sorusu (k1..k10) ve 3 ek durum (sc6..sc8) mesleğin diliyle yazıldı (247 metin, hiçbiri tekrar etmiyor).
+- Puanlar değişmedi, yalnızca metin değişir; seçenek sırası her meslekte aynı davranışa karşılık gelir (dosyanın başında liste var). Karne ve 12 profil alanlar arasında karşılaştırılabilir kalır.
+- Alan seçilince 42 sorunun 20'si mesleğe özel (5 durum, 3 ek durum, 10 beceri, 2 teknik) ve hedef sorusunun açıklaması da mesleğe göre. Ortak kalanlar: 15 "ne kadar uyuyor" cümlesi ve 7 iş geçmişi sorusu. "Diğer" genel metinleri görür.
+
+## Test: hiçbir soru iki meslekte tekrar etmez (2026-12-16)
+- Kullanıcı: "satışçı testindeki soruların hiçbiri girişimcilikte olmasın". src/lib/alanKisisel.ts: 15 "ne kadar uyuyor" cümlesi ve 7 iş geçmişi sorusu her meslek için ayrı yazıldı (ters puanlı d3, y2, y3 yine olumsuz cümle).
+- Artık 19 meslekte 42 sorunun 42'si mesleğe özel; hiçbir soru metni iki meslekte (ve "Diğer"de) birden geçmiyor. İş geçmişi sorularında cevap ölçeği (yıl, kişi sayısı vb.) ortak.
+- Yeni soru eklerken kontrol: her alan için soruyuUyarla ile metinleri toplayıp tekrar olup olmadığına bakılır.
+
+
+## Yazım kuralı (2026-12-16)
+Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu kurallar geçerli:
+- Başlık, alt başlık, düğme, sekme ve etiketlerde yalnızca ilk kelime büyük harfle başlar (cümle düzeni): "Bir birim daha ne getirir?", "Nasıl değiştirebiliriz?". Özel adlar (şehir, ülke, marka, SP4) her yerde büyük.
+- İstisna, eser adı sayılan adlar her kelimesi büyük yazılır (TDK eser adı kuralı, bağlaçlar küçük): sitenin sekme başlığı "SP4 | Personel Verimlilik ve Büyüme Analizi", sunum kapağındaki başlık (baslikHarf) ve "<Marka> için Haftalık SP4 Analizi". 12 profilin adları da özel ad gibi büyük: Köprü Kurucu, Kriz Ustası, Tam Paket.
+- Kesme işareti: özel adlara ve rakamlara gelen ekler ayrılır (Excel'de, LinkedIn'de, %25'i, 3'ü, 2'si). Kurum ve kurul adlarına gelen ekler ayrılmaz (Dünya Sağlık Örgütünün, Kişisel Verileri Koruma Kurulunun, Kurula).
+- Alıntı ve vurgulanan söz için tırnak “ ” kullanılır; tek tırnak kullanılmaz. Alıntı tam bir cümle ya da soruysa büyük harfle başlar ve kendi noktalamasını alır: “Bunu başka türlü deneyelim mi?” diyen.
+- Düzeltme işareti: dâhil, kâr, dükkân, şikâyet, hâkim, zekâ. "Hâlâ" anlamında hâlâ.
+- Ayrı yazılanlar: zaman aşımı, başa baş, bir gün, hafta sonu, iş birliği, geri bildirim, öz güven. Bitişik: altyapı, hammadde, birçok, hiçbir.
+- "de/da" bağlacı ve "ki" bağlacı ayrı, soru eki "mi" ayrı yazılır.
+- Sayılar: ondalık virgülle (4,1), binlik noktayla (90.000), yüzde işareti sayıdan önce ve bitişik (%42).
+- Tablo başlıkları için "kolon" değil "sütun" (otomatik ad: "Sütun 1").
+- Proje tercihi yine geçerli: uzun tire (— –) ve · ayırıcı yok.
+- 2026-12-16 taraması: sitedeki tüm metinler (yaklaşık 5.400 farklı kelime) Türkçe sözlükle ve kurallara göre denetlendi; bulunan hatalar düzeltildi.

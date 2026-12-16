@@ -540,7 +540,7 @@ export async function sunumIndir(g: SunumGirdi) {
     const logoY = (logoG * (SP4_BOY * 4 + 40)) / (SP4_GEN * 4 + 40);
     pdf.addImage(logo.acik, "PNG", W - K - logoG + 6, H - 48 - logoY + 6, logoG, logoY);
   }
-  yazi(pdf, "Analiz Sunumu", K, 176, 600, 14, "#aeb6d6", true);
+  yazi(pdf, "Analiz sunumu", K, 176, 600, 14, "#aeb6d6", true);
   const baslikH = yazi(pdf, baslikHarf(`${xAd} ve ${yAd}`), K, 202, 760, 46, "#ffffff", true, 1.12);
   const donem = marka?.donem ?? "Haftalık";
   yazi(
@@ -687,7 +687,7 @@ export async function sunumIndir(g: SunumGirdi) {
       const sx = K + 400;
       const sw = W - K - sx;
       let y = y0 + 24;
-      yazi(pdf, ust ? "Neden Üstünde?" : "Neden Altında?", sx, y, sw, 18, METIN, true);
+      yazi(pdf, ust ? "Neden üstünde?" : "Neden altında?", sx, y, sw, 18, METIN, true);
       y += 24;
       yazi(pdf, "Verideki sütunlara göre, etkisi büyükten küçüğe.", sx, y, sw, 11, METIN_3);
       y += 22;
@@ -760,7 +760,7 @@ export async function sunumIndir(g: SunumGirdi) {
       const notlar: string[] = [];
       if (a.bagZayif)
         notlar.push(
-          `Dikkat: ${kucuk(xAd)} ile ${kucuk(yAd)} arasındaki bağ zayıf, bu yüzden "beklenen" değer kaba bir tahmin.`,
+          `Dikkat: ${kucuk(xAd)} ile ${kucuk(yAd)} arasındaki bağ zayıf, bu yüzden “beklenen” değer kaba bir tahmin.`,
         );
       if (s.grupNotu) notlar.push(s.grupNotu);
       const ilgisiz = a.etkenler.filter((e) => e.p >= 0.2).map((e) => e.ad);
@@ -776,7 +776,7 @@ export async function sunumIndir(g: SunumGirdi) {
       pdf.line(sx, ny - 8, W - K, ny - 8);
       for (const x of notlar) ny += yazi(pdf, x, sx, ny, sw, 9.5, METIN_3) + 4;
 
-      // ---- Eylem slaytı: altındakiler için "Nasıl Değiştirebiliriz?", üstündekiler için "Gelecekte Neler Yapılabilir?" ----
+      // ---- Eylem slaytı: altındakiler için "Nasıl değiştirebiliriz?", üstündekiler için "Gelecekte neler yapılabilir?" ----
       const etkenler = s.nedenler.filter((x) => x.lehine).slice(0, 3);
       if (!etkenler.length) continue;
       no++;
@@ -786,7 +786,7 @@ export async function sunumIndir(g: SunumGirdi) {
         {
           no,
           etiket: ust ? "Gelecek için fikirler" : "Nasıl değiştirebiliriz",
-          baslik: ust ? `${s.etiket}: Gelecekte Neler Yapılabilir?` : `${s.etiket}: Nasıl Değiştirebiliriz?`,
+          baslik: ust ? `${s.etiket}: Gelecekte neler yapılabilir?` : `${s.etiket}: Nasıl değiştirebiliriz?`,
           alt: ust
             ? `${s.etiket} öne çıkaran yönleri korumalı; bu yönlerde geride kalan ${kayitlar} ondan örnek alabilir. Rakamlar veriye göre olası etkidir.`
             : `Her etken diğer ${uyum(kayitlar, "in", "ın")} ortalamasına gelirse veriye göre ne olabileceği. Bu yönde iyi olan ${kayitlar} örnek alınabilir.`,
@@ -887,7 +887,7 @@ export async function sunumIndir(g: SunumGirdi) {
     pdf.setFillColor(ZEMIN);
     const nh = yaziYuksekligi(pdf, o.nasil, solW - 32, 12);
     pdf.roundedRect(K, y, solW, nh + 52, 8, 8, "F");
-    yazi(pdf, "Nasıl Hesaplandı?", K + 16, y + 16, solW - 32, 12, METIN, true);
+    yazi(pdf, "Nasıl hesaplandı?", K + 16, y + 16, solW - 32, 12, METIN, true);
     yazi(pdf, o.nasil, K + 16, y + 36, solW - 32, 12, METIN_2);
     const rx = K + solW + 40;
     const rw = W - K - rx;
@@ -896,7 +896,7 @@ export async function sunumIndir(g: SunumGirdi) {
       const ust3 = new Set(o.noktalar ?? []);
       if (ust3.size) {
         let oy = y + nh + 52 + 22;
-        yazi(pdf, "Ortak Özellikleri", K, oy, solW, 14, METIN, true);
+        yazi(pdf, "Ortak özellikleri", K, oy, solW, 14, METIN, true);
         oy += 22;
         type Oz = { metin: string; guc: number; hepsi: boolean };
         const ozler: Oz[] = [];
@@ -923,7 +923,7 @@ export async function sunumIndir(g: SunumGirdi) {
           const gr = new Map<string, number>();
           g.satirlar.forEach((r, i) => ust3.has(i) && gr.set(r.grup, (gr.get(r.grup) ?? 0) + 1));
           const [enG, say] = [...gr.entries()].sort((p, q) => q[1] - p[1])[0] ?? ["", 0];
-          if (say >= 2) ozler.unshift({ metin: `${grupAdi}: ${say}'si ${enG}.`, guc: 9, hepsi: true });
+          if (say >= 2) ozler.unshift({ metin: `${grupAdi}: ${say === 3 ? "3'ü" : `${say}'si`} ${enG}.`, guc: 9, hepsi: true });
         }
         for (const oz of ozler.slice(0, 5)) {
           if (oy > H - 70) break;
@@ -977,7 +977,7 @@ export async function sunumIndir(g: SunumGirdi) {
       baslik: enGuclu
         ? `Beklenenden farkı en çok ${kucuk(enGuclu.ad)} açıklıyor`
         : "Verideki sütunlar farkları açıklamıyor",
-      alt: `Her sütun, ${kayitlar} arasındaki "beklenenden fark" ile karşılaştırıldı. Yukarıdaki slaytlardaki nedenler buradan geliyor.`,
+      alt: `Her sütun, ${kayitlar} arasındaki “beklenenden fark” ile karşılaştırıldı. Yukarıdaki slaytlardaki nedenler buradan geliyor.`,
     });
     y += 26;
     const satirH = Math.min(62, (H - 56 - y) / liste.length);
@@ -1062,7 +1062,7 @@ export async function sunumIndir(g: SunumGirdi) {
     let y = slayt(pdf, logo, {
       no,
       etiket: "Sonraki adımlar",
-      baslik: "Nereye Bakmalı?",
+      baslik: "Nereye bakmalı?",
       alt: "Her madde, verideki en büyük etkene dayanıyor. Kesin sebebi görmek için yerinde kontrol gerekir.",
     });
     y += 28;

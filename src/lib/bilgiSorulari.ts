@@ -158,7 +158,7 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
       "Bir hatanın asıl nedenini bulmak için sık kullanılan basit yöntem hangisidir?",
       ["Gantt şeması", "5 Neden (5 Why)", "SWOT analizi", "Beyin fırtınası"],
       1,
-      "Soruna art arda 'neden' diye sorarak yüzeydeki belirtiden asıl nedene inilir.",
+      "Soruna art arda “neden” diye sorarak yüzeydeki belirtiden asıl nedene inilir.",
     ),
   ],
   finans: [
@@ -259,7 +259,7 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
   ],
   saglik: [
     B(
-      "Dünya Sağlık Örgütü'nün el hijyeni için '5 an' kuralı neyi anlatır?",
+      "Dünya Sağlık Örgütünün el hijyeni için “5 an” kuralı neyi anlatır?",
       [
         "Ellerin en az 5 saniye yıkanmasını",
         "Günde 5 kez el yıkanmasını",
@@ -273,7 +273,7 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
       "Bir işlemden önce hastanın kimliği nasıl doğrulanmalıdır?",
       [
         "Oda numarasına bakılarak",
-        "Hastaya 'Siz Mehmet Bey misiniz?' diye sorularak",
+        "Hastaya “Siz Mehmet Bey misiniz?” diye sorularak",
         "Dosyadaki fotoğrafa bakılarak",
         "En az iki bilgiyle, örneğin ad soyad ve doğum tarihi",
       ],
@@ -321,21 +321,21 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
   ],
   hukuk: [
     B(
-      "Türk Borçlar Kanunu'na göre, kanunda başka süre yoksa genel zamanaşımı kaç yıldır?",
+      "Türk Borçlar Kanunu'na göre, kanunda başka süre yoksa genel zaman aşımı kaç yıldır?",
       ["2 yıl", "5 yıl", "10 yıl", "20 yıl"],
       2,
-      "Türk Borçlar Kanunu madde 146: kanunda aksine bir hüküm yoksa her alacak on yıllık zamanaşımına tabidir.",
+      "Türk Borçlar Kanunu madde 146: kanunda aksine bir hüküm yoksa her alacak on yıllık zaman aşımına tabidir.",
     ),
     B(
-      "KVKK'ya göre bir kişisel veri ihlali Kurul'a en geç ne kadar sürede bildirilmelidir?",
+      "KVKK'ya göre bir kişisel veri ihlali Kurula en geç ne kadar sürede bildirilmelidir?",
       ["24 saat", "72 saat", "15 gün", "30 gün"],
       1,
-      "Kişisel Verileri Koruma Kurulu'nun kararına göre ihlal öğrenildikten sonra gecikmeksizin ve en geç 72 saat içinde bildirilmelidir.",
+      "Kişisel Verileri Koruma Kurulunun kararına göre ihlal öğrenildikten sonra gecikmeksizin ve en geç 72 saat içinde bildirilmelidir.",
     ),
   ],
   yonetim: [
     B(
-      "Başabaş noktası nedir?",
+      "Başa baş noktası nedir?",
       [
         "Gelirin toplam giderleri tam karşıladığı satış miktarı",
         "Şirketin en yüksek kâr ettiği ay",
@@ -346,7 +346,7 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
       "Bu noktanın altında zarar, üstünde kâr edilir. Sabit giderler, birim başına kalan kâra bölünerek bulunur.",
     ),
     B(
-      "Hedef belirlerken (OKR) iyi bir 'anahtar sonuç' nasıl olmalıdır?",
+      "Hedef belirlerken (OKR) iyi bir “anahtar sonuç” nasıl olmalıdır?",
       [
         "Genel ve ilham verici bir cümle",
         "Yapılacak işlerin listesi",
@@ -354,12 +354,12 @@ export const ALAN_BILGI: Record<string, [BilgiIcerik, BilgiIcerik]> = {
         "Sadece yöneticinin bildiği bir hedef",
       ],
       2,
-      "Örneğin 'müşteri memnuniyetini artır' değil, 'NPS'i 30'dan 45'e çıkar'.",
+      "Örneğin “müşteri memnuniyetini artır” değil, “NPS'i 30'dan 45'e çıkar”.",
     ),
   ],
   girisimci: [
     B(
-      "Girişimcilikte 'pist' (runway) neyi anlatır?",
+      "Girişimcilikte “pist” (runway) neyi anlatır?",
       [
         "Ürünün piyasaya çıkış tarihini",
         "Eldeki parayla şirketin kaç ay daha ayakta kalabileceğini",

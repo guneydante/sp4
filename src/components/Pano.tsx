@@ -7,7 +7,7 @@ import { adSade, birimAyikla } from "./EkBirim";
 /**
  * Analiz ekranındaki küçük pano: saçılım grafiğinin altında, aynı veriden
  * dört özet grafik (halka, aralık çubukları, iki yüzde halkası).
- * Renkler mavinin tonları ve gri; iki temada da CSS değişkenlerinden gelir.
+ * Renkler mavinin tonları ve gri; CSS değişkenlerinden gelir.
  */
 
 type Satir = { x: number; y: number; grup: string; etiket: string };

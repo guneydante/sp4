@@ -251,7 +251,7 @@ export default function EkBirim({
             <SayiKutusu etiket="Eklenecek" deger={ek} onChange={setEk} />
             <div className="col-span-2">
               <SayiKutusu
-                etiket={`Kişi başı aylık maliyet, maaş ve primler dahil${para ? ` (${para})` : ""}`}
+                etiket={`Kişi başı aylık maliyet, maaş ve primler dâhil${para ? ` (${para})` : ""}`}
                 deger={maliyet}
                 onChange={(v) => {
                   setMaliyet(v);
@@ -318,7 +318,7 @@ export default function EkBirim({
                       </p>
                     )}
                     <p className="pt-1 text-[12px] text-metin-3">
-                      &quot;Tipik satış&quot;, verinizde bu büyüklükteki
+                      “Tipik satış”, verinizde bu büyüklükteki
                       ekiplerin ortalamasıdır.
                     </p>
                   </div>
@@ -424,7 +424,7 @@ function EnKarliSonucu({
         role="status"
       >
         Önce yukarıya kişi başı aylık maliyeti yazın (ör. maaş ve sigorta
-        primleri dahil 90.000).
+        primleri dâhil 90.000).
       </p>
     );
   }
@@ -454,7 +454,7 @@ function EnKarliSonucu({
   } else if (sonuc.tur === "hic") {
     aciklama = `Bir kişinin getirdiği ${y}, kendini ödemesi için gerekenin altında kalıyor.`;
   } else {
-    aciklama = `Bir kişinin getirdiği ${y}, gerekene çok yakın. Kâr da edebilirsiniz zarar da; bu veri ayırt etmeye yetmiyor.`;
+    aciklama = `Bir kişinin getirdiği ${y}, gerekene çok yakın. Kâr da edebilirsiniz, zarar da; bu veri ayırt etmeye yetmiyor.`;
   }
   const getiri = m.ortalama.deger;
 

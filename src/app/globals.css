@@ -1,38 +1,9 @@
 @import "tailwindcss";
 
-/* Tesla çizgisinde sade, ölçülü renkler: beyaz zemin, koyu antrasit yazı,
-   tek bir mavi vurgu, gölgesiz kartlar. Odak modu #1c1c28 tabanlı lacivert.
+/* Sitenin tek teması (2026-12-16): sıvı metal vitrinle aynı lacivert taban
+   (#1c1c28), açık yazı, tek bir mavi vurgu, gölgesiz kartlar.
    Grafik serileri renk körlüğü denetiminden geçirildi. */
 :root {
-  color-scheme: light;
-  --zemin: #f4f4f4;
-  --yuzey: #ffffff;
-  --yuzey-ust: rgba(255, 255, 255, 0.78);
-  --metin: #171a20;
-  --metin-2: #5c5e62;
-  --metin-3: #8e8e8e;
-  --ayrac: #d0d1d2;
-  --dolgu: rgba(23, 26, 32, 0.07);
-  --dolgu-2: rgba(23, 26, 32, 0.045);
-  --izgara: #e8e8e8;
-  --eksen: #c4c5c6;
-  --vurgu: #3e6ae1;
-  --vurgu-zemin: rgba(62, 106, 225, 0.1);
-  --seri-1: #3e6ae1;
-  --seri-2: #f08c00;
-  --seri-3: #2aa6bd;
-  --diger: #8e8e8e;
-  --egri: #171a20;
-  --kritik: #e0322b;
-  --kritik-zemin: rgba(224, 50, 43, 0.09);
-  --notr: #f4f4f4;
-  --golge: 0 0 0 1px rgba(23, 26, 32, 0.06);
-  --secili-golge: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --secili: #ffffff;
-}
-
-/* Odak modu: sıvı metal vitrinle aynı lacivert taban (#1c1c28) */
-:root[data-tema="koyu"] {
   color-scheme: dark;
   --zemin: #15151f;
   --yuzey: #1c1c28;
@@ -58,6 +29,36 @@
   --golge: 0 0 0 1px rgba(170, 180, 230, 0.08);
   --secili-golge: 0 1px 4px rgba(0, 0, 0, 0.4);
   --secili: #3a3c58;
+}
+
+/* Sadece indirilen rapor ve grafik için açık renkler (rapor.ts kısa süreliğine
+   <html data-cikti="acik"> koyar). Sitede beyaz tema yok. */
+:root[data-cikti="acik"] {
+  color-scheme: light;
+  --zemin: #f4f4f4;
+  --yuzey: #ffffff;
+  --yuzey-ust: rgba(255, 255, 255, 0.78);
+  --metin: #171a20;
+  --metin-2: #5c5e62;
+  --metin-3: #8e8e8e;
+  --ayrac: #d0d1d2;
+  --dolgu: rgba(23, 26, 32, 0.07);
+  --dolgu-2: rgba(23, 26, 32, 0.045);
+  --izgara: #e8e8e8;
+  --eksen: #c4c5c6;
+  --vurgu: #3e6ae1;
+  --vurgu-zemin: rgba(62, 106, 225, 0.1);
+  --seri-1: #3e6ae1;
+  --seri-2: #f08c00;
+  --seri-3: #2aa6bd;
+  --diger: #8e8e8e;
+  --egri: #171a20;
+  --kritik: #e0322b;
+  --kritik-zemin: rgba(224, 50, 43, 0.09);
+  --notr: #f4f4f4;
+  --golge: 0 0 0 1px rgba(23, 26, 32, 0.06);
+  --secili-golge: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --secili: #ffffff;
 }
 
 @theme inline {
@@ -166,23 +167,13 @@ input[type="range"] {
   }
   .kalk:hover {
     transform: translateY(-4px);
-    box-shadow: var(--golge), 0 16px 40px -18px rgba(23, 26, 32, 0.22);
+    box-shadow: var(--golge), 0 16px 40px -18px rgba(0, 0, 0, 0.6);
   }
   .bas {
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .bas:hover { transform: scale(1.015); }
   .bas:active { transform: scale(0.98); }
-}
-
-/* Odak modu açılıp kapanırken renkler yavaşça değişir (yumuşak başlayıp yumuşak biten geçiş). */
-.tema-gecis,
-.tema-gecis *,
-.tema-gecis *::before,
-.tema-gecis *::after {
-  transition-property: background-color, color, border-color, fill, stroke, box-shadow, outline-color, text-decoration-color !important;
-  transition-duration: 1.4s !important;
-  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1) !important;
 }
 
 /* Sayfa geçiş paneli (Perde.tsx): sağdan kayıp örter, sola kayıp çekilir */

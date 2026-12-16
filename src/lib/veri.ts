@@ -97,8 +97,8 @@ function temizle(satirlar: string[][]): Tablo {
   // İlk satır tamamen sayıysa başlık yok kabul et
   const baslikVar = baslik.some((h) => h !== "" && sayiOku(h) === null);
   const kolonlar = baslikVar
-    ? baslik.map((h, i) => h || `Kolon ${i + 1}`)
-    : baslik.map((_, i) => `Kolon ${i + 1}`);
+    ? baslik.map((h, i) => h || `Sütun ${i + 1}`)
+    : baslik.map((_, i) => `Sütun ${i + 1}`);
   // Aynı adlı kolonları ayırt et
   const gorulen = new Map<string, number>();
   const tekil = kolonlar.map((k) => {

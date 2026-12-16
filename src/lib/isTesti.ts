@@ -8,6 +8,8 @@
 
 import { ALAN_SORULARI } from "./alanSorulari";
 import { ALAN_BILGI, DIGER_BILGI } from "./bilgiSorulari";
+import { ALAN_BECERI } from "./alanBecerileri";
+import { ALAN_KISISEL, GECMIS_SIRA, LIKERT_SIRA } from "./alanKisisel";
 import {
   YETKINLIKLER,
   YETKINLIK_IDLERI,
@@ -85,7 +87,7 @@ export const BOYUT: Record<
     tipAciklama:
       "Baskı altında sakin kalırsın. Kötü bir günden ertesi gün toparlanırsın.",
     guclu:
-      "Baskı arttıkça toparlanıyorsun, bir 'hayır' seni uzun süre düşürmüyor.",
+      "Baskı arttıkça toparlanıyorsun, bir “hayır” seni uzun süre düşürmüyor.",
     gelisim:
       "Kötü geçen bir günün ardından neyin işe yaradığını 3 madde yaz, ertesi güne onlarla başla.",
   },
@@ -539,9 +541,37 @@ export function birikimDegeri(p: Profil): number {
  * yalnızca metin değişir (alanSorulari.ts).
  */
 export function soruyuUyarla(s: Soru, alanId?: string): Soru {
+  // "Ne kadar uyuyor" cümleleri ve iş geçmişi soruları: metin mesleğe göre.
+  const ak = alanId ? ALAN_KISISEL[alanId] : undefined;
+  if (ak && s.tur === "likert") {
+    const i = (LIKERT_SIRA as readonly string[]).indexOf(s.id);
+    if (ak.L[i]) s = { ...s, metin: ak.L[i] };
+  } else if (ak && s.tur === "secim") {
+    const i = (GECMIS_SIRA as readonly string[]).indexOf(s.id);
+    if (ak.G[i]) s = { ...s, metin: ak.G[i] };
+  }
   if (s.tur === "bilgi") {
     const t = s.alana && alanId ? ALAN_BILGI[alanId] : undefined;
     return t ? { ...s, ...t[Number(s.id.slice(1)) - 1] } : s;
+  }
+  // Beceri soruları (k1..k10) ve ek durumlar (sc6..sc8): metin mesleğe göre.
+  if (s.tur === "senaryo" && alanId && ALAN_BECERI[alanId]) {
+    const ab = ALAN_BECERI[alanId];
+    const n = Number(s.id.replace(/\D/g, ""));
+    const m = s.yetkinlik
+      ? ab.beceriler[n - 1]
+      : n >= 6
+        ? ab.ekDurumlar[n - 6]
+        : undefined;
+    if (m)
+      return {
+        ...s,
+        metin: m.metin,
+        secenekler: s.secenekler.map((o, i) => ({
+          ...o,
+          ad: m.secenekler[i] ?? o.ad,
+        })),
+      };
   }
   const a = alanId ? ALAN_SORULARI[alanId] : undefined;
   if (!a) return s;

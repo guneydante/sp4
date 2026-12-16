@@ -6,11 +6,10 @@ import { logoTuvaleCiz } from "@/components/SP4Logo";
 
 const MAVI = "#0a66d8";
 
-/** Açık temanın renkleriyle SVG'yi düz metne çevirir (odak modu açık olsa bile rapor beyaz kalır). */
+/** Rapor renkleriyle (açık zemin) SVG'yi düz metne çevirir; site koyu olsa da rapor beyaz kalır. */
 function acikTemadaSvg(svg: SVGSVGElement): string {
   const kok = document.documentElement;
-  const onceki = kok.dataset.tema;
-  delete kok.dataset.tema;
+  kok.dataset.cikti = "acik";
   const stil = getComputedStyle(kok);
   const metin = new XMLSerializer()
     .serializeToString(svg)
@@ -22,7 +21,7 @@ function acikTemadaSvg(svg: SVGSVGElement): string {
       /font-family="[^"]*"/g,
       'font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"',
     );
-  if (onceki) kok.dataset.tema = onceki;
+  delete kok.dataset.cikti;
   return metin;
 }
 
@@ -291,8 +290,7 @@ function kartSirasi(k: HTMLElement): number {
 async function kartResimleri(kok: HTMLElement, svg: SVGSVGElement | null) {
   const { toCanvas } = await import("html-to-image");
   const html = document.documentElement;
-  const onceki = html.dataset.tema;
-  delete html.dataset.tema;
+  html.dataset.cikti = "acik";
   const kapaliDetay = Array.from(kok.querySelectorAll("details")).filter(
     (d) => !d.open,
   );
@@ -352,7 +350,7 @@ async function kartResimleri(kok: HTMLElement, svg: SVGSVGElement | null) {
       e.style.opacity = eskiler[i][0];
       e.style.transform = eskiler[i][1];
     });
-    if (onceki) html.dataset.tema = onceki;
+    delete html.dataset.cikti;
   }
 }
 

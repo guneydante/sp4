@@ -96,7 +96,7 @@ export default function VeriGirisi({
       );
       const kolonlar = Array.from(
         { length: genislik },
-        (_, i) => t.kolonlar[i] ?? `Kolon ${i + 1}`,
+        (_, i) => t.kolonlar[i] ?? `Sütun ${i + 1}`,
       );
       const satirlar = t.satirlar.map((r) =>
         Array.from({ length: genislik }, (_, i) => r[i] ?? ""),

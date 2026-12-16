@@ -1454,8 +1454,8 @@ function ModelKarsilastirma({
     const fark = (enIyi.duzeltilmisR2 - secili.duzeltilmisR2) * 100;
     kiyas =
       fark < 3
-        ? `Seçtiğiniz çizgi, "${MODEL_ADLARI[enIyiModel!]}" çizgisiyle neredeyse aynı uyuyor. Aradaki fark önemsiz; anlatması kolay olanı seçin.`
-        : `"${MODEL_ADLARI[enIyiModel!]}" çizgisi ${fark.toFixed(0)} puan daha iyi uyuyor; ona bakmanızı öneririz.`;
+        ? `Seçtiğiniz çizgi, “${MODEL_ADLARI[enIyiModel!]}” çizgisiyle neredeyse aynı uyuyor. Aradaki fark önemsiz; anlatması kolay olanı seçin.`
+        : `“${MODEL_ADLARI[enIyiModel!]}” çizgisi ${fark.toFixed(0)} puan daha iyi uyuyor; ona bakmanızı öneririz.`;
   }
   const duzYeter =
     !duz.hata &&
@@ -1496,7 +1496,7 @@ function ModelKarsilastirma({
             ilk birimler çok, sonrakiler az katkı yapar.
           </li>
           <li>
-            Doyum noktası ve duraklayıp yeniden büyüme çizgileri, belli bir
+            Doyum noktası ve durup yeniden büyüme çizgileri, belli bir
             noktadan sonra düşüş de gösterebilir; az veride yanıltabilir.
           </li>
           <li>
@@ -1932,7 +1932,7 @@ function DagilimSekmesi({
                   <Baloncuk
                     icerik={
                       sayisal
-                        ? `${r.etiket.replace(" - ", " ile ")} arasındaki değerler. Alt sınır dahil, üst sınır sonraki aralığa sayılır.`
+                        ? `${r.etiket.replace(" - ", " ile ")} arasındaki değerler. Alt sınır dâhil, üst sınır sonraki aralığa sayılır.`
                         : `"${r.etiket}" değerini taşıyan kayıtlar.`
                     }
                   >

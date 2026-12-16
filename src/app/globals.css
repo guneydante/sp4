@@ -88,6 +88,24 @@ body {
   letter-spacing: -0.006em;
 }
 
+/* Sıvı metal alanların (vitrin, alt sayfa bantları) alt kenarı: uzun ve
+   yumuşak (yavaş başlayıp yavaş biten) bir geçişle sayfa zeminine erir,
+   arada çizgi kalmaz. Ek tuval yok, sadece bir gradyan katmanı. */
+.metal-erime {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--zemin) 3%, transparent) 14%,
+    color-mix(in srgb, var(--zemin) 9%, transparent) 28%,
+    color-mix(in srgb, var(--zemin) 20%, transparent) 42%,
+    color-mix(in srgb, var(--zemin) 36%, transparent) 56%,
+    color-mix(in srgb, var(--zemin) 54%, transparent) 68%,
+    color-mix(in srgb, var(--zemin) 73%, transparent) 80%,
+    color-mix(in srgb, var(--zemin) 88%, transparent) 90%,
+    var(--zemin) 100%
+  );
+}
+
 .sayi {
   font-variant-numeric: tabular-nums;
 }
@@ -201,3 +219,118 @@ html.perde body {
 html.perde:not(.perde-cik) body {
   transform: translateX(-6%);
 }
+
+/* Sıvı cam düğme (CamDugme.tsx). Figma "Liquid Glass Button" koyu sürümü,
+   282 px'lik düğmeden ~0,18 oranında küçültüldü. Hareketler "animasyonları
+   azalt" ayarından bağımsız (kullanıcı isteği). */
+.cam {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Cam: arkayı bulanıklaştıran dolgu + sol üstte hafif parlama */
+.cam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 62% 135% at 13% 16%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(rgba(230, 230, 230, 0.03), rgba(230, 230, 230, 0.03)),
+    rgba(51, 51, 51, 0.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.4);
+  backdrop-filter: blur(13px) saturate(1.4);
+  transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Mercek: kenara doğru artan bulanıklık */
+.cam-mercek,
+.cam-mercek > span {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.cam-mercek { inset: 0; z-index: -1; }
+.cam-mercek > span { background: rgba(255, 255, 255, 0.012); }
+.cam-mercek > span:nth-child(1) { inset: 0; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); }
+.cam-mercek > span:nth-child(2) { inset: 0.5px 0.4px; backdrop-filter: blur(4.5px); -webkit-backdrop-filter: blur(4.5px); }
+.cam-mercek > span:nth-child(3) { inset: 1.6px 1.1px; backdrop-filter: blur(2.2px); -webkit-backdrop-filter: blur(2.2px); }
+.cam-mercek > span:nth-child(4) { inset: 3.4px 2.3px; backdrop-filter: blur(0.9px); -webkit-backdrop-filter: blur(0.9px); }
+/* Kenar ışığı ve içe gölgeler */
+.cam-golge {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 5.3px 5.3px 0.9px -6.2px rgba(255, 255, 255, 0.5),
+    inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 0.9),
+    inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 0.9),
+    inset 0 0 0 1.8px rgba(153, 153, 153, 0.12),
+    inset 0 0 39px rgba(242, 242, 242, 0.08);
+  transition: box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s;
+}
+.cam-dalgalar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cam-dalga {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.3) 42%, rgba(255, 255, 255, 0) 54%);
+  mix-blend-mode: plus-lighter;
+  transform: scale(0);
+  animation: cam-dalga 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes cam-dalga {
+  0% { transform: scale(0.04); opacity: 1; }
+  55% { opacity: 0.75; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@media (hover: hover) {
+  .cam:hover { transform: translateY(-1px); }
+  .cam:hover::before { background-color: rgba(120, 125, 160, 0.2); }
+  .cam:hover .cam-golge {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow:
+      inset 5.3px 5.3px 0.9px -6.2px rgba(255, 255, 255, 0.65),
+      inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 1),
+      inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 1),
+      inset 0 0 0 1.8px rgba(153, 153, 153, 0.3),
+      inset 0 0 39px rgba(242, 242, 242, 0.2);
+  }
+}
+.cam:active {
+  transform: translateY(1px) scale(0.97);
+  transition-duration: 0.12s;
+}
+.cam:active .cam-golge {
+  box-shadow:
+    inset 2px 3px 6px rgba(0, 0, 0, 0.25),
+    inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 0.7),
+    inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 0.7),
+    inset 0 0 0 1.8px rgba(153, 153, 153, 0.2),
+    inset 0 0 30px rgba(242, 242, 242, 0.1);
+  transition-duration: 0.12s;
+}
+.cam:focus-visible { outline-offset: 3px; }

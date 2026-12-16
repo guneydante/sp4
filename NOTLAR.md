@@ -214,3 +214,14 @@ Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu
 - Tablo başlıkları için "kolon" değil "sütun" (otomatik ad: "Sütun 1").
 - Proje tercihi yine geçerli: uzun tire (— –) ve · ayırıcı yok.
 - 2026-12-16 taraması: sitedeki tüm metinler (yaklaşık 5.400 farklı kelime) Türkçe sözlükle ve kurallara göre denetlendi; bulunan hatalar düzeltildi.
+
+## Sıvı metalin alt kenarı (2026-12-16)
+- Kullanıcı vitrin ve alt sayfa bantlarının altında keskin bir çizgi görüyordu. Metal tüm siteye yayılmadı (kullanıcı kararı); bunun yerine alt kenar uzun ve yumuşak bir geçişle sayfa zeminine eriyor.
+- `globals.css` `.metal-erime`: zemin rengine dokuz duraklı, yavaş başlayıp yavaş biten gradyan. Vitrinde yüksekliğin %55'i (analizdeki kısa vitrinde 176 px), bantlarda %70'i. Vitrin ve bantlardaki alt karartma (#1c1c28) kaldırıldı, çünkü zeminle aynı renk olmadığı için ince bir şerit bırakıyordu.
+- Ek WebGL tuvali yok, sadece CSS gradyanı; cihazı yormaz.
+
+## Sıvı cam düğmeler (2026-12-16)
+- Vitrindeki üç düğme (Dosya yükle, Örnek veriyle dene, İşinde ne kadar iyisin?) `CamDugme.tsx` ile çizilir. Kaynak: kullanıcının seçtiği Figma Community "Liquid Glass Button" dosyası, koyu sürüm (node 1:290). 282 px'lik düğme ~0,18 oranında küçültüldü: arkayı bulanıklaştıran cam, kenara doğru artan bulanıklık (mercek halkaları), sol üstte hafif parlama, içe gölgeler. Stiller `globals.css` sonunda `.cam*`.
+- Figma'daki düz değerler (gri #999 halka, %50 süt beyazı iç parıltı) koyu zeminde düğmeyi griye boğduğu için bu ikisinin opaklığı düşürüldü.
+- Üstüne gelince cam biraz aydınlanır ve 1 px kalkar; basınca bir tık içeri iner (0,97) ve basılan yerden camın üstüne yumuşak bir ışık dalgası yayılır (0,9 sn). "Animasyonları azalt" açık olsa da çalışır.
+- Önceki ilk tercih (Glassy Button Component) kullanıcı tarafından "dandik" bulunup bırakıldı.

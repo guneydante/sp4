@@ -11,6 +11,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { useYumusakGecis } from "./Perde";
 import SiviMetal from "./SiviMetal";
 import { EGRI } from "./Hareket";
+import CamDugme from "./CamDugme";
 
 /*
  * Ana sayfanın en üstündeki tam ekran vitrin: sıvı metal zemin, üstünde
@@ -120,12 +121,12 @@ export default function Vitrin({
     >
       <SiviMetal />
       {/* Üst çubuk ve yazı okunsun diye hafif karartma */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(28,28,40,0.55)_0%,rgba(28,28,40,0)_30%,rgba(28,28,40,0)_70%,rgba(28,28,40,0.6)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(28,28,40,0.55)_0%,rgba(28,28,40,0)_30%)]" />
       {!kompakt && <Grafik az={az} />}
       {/* Alt kenar sayfa zeminine yumuşakça erisin, sert çizgi kalmasın */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--zemin)_55%,transparent)_60%,var(--zemin))] transition-[height] duration-[1000ms] ${
-          kompakt ? "h-16" : "h-48"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 metal-erime transition-[height] duration-[1000ms] ${
+          kompakt ? "h-44" : "h-[55%]"
         }`}
       />
 
@@ -191,28 +192,22 @@ export default function Vitrin({
             {...giris(3)}
             className="mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
           >
-            <button
-              onClick={onDosya}
-              className="w-full rounded-[4px] bg-[#3e6ae1] px-6 py-3 text-[15px] font-medium text-white transition-colors hover:bg-[#3457b1] sm:w-[264px]"
-            >
+            <CamDugme onClick={onDosya} className="w-full sm:w-[264px]">
               Dosya yükle
-            </button>
-            <button
-              onClick={onOrnek}
-              className="w-full rounded-[4px] bg-white/90 px-6 py-3 text-[15px] font-medium text-[#171a20] transition-colors hover:bg-white sm:w-[264px]"
-            >
+            </CamDugme>
+            <CamDugme onClick={onOrnek} className="w-full sm:w-[264px]">
               Örnek veriyle dene
-            </button>
-            <a
+            </CamDugme>
+            <CamDugme
               href="/test"
               onClick={(e) => {
                 e.preventDefault();
                 git("/test");
               }}
-              className="w-full rounded-[4px] border border-white/60 bg-white/[0.06] px-6 py-3 text-center text-[15px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/15 sm:w-[264px]"
+              className="w-full sm:w-[264px]"
             >
               İşinde ne kadar iyisin?
-            </a>
+            </CamDugme>
           </motion.div>
         )}
       </motion.div>

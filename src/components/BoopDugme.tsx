@@ -1,13 +1,23 @@
 "use client";
 
-import type { PointerEvent, ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import "./BoopDugme.css";
 
 /*
- * Vitrin düğmesi denemesi: Figma Community "Glassboopism" düğmesi (node 26:7,
- * durumlar 5:44 / 5:47). Yuvarlak köşeli şeffaf cam, ince beyaz kenar, sağda
- * ok, üstüne gelince cam beyazlaşır. Kullanıcı isteğiyle şeffaflık Figma'dan
- * yüksek: arkadaki sıvı metal net görünsün, sütlü dolgu olmasın.
+ * Vitrin düğmesi: iOS "Liquid Glass" gibi neredeyse görünmez cam. Biçim
+ * Figma Community "Glassboopism" düğmesinden (yuvarlak köşe, sağda ok).
+ * Kullanıcı isteği: beyaz çerçeve ve sütlü dolgu yok. Kenar, camın kırılmasından
+ * gelen ince ışıkla belli olur (üstte parlama, altta koyuluk). Arka plan net,
+ * kenarlarda büyüteç gibi bükülür: düğme boyunda bir kırılma haritası (SVG
+ * feDisplacementMap) backdrop-filter ile uygulanır. Bunu desteklemeyen
+ * tarayıcılarda (Safari, Firefox) cam yine şeffaf, sadece bükülme olmaz.
  * Basınca bir tık içeri iner ve ışık dalgası yayılır ("animasyonları azalt"
  * açık olsa da).
  */
@@ -43,23 +53,87 @@ function Ok() {
   );
 }
 
+const KENAR = 10; // bükülmenin olduğu kenar şeridi (px)
+const KOSE = 16;
+
+/** Düğme boyunda kırılma haritası: kırmızı yatay, mavi dikey kayma; orta nötr. */
+function harita(w: number, h: number) {
+  const r = Math.min(KOSE, h / 2);
+  const ic = Math.max(0, r - KENAR / 2);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#f00"/></linearGradient><linearGradient id="b" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00f"/></linearGradient><filter id="y"><feGaussianBlur stdDeviation="${KENAR / 3}"/></filter></defs><rect width="${w}" height="${h}" fill="#000"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#r)"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#b)" style="mix-blend-mode:screen"/><rect x="${KENAR / 2}" y="${KENAR / 2}" width="${w - KENAR}" height="${h - KENAR}" rx="${ic}" fill="#808080" filter="url(#y)"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export default function BoopDugme(oz: DugmeOz | BaglantiOz) {
+  const ref = useRef<HTMLElement>(null);
+  const id = `boop-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  const [boy, setBoy] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const olc = () => {
+      const w = Math.round(el.offsetWidth);
+      const h = Math.round(el.offsetHeight);
+      setBoy((o) => (o && o.w === w && o.h === h ? o : { w, h }));
+    };
+    olc();
+    const g = new ResizeObserver(olc);
+    g.observe(el);
+    return () => g.disconnect();
+  }, []);
   const sinif = `boop ${oz.className ?? ""}`;
+  const stil = boy
+    ? {
+        backdropFilter: `url(#${id}) blur(0.4px) saturate(1.7) brightness(1.08)`,
+        WebkitBackdropFilter: `url(#${id}) blur(0.4px) saturate(1.7) brightness(1.08)`,
+      }
+    : undefined;
   const ic = (
     <>
+      {boy && (
+        <svg aria-hidden width="0" height="0" className="absolute">
+          <filter
+            id={id}
+            x="0"
+            y="0"
+            width={boy.w}
+            height={boy.h}
+            filterUnits="userSpaceOnUse"
+            primitiveUnits="userSpaceOnUse"
+            colorInterpolationFilters="sRGB"
+          >
+            <feImage href={harita(boy.w, boy.h)} x="0" y="0" width={boy.w} height={boy.h} result="m" />
+            <feDisplacementMap in="SourceGraphic" in2="m" scale="-16" xChannelSelector="R" yChannelSelector="B" />
+          </filter>
+        </svg>
+      )}
       <span className="boop-yazi">{oz.children}</span>
       <Ok />
     </>
   );
   if (oz.href !== undefined) {
     return (
-      <a href={oz.href} onClick={oz.onClick} onPointerDown={dalga} className={sinif}>
+      <a
+        ref={ref as React.RefObject<HTMLAnchorElement>}
+        href={oz.href}
+        onClick={oz.onClick}
+        onPointerDown={dalga}
+        className={sinif}
+        style={stil}
+      >
         {ic}
       </a>
     );
   }
   return (
-    <button type="button" onClick={oz.onClick} onPointerDown={dalga} className={sinif}>
+    <button
+      ref={ref as React.RefObject<HTMLButtonElement>}
+      type="button"
+      onClick={oz.onClick}
+      onPointerDown={dalga}
+      className={sinif}
+      style={stil}
+    >
       {ic}
     </button>
   );

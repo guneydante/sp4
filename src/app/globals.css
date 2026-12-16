@@ -223,132 +223,86 @@ html.perde:not(.perde-cik) body {
   transform: translateX(-6%);
 }
 
-/* Sıvı cam düğme: sitedeki tüm düğmeler bu sınıfı kullanır.
-   Figma "Liquid Glass Button" (Aximoris, node 7:1030): gri dolgu yok, arkayı
-   bulanıklaştırıp renklerini canlandıran cam, sol üstte parlama, parlak kenar
-   ışığı (sol üst ve sağ alt), iç parıltı, altta yumuşak gölge.
-   .cam-vurgu: ana eylem ve seçili seçenek (mavi-mor renkli cam).
-   .cam-buyuk: vitrindeki büyük düğme. Basınca ışık dalgası CamDalga'dan gelir.
-   Katman "components": Tailwind sınıfları (rounded, px, text...) bunu ezebilir.
-   Hareketler "animasyonları azalt" ayarından bağımsız (kullanıcı isteği). */
-@layer components {
-  .cam {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 9999px;
-    color: #fff;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
-    -webkit-backdrop-filter: blur(14px) saturate(1.7);
-    backdrop-filter: blur(14px) saturate(1.7);
-    box-shadow:
-      inset 0 0 7px rgba(255, 255, 255, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      0 10px 16px -6px rgba(0, 0, 0, 0.3);
-    text-shadow: 0 1px 8px rgba(10, 14, 40, 0.3);
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    transition:
-      transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-      background-color 0.35s;
-  }
-  /* Sol üstte parlama */
-  .cam::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(ellipse 60% 110% at 12% -20%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 100%);
-    mix-blend-mode: plus-lighter;
-    opacity: 0.75;
-    transition: opacity 0.35s;
-  }
-  /* Kenar ışığı */
-  .cam::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    padding: 1.5px;
-    background: linear-gradient(
-      120deg,
-      rgba(255, 255, 255, 0.95) 0%,
-      rgba(255, 255, 255, 0.35) 22%,
-      rgba(190, 205, 255, 0.16) 50%,
-      rgba(255, 255, 255, 0.3) 78%,
-      rgba(255, 255, 255, 0.85) 100%
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .cam-vurgu {
-    background: linear-gradient(135deg, rgba(107, 143, 240, 0.6), rgba(123, 92, 240, 0.42));
-    box-shadow:
-      inset 0 0 8px rgba(255, 255, 255, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.3),
-      0 10px 24px -8px rgba(95, 120, 240, 0.6);
-  }
-  .cam-buyuk {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 52px;
-    padding: 0 28px;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    text-align: center;
-    user-select: none;
-    box-shadow:
-      inset 0 0 7px rgba(255, 255, 255, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 14px 18px -4px rgba(0, 0, 0, 0.25);
-  }
-  @media (hover: hover) {
-    .cam:hover {
-      transform: translateY(-1px);
-      box-shadow:
-        inset 0 0 12px rgba(255, 255, 255, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.4),
-        0 14px 22px -8px rgba(0, 0, 0, 0.35);
-    }
-    .cam-vurgu:hover {
-      box-shadow:
-        inset 0 0 12px rgba(255, 255, 255, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        0 14px 30px -8px rgba(95, 120, 240, 0.75);
-    }
-    .cam:hover::before { opacity: 1; }
-  }
-  .cam:active {
-    transform: translateY(1px) scale(0.97);
-    box-shadow:
-      inset 0 2px 8px rgba(0, 0, 10, 0.25),
-      inset 0 0 7px rgba(255, 255, 255, 0.08),
-      0 6px 10px -4px rgba(0, 0, 0, 0.3);
-    transition-duration: 0.12s;
-  }
-  .cam:disabled,
-  .cam[aria-disabled="true"] {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-  .cam:focus-visible { outline-offset: 3px; }
+/* Sıvı cam düğme (CamDugme.tsx). Figma "Liquid Glass Button" koyu sürümü,
+   282 px'lik düğmeden ~0,18 oranında küçültüldü. Hareketler "animasyonları
+   azalt" ayarından bağımsız (kullanıcı isteği). */
+.cam {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Cam: arkayı bulanıklaştıran dolgu + sol üstte hafif parlama */
+.cam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 62% 135% at 13% 16%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(rgba(230, 230, 230, 0.03), rgba(230, 230, 230, 0.03)),
+    rgba(51, 51, 51, 0.12);
+  -webkit-backdrop-filter: blur(13px) saturate(1.4);
+  backdrop-filter: blur(13px) saturate(1.4);
+  transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Mercek: kenara doğru artan bulanıklık */
+.cam-mercek,
+.cam-mercek > span {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.cam-mercek { inset: 0; z-index: -1; }
+.cam-mercek > span { background: rgba(255, 255, 255, 0.012); }
+.cam-mercek > span:nth-child(1) { inset: 0; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); }
+.cam-mercek > span:nth-child(2) { inset: 0.5px 0.4px; backdrop-filter: blur(4.5px); -webkit-backdrop-filter: blur(4.5px); }
+.cam-mercek > span:nth-child(3) { inset: 1.6px 1.1px; backdrop-filter: blur(2.2px); -webkit-backdrop-filter: blur(2.2px); }
+.cam-mercek > span:nth-child(4) { inset: 3.4px 2.3px; backdrop-filter: blur(0.9px); -webkit-backdrop-filter: blur(0.9px); }
+/* Kenar ışığı ve içe gölgeler */
+.cam-golge {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 5.3px 5.3px 0.9px -6.2px rgba(255, 255, 255, 0.5),
+    inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 0.9),
+    inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 0.9),
+    inset 0 0 0 1.8px rgba(153, 153, 153, 0.12),
+    inset 0 0 39px rgba(242, 242, 242, 0.08);
+  transition: box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s;
+}
+.cam-dalgalar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
 }
 .cam-dalga {
   position: absolute;
-  z-index: -1;
   border-radius: 9999px;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 28%, rgba(255, 255, 255, 0.38) 42%, rgba(255, 255, 255, 0) 54%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.3) 42%, rgba(255, 255, 255, 0) 54%);
   mix-blend-mode: plus-lighter;
-  transform: scale(0.04);
+  transform: scale(0);
   animation: cam-dalga 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes cam-dalga {
@@ -356,27 +310,30 @@ html.perde:not(.perde-cik) body {
   55% { opacity: 0.75; }
   100% { transform: scale(1); opacity: 0; }
 }
-
-/* Vitrin düğmelerinin arkasındaki renkli parıltı: mavi ve mor lekeler
-   yavaşça yer değiştirir, cam bunları kırarak gösterir. */
-.cam-parilti {
-  position: absolute;
-  inset: -50px -60px;
-  z-index: -1;
-  pointer-events: none;
-  filter: blur(46px);
-  opacity: 0.8;
+@media (hover: hover) {
+  .cam:hover { transform: translateY(-1px); }
+  .cam:hover::before { background-color: rgba(120, 125, 160, 0.2); }
+  .cam:hover .cam-golge {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow:
+      inset 5.3px 5.3px 0.9px -6.2px rgba(255, 255, 255, 0.65),
+      inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 1),
+      inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 1),
+      inset 0 0 0 1.8px rgba(153, 153, 153, 0.3),
+      inset 0 0 39px rgba(242, 242, 242, 0.2);
+  }
 }
-.cam-parilti > span {
-  position: absolute;
-  border-radius: 50%;
-  animation: cam-suzul 14s ease-in-out infinite alternate;
+.cam:active {
+  transform: translateY(1px) scale(0.97);
+  transition-duration: 0.12s;
 }
-.cam-parilti > span:nth-child(1) { left: 12%; top: 26%; width: 26%; height: 50%; background: #3e6ae1; }
-.cam-parilti > span:nth-child(2) { left: 38%; top: 30%; width: 24%; height: 46%; background: #7b5cf0; animation-duration: 17s; animation-delay: -6s; }
-.cam-parilti > span:nth-child(3) { left: 62%; top: 24%; width: 26%; height: 52%; background: #2fa7d8; animation-duration: 12s; animation-delay: -3s; }
-@keyframes cam-suzul {
-  0% { transform: translate(-6%, -8%) scale(1); }
-  50% { transform: translate(8%, 6%) scale(1.12); }
-  100% { transform: translate(-4%, 10%) scale(0.92); }
+.cam:active .cam-golge {
+  box-shadow:
+    inset 2px 3px 6px rgba(0, 0, 0, 0.25),
+    inset 3.5px 3.5px 1.8px -3.5px rgba(179, 179, 179, 0.7),
+    inset -3.5px -3.5px 1.8px -3.5px rgba(179, 179, 179, 0.7),
+    inset 0 0 0 1.8px rgba(153, 153, 153, 0.2),
+    inset 0 0 30px rgba(242, 242, 242, 0.1);
+  transition-duration: 0.12s;
 }
+.cam:focus-visible { outline-offset: 3px; }

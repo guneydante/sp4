@@ -44,9 +44,15 @@ import {
   CaretRightIcon,
   CheckIcon,
   DownloadSimpleIcon,
+  MapPinIcon,
+  QuestionIcon,
+  StarIcon,
+  TrendUpIcon,
+  WarningCircleIcon,
+  RankingIcon,
+  ChartLineDownIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import CamIkon, { type CamIkonTuru } from "./CamIkon";
 
 const SERI = ["var(--seri-1)", "var(--seri-2)", "var(--seri-3)"];
 const DIGER = "var(--diger)";
@@ -154,13 +160,13 @@ function Secim({
   );
 }
 
-const ICGORU_IKON: Record<Icgoru["tur"], CamIkonTuru> = {
-  getiri: "getiri",
-  iyi: "yildiz",
-  grup: "konum",
-  dikkat: "dikkat",
-  sira: "sira",
-  esik: "esik",
+const ICGORU_IKON: Record<Icgoru["tur"], React.ReactNode> = {
+  getiri: <TrendUpIcon size={18} weight="bold" />,
+  iyi: <StarIcon size={18} weight="fill" />,
+  grup: <MapPinIcon size={18} weight="fill" />,
+  dikkat: <WarningCircleIcon size={18} weight="fill" />,
+  sira: <RankingIcon size={18} weight="fill" />,
+  esik: <ChartLineDownIcon size={18} weight="bold" />,
 };
 
 /** İlk bakışta okunacak birkaç kısa bulgu. */
@@ -215,11 +221,20 @@ function OneCikanlar({
                     tiklanir ? "bas cursor-pointer hover:bg-dolgu" : ""
                   }`}
                 >
-                  <CamIkon
-                    tur={ICGORU_IKON[o.tur]}
-                    boyut={30}
-                    className="-mt-0.5"
-                  />
+                  <span
+                    className="mt-0.5 shrink-0"
+                    style={{
+                      color:
+                        o.tur === "dikkat"
+                          ? "var(--kritik)"
+                          : o.tur === "iyi"
+                            ? "var(--seri-2)"
+                            : "var(--vurgu)",
+                    }}
+                    aria-hidden
+                  >
+                    {ICGORU_IKON[o.tur]}
+                  </span>
                   <span className="min-w-0">
                     <span
                       data-rapor-ara
@@ -272,7 +287,7 @@ function Dugme({
   return (
     <button
       onClick={onClick}
-      className="cam inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-[13px] font-medium"
+      className="bas inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-vurgu-zemin px-3.5 py-1.5 text-[13px] font-medium text-vurgu hover:brightness-95"
     >
       {children}
     </button>
@@ -500,7 +515,7 @@ export default function Analiz({
         </p>
         <button
           onClick={onYeni}
-          className="cam cam-vurgu mt-4 px-5 py-2 text-[15px] font-semibold"
+          className="mt-4 rounded-[4px] bg-vurgu px-5 py-2 text-[15px] font-semibold text-white"
         >
           Başka veri yükle
         </button>
@@ -794,7 +809,7 @@ export default function Analiz({
                         <button
                           type="button"
                           onClick={() => icgoruSec(null)}
-                          className="cam cam-vurgu flex items-center gap-1.5 px-2.5 py-0.5 font-medium"
+                          className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
                         >
                           Gösterilen: {aktifIcgoru.baslik}
                           <XIcon size={12} weight="bold" aria-hidden />
@@ -1382,11 +1397,11 @@ function ModelListesi({
                       icerik={<ModelOgretici tur={m} />}
                       className="rounded-full"
                     >
-                      <CamIkon
-                        tur="soru"
-                        boyut={20}
-                        etiket="Bu çizgi ne anlatır?"
-                        className="transition-transform hover:scale-110"
+                      <QuestionIcon
+                        size={15}
+                        weight="bold"
+                        className="text-metin-3 hover:text-vurgu"
+                        aria-label="Bu çizgi ne anlatır?"
                       />
                     </Baloncuk>
                   </span>
@@ -2010,7 +2025,12 @@ function DikkatSekmesi({
                 key={i}
                 className={`flex items-start gap-3 px-4 py-3 ${sira ? "border-t border-ayrac/60" : ""}`}
               >
-                <CamIkon tur="dikkat" boyut={26} className="-mt-0.5" />
+                <WarningCircleIcon
+                  size={20}
+                  weight="fill"
+                  className="mt-0.5 shrink-0 text-kritik"
+                  aria-hidden
+                />
                 <div className="min-w-0 flex-1">
                   <Baloncuk
                     cizgi

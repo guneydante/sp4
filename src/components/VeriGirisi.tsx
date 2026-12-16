@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import CamIkon from "./CamIkon";
+import { FileArrowUpIcon } from "@phosphor-icons/react";
 import { Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
 import {
   dosyaOku,
@@ -140,7 +140,7 @@ export default function VeriGirisi({
           onChange={setSekme}
         />
         <button
-          className="cam ml-auto px-3.5 py-1.5 text-[15px]"
+          className="ml-auto rounded-full px-3 py-1.5 text-[15px] text-vurgu hover:bg-vurgu-zemin"
           onClick={() =>
             onYukle(metinOku(ORNEK_VERI), "Örnek veri: şube satışları")
           }
@@ -169,7 +169,12 @@ export default function VeriGirisi({
               dosyaIsle(e.dataTransfer.files);
             }}
           >
-            <CamIkon tur="dosya" boyut={52} />
+            <FileArrowUpIcon
+              size={34}
+              weight="light"
+              className="text-metin-2"
+              aria-hidden
+            />
             <p className="mt-3 text-[17px] font-semibold">
               Dosyaları buraya sürükleyin
             </p>
@@ -252,7 +257,7 @@ export default function VeriGirisi({
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
-                className="cam px-4 py-1.5 text-[15px]"
+                className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"
                 onClick={() =>
                   setElle((t) => ({
                     kolonlar: [...t.kolonlar, `Sütun ${t.kolonlar.length + 1}`],
@@ -263,13 +268,13 @@ export default function VeriGirisi({
                 + Sütun ekle
               </button>
               <button
-                className="cam px-4 py-1.5 text-[15px]"
+                className="rounded-full bg-dolgu px-4 py-1.5 text-[15px] text-vurgu hover:brightness-95"
                 onClick={() => setElle(BOS_TABLO)}
               >
                 Temizle
               </button>
               <button
-                className="cam cam-vurgu ml-auto px-6 py-2 text-[15px] font-semibold"
+                className="bas ml-auto rounded-[4px] bg-vurgu px-6 py-2 text-[15px] font-semibold text-white hover:brightness-110"
                 onClick={elleAnalizEt}
               >
                 Analiz et

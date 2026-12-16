@@ -362,7 +362,7 @@ export default function EkBirim({
             <button
               data-rapor-gizle
               onClick={() => setEnIyiIstendi(true)}
-              className="cam cam-vurgu px-5 py-2 text-[15px] font-semibold"
+              className="bas rounded-[4px] bg-vurgu px-5 py-2 text-[15px] font-semibold text-white hover:brightness-110"
             >
               En kârlı sayıyı bul
             </button>

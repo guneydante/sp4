@@ -154,7 +154,7 @@ export default function Vitrin({
               </h1>
               <button
                 onClick={onYeni}
-                className="cam mt-4 px-6 py-2 text-[14px] font-semibold"
+                className="mt-4 rounded-[4px] bg-white/12 px-6 py-2 text-[14px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/22"
               >
                 Yeni veri yükle
               </button>
@@ -190,13 +190,8 @@ export default function Vitrin({
         {!kompakt && (
           <motion.div
             {...giris(3)}
-            className="relative mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
+            className="mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
           >
-            <div aria-hidden className="cam-parilti">
-              <span />
-              <span />
-              <span />
-            </div>
             <CamDugme onClick={onDosya} className="w-full sm:w-[264px]">
               Dosya yükle
             </CamDugme>

@@ -102,7 +102,7 @@ export default function RaporAyarlari({
           setAcik(!acik);
         }}
         aria-expanded={acik}
-        className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90"
+        className="cam cam-vurgu flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-semibold"
       >
         <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
         {hazirlaniyor ? "Hazırlanıyor" : "Raporu indir"}
@@ -165,7 +165,7 @@ export default function RaporAyarlari({
                 className="h-9 max-w-[110px] rounded-[4px] border border-ayrac bg-white object-contain p-1"
               />
             )}
-            <label className="bas cursor-pointer rounded-[4px] bg-vurgu-zemin px-3 py-1.5 text-[12px] font-medium text-vurgu">
+            <label className="cam cursor-pointer px-3 py-1.5 text-[12px] font-medium">
               {m.logo ? "Değiştir" : "Logo seç"}
               <input
                 type="file"
@@ -199,7 +199,7 @@ export default function RaporAyarlari({
           <button
             type="button"
             onClick={indir}
-            className="bas mt-4 flex w-full items-center justify-center gap-1.5 rounded-[4px] bg-vurgu py-2 text-[13px] font-semibold text-white hover:opacity-90"
+            className="cam cam-vurgu mt-4 flex w-full items-center justify-center gap-1.5 py-2 text-[13px] font-semibold"
           >
             <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
             Sunumu indir

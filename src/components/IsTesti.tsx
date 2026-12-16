@@ -9,9 +9,8 @@ import {
   DownloadSimpleIcon,
   LinkIcon,
   LinkedinLogoIcon,
-  CheckCircleIcon,
-  XCircleIcon,
 } from "@phosphor-icons/react";
+import CamIkon from "./CamIkon";
 import Link from "next/link";
 import {
   ALANLAR,
@@ -172,10 +171,10 @@ export default function IsTesti() {
                     key={a.id}
                     type="button"
                     onClick={() => alanSec(a)}
-                    className={`bas flex items-center justify-between rounded-[8px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                    className={`cam flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium ${
                       alan?.id === a.id
-                        ? "bg-vurgu-zemin text-vurgu"
-                        : "bg-dolgu-2 hover:bg-dolgu"
+                        ? "cam-vurgu"
+                        : ""
                     }`}
                   >
                     {a.ad}
@@ -185,10 +184,10 @@ export default function IsTesti() {
                 <button
                   type="button"
                   onClick={() => setDigerAcik(true)}
-                  className={`bas flex items-center justify-between rounded-[8px] px-4 py-3 text-left text-[15px] font-medium transition-colors ${
+                  className={`cam flex items-center justify-between rounded-[14px] px-4 py-3 text-left text-[15px] font-medium ${
                     digerAcik
-                      ? "bg-vurgu-zemin text-vurgu"
-                      : "bg-dolgu-2 hover:bg-dolgu"
+                      ? "cam-vurgu"
+                      : ""
                   }`}
                 >
                   Diğer
@@ -215,7 +214,7 @@ export default function IsTesti() {
                   <button
                     type="submit"
                     disabled={!digerMetin.trim()}
-                    className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu px-5 py-3 text-[15px] font-semibold text-white disabled:opacity-40"
+                    className="cam cam-vurgu flex items-center gap-1.5 px-5 py-3 text-[15px] font-semibold"
                   >
                     Başla <ArrowRightIcon size={15} weight="bold" />
                   </button>
@@ -256,12 +255,12 @@ export default function IsTesti() {
                         key={s}
                         type="button"
                         onClick={() => sec(deger)}
-                        className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+                        className={`cam rounded-[14px] px-4 py-3 text-left text-[16px] leading-snug ${
                           cevap[soru.id] === deger
-                            ? "bg-vurgu text-white"
+                            ? "cam-vurgu"
                             : deger === -1
-                              ? "text-metin-2 hover:bg-dolgu-2"
-                              : "bg-dolgu-2 hover:bg-dolgu"
+                              ? "text-metin-2"
+                              : ""
                         }`}
                       >
                         {s}
@@ -276,10 +275,10 @@ export default function IsTesti() {
                       key={s.ad}
                       type="button"
                       onClick={() => sec(i)}
-                      className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] leading-snug transition-colors ${
+                      className={`cam rounded-[14px] px-4 py-3 text-left text-[16px] leading-snug ${
                         cevap[soru.id] === i
-                          ? "bg-vurgu text-white"
-                          : "bg-dolgu-2 hover:bg-dolgu"
+                          ? "cam-vurgu"
+                          : ""
                       }`}
                     >
                       {s.ad}
@@ -293,10 +292,10 @@ export default function IsTesti() {
                       key={s.ad}
                       type="button"
                       onClick={() => sec(s.puan)}
-                      className={`bas rounded-[8px] px-4 py-3 text-left text-[16px] font-medium transition-colors ${
+                      className={`cam rounded-[14px] px-4 py-3 text-left text-[16px] font-medium ${
                         soru.id in cevap && cevap[soru.id] === s.puan
-                          ? "bg-vurgu text-white"
-                          : "bg-dolgu-2 hover:bg-dolgu"
+                          ? "cam-vurgu"
+                          : ""
                       }`}
                     >
                       {s.ad}
@@ -309,7 +308,7 @@ export default function IsTesti() {
                 <button
                   type="button"
                   onClick={() => setAdim((a) => a - 1)}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] text-metin-2 hover:bg-dolgu-2"
+                  className="cam flex items-center gap-1.5 px-4 py-2 text-[15px]"
                 >
                   <ArrowLeftIcon size={15} /> Geri
                 </button>
@@ -317,7 +316,7 @@ export default function IsTesti() {
                   <button
                     type="button"
                     onClick={() => setAdim((a) => a + 1)}
-                    className="flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] text-vurgu hover:bg-vurgu-zemin"
+                    className="cam cam-vurgu flex items-center gap-1.5 px-4 py-2 text-[15px]"
                   >
                     İleri <ArrowRightIcon size={15} />
                   </button>
@@ -475,7 +474,7 @@ export function SonucEkrani({
               <button
                 type="button"
                 onClick={onYeniden}
-                className="-mr-2 -mt-1.5 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-medium text-vurgu hover:bg-vurgu-zemin"
+                className="cam -mt-1.5 flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-[14px] font-medium"
               >
                 <ArrowClockwiseIcon size={15} weight="bold" /> Tekrar çöz
               </button>
@@ -597,7 +596,7 @@ export function SonucEkrani({
                 </p>
                 <Link
                   href="/test"
-                  className="bas mt-4 inline-flex items-center gap-2 rounded-[4px] bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
+                  className="cam cam-vurgu mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold"
                 >
                   Sen de dene <ArrowRightIcon size={15} weight="bold" />
                 </Link>
@@ -609,7 +608,7 @@ export function SonucEkrani({
                     href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(paylasimLinki)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bas flex items-center gap-2 rounded-[4px] bg-vurgu px-5 py-2.5 text-[15px] font-semibold text-white"
+                    className="cam cam-vurgu flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold"
                   >
                     <LinkedinLogoIcon size={17} weight="fill" />
                     LinkedIn&apos;de paylaş
@@ -621,7 +620,7 @@ export function SonucEkrani({
                       setKopyalandi(true);
                       setTimeout(() => setKopyalandi(false), 2000);
                     }}
-                    className="bas flex items-center gap-2 rounded-[4px] bg-vurgu-zemin px-5 py-2.5 text-[15px] font-semibold text-vurgu"
+                    className="cam flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold"
                   >
                     <LinkIcon size={16} weight="bold" />
                     {kopyalandi ? "Kopyalandı" : "Linki kopyala"}
@@ -629,7 +628,7 @@ export function SonucEkrani({
                   <button
                     type="button"
                     onClick={() => gorselIndir(profil, tip, alanAdi)}
-                    className="bas flex items-center gap-2 rounded-full bg-dolgu-2 px-5 py-2.5 text-[15px] font-semibold hover:bg-dolgu"
+                    className="cam flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold"
                   >
                     <DownloadSimpleIcon size={16} weight="bold" />
                     Görseli indir
@@ -644,7 +643,7 @@ export function SonucEkrani({
                   <button
                     type="button"
                     onClick={onYeniden}
-                    className="mt-3 rounded-full px-3 py-1.5 text-[14px] text-metin-2 hover:bg-dolgu-2"
+                    className="cam mt-3 px-4 py-1.5 text-[14px]"
                   >
                     Tekrar çöz
                   </button>
@@ -786,17 +785,18 @@ export function SonucEkrani({
                 >
                   <div className="flex gap-2">
                     {dogruMu ? (
-                      <CheckCircleIcon
-                        size={18}
-                        weight="fill"
-                        className="mt-px shrink-0 text-vurgu"
+                      <CamIkon
+                        tur="dogru"
+                        boyut={24}
+                        className="-mt-0.5"
+                        etiket="Doğru"
                       />
                     ) : (
-                      <XCircleIcon
-                        size={18}
-                        weight="fill"
-                        className="mt-px shrink-0"
-                        style={{ color: "var(--seri-2)" }}
+                      <CamIkon
+                        tur="yanlis"
+                        boyut={24}
+                        className="-mt-0.5"
+                        etiket="Yanlış"
                       />
                     )}
                     <div className="min-w-0">

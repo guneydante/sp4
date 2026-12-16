@@ -115,7 +115,7 @@ export default function Vitrin({
     <section
       id="vitrin"
       ref={ref}
-      className={`relative isolate overflow-hidden bg-[#1c1c28] text-white transition-[height] duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`relative isolate overflow-hidden bg-zemin text-white transition-[height] duration-[1000ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
         kompakt ? "h-[300px]" : "h-[100svh] max-h-[1080px] min-h-[600px]"
       }`}
     >
@@ -126,7 +126,7 @@ export default function Vitrin({
       {/* Alt kenar sayfa zeminine yumuşakça erisin, sert çizgi kalmasın */}
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 metal-erime transition-[height] duration-[1000ms] ${
-          kompakt ? "h-44" : "h-[55%]"
+          kompakt ? "h-[85%]" : "h-[75%]"
         }`}
       />
 
@@ -154,7 +154,7 @@ export default function Vitrin({
               </h1>
               <button
                 onClick={onYeni}
-                className="mt-4 rounded-[4px] bg-white/12 px-6 py-2 text-[14px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/22"
+                className="cam mt-4 px-6 py-2 text-[14px] font-semibold"
               >
                 Yeni veri yükle
               </button>
@@ -190,8 +190,13 @@ export default function Vitrin({
         {!kompakt && (
           <motion.div
             {...giris(3)}
-            className="mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
+            className="relative mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
           >
+            <div aria-hidden className="cam-parilti">
+              <span />
+              <span />
+              <span />
+            </div>
             <CamDugme onClick={onDosya} className="w-full sm:w-[264px]">
               Dosya yükle
             </CamDugme>

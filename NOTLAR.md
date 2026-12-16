@@ -221,7 +221,14 @@ Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu
 - Ek WebGL tuvali yok, sadece CSS gradyanı; cihazı yormaz.
 
 ## Sıvı cam düğmeler (2026-12-16)
-- Vitrindeki üç düğme (Dosya yükle, Örnek veriyle dene, İşinde ne kadar iyisin?) `CamDugme.tsx` ile çizilir. Kaynak: kullanıcının seçtiği Figma Community "Liquid Glass Button" dosyası, koyu sürüm (node 1:290). 282 px'lik düğme ~0,18 oranında küçültüldü: arkayı bulanıklaştıran cam, kenara doğru artan bulanıklık (mercek halkaları), sol üstte hafif parlama, içe gölgeler. Stiller `globals.css` sonunda `.cam*`.
-- Figma'daki düz değerler (gri #999 halka, %50 süt beyazı iç parıltı) koyu zeminde düğmeyi griye boğduğu için bu ikisinin opaklığı düşürüldü.
-- Üstüne gelince cam biraz aydınlanır ve 1 px kalkar; basınca bir tık içeri iner (0,97) ve basılan yerden camın üstüne yumuşak bir ışık dalgası yayılır (0,9 sn). "Animasyonları azalt" açık olsa da çalışır.
-- Önceki ilk tercih (Glassy Button Component) kullanıcı tarafından "dandik" bulunup bırakıldı.
+- Sitedeki tüm düğmeler aynı sıvı cam görünümde: `globals.css` sonundaki `.cam` sınıfı (@layer components, Tailwind sınıfları üstüne yazabilir). Kaynak: kullanıcının seçtiği Figma Community "Liquid Glass Button" (Aximoris, node 7:1030). Gri dolgu yok; arkayı bulanıklaştırıp renklerini canlandıran cam, sol üstte parlama, sol üst ve sağ altta parlak kenar ışığı, iç parıltı, altta gölge.
+- `.cam-vurgu`: ana eylem ve seçili seçenek (mavi-mor renkli cam). `.cam-buyuk`: vitrindeki büyük düğme (`CamDugme.tsx`). Vitrin düğmelerinin arkasında yavaşça kayan mavi/mor/turkuaz parıltı var (`.cam-parilti`), cam onu kırarak gösterir.
+- Basınca bir tık içeri iner (0,97) ve basılan yerden ışık dalgası yayılır: `CamDalga` (layout.tsx'te bir kez), herhangi bir `.cam` öğesine basılınca çalışır. Üstüne gelince cam aydınlanır, 1 px kalkar. "Animasyonları azalt" açık olsa da çalışır.
+- Kapsananlar: vitrin, analiz (Yeni veri yükle, Grafiği/Raporu indir, En kârlı sayıyı bul, sekme seçicinin kayan seçili zemini), veri girişi, test (alan seçimi, cevap seçenekleri, Geri/İleri, Başla, sonuç ekranı düğmeleri). Likert yuvarlakları, üst çubuk bağlantıları, metin bağlantıları ve kartlar düğme sayılmadı, değişmedi.
+- Kullanıcı ilk iki denemeyi beğenmedi: "Glassy Button Component" (dandik) ve Apple tarzı gri "Liquid Glass Button" (sönük). Canlılık öncelik; camı grileştirme.
+
+## Cam ikonlar (2026-12-16)
+- Kullanıcı Figma Community "Glassmorphism Glass Icon set"ini örnek verdi. Sitedeki anlam taşıyan ikonlar (Öne çıkanlar ikonları, "Bu çizgi ne anlatır?" soru işareti, dikkat/ünlem, test karnesindeki doğru/yanlış, dosya bırakma alanı) bu tarza çevrildi: `CamIkon.tsx`.
+- Yapı: arkada renk geçişli şekil + yumuşak renkli ışıma, önünde buzlu cam (arka şeklin bulanık kopyası camın şekliyle kırpılır, üstüne beyaz parıltı ve ince beyaz kenar), camın üstünde beyaz işaret. Setin dosyaları kopyalanmadı; aynı tarzda SVG çizildi, backdrop-filter yok (cihazı yormaz).
+- Düğme içindeki küçük yardımcı işaretler (ok, kapat X, aşağı ok, indir, açılır liste oku, seçili tik) çizgi ikon olarak kaldı; cam tarzı 14 px'te okunmuyor.
+- Sıvı metal çizgi düzeltmesi de bu push'a eklendi: geçiş vitrinin %75'ine (kısa vitrin %85), bantların %90'ına yayılıyor; bant altı boşluk büyüdü; bölüm zemini bg-zemin.

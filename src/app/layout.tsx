@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import PerdeKaldir from "@/components/Perde";
+import { CamDalga } from "@/components/CamDugme";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <PerdeKaldir />
+        <CamDalga />
       </body>
     </html>
   );

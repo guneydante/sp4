@@ -74,30 +74,32 @@ export default function KartYigini({
     const golge = k.querySelector<HTMLElement>("[data-yigin-golge]")!;
     const onGolge = k.querySelector<HTMLElement>("[data-yigin-on-golge]")!;
     try {
-      // Yandaki kart ortaya büyüyerek gelir ve üste çıkar; ortadaki
-      // küçülerek öbür yana çekilir.
+      // Veri tıklandığı an değişir: alttaki bölümler kayma ile aynı anda
+      // yenilenir. Ortadaki kart artık yeni grafiği taşır ama yandaki yerden
+      // başlar; yandaki kart eski grafikle ortada başlar. Göz bir şey
+      // değişmiş görmez, sonra ikisi birlikte kayar.
+      flushSync(onDegistir);
       arkaK.style.zIndex = "20";
       await Promise.all([
-        animate(arkaK, { x: 0, scale: 1 }, { duration: SURE, ease: CIKIS }),
-        animate(golge, { opacity: 0 }, { duration: SURE, ease: CIKIS }),
+        animate(onK, { x: yanX(w, yon), scale: OLCEK }, { duration: 0 }),
+        animate(onGolge, { opacity: 1 }, { duration: 0 }),
+        animate(arkaK, { x: 0, scale: 1 }, { duration: 0 }),
+        animate(golge, { opacity: 0 }, { duration: 0 }),
+      ]);
+      // Yarı yolda eski kart geriye geçer, yeni kart üste çıkar.
+      const z = setTimeout(() => (arkaK.style.zIndex = ""), (SURE * 1000) / 2);
+      await Promise.all([
+        animate(onK, { x: 0, scale: 1 }, { duration: SURE, ease: CIKIS }),
+        animate(onGolge, { opacity: 0 }, { duration: SURE, ease: CIKIS }),
         animate(
-          onK,
+          arkaK,
           { x: yanX(w, -yon), scale: OLCEK },
           { duration: SURE, ease: CIKIS },
         ),
-        animate(onGolge, { opacity: 1 }, { duration: SURE, ease: CIKIS }),
+        animate(golge, { opacity: 1 }, { duration: SURE, ease: CIKIS }),
       ]);
-
-      // Veri yer değiştirir: ortadaki kart yeni grafiği taşır, yandaki
-      // eskisini; ikisi de aynı yerde kaldığı için göz atlama görmez.
-      flushSync(onDegistir);
+      clearTimeout(z);
       arkaK.style.zIndex = "";
-      await Promise.all([
-        animate(onK, { x: 0, scale: 1 }, { duration: 0 }),
-        animate(onGolge, { opacity: 0 }, { duration: 0 }),
-        animate(arkaK, { x: yanX(w, -yon), scale: OLCEK }, { duration: 0 }),
-        animate(golge, { opacity: 1 }, { duration: 0 }),
-      ]);
     } finally {
       mesgul.current = false;
     }

@@ -1,161 +1,178 @@
 "use client";
 
-import { useImperativeHandle, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { motion, useAnimate } from "motion/react";
-import { CaretRightIcon } from "@phosphor-icons/react";
 
 /*
- * Üst üste iki grafik kartı. Hareket, kullanıcının verdiği Figma örneğinden
- * ("Modern Card Animation", Frame 1): arkadaki kart hafif yana dönük ve
- * yarı saydam durur. Değiştirince öndeki kart aşağı kayarak solar, arkadaki
- * dönüp düzelerek ve netleşerek öne gelir (Figma'da 1 sn, ease-in-out).
- * Sonra eski kart arkaya, dönük yerine solarak yerleşir. Biz bunun üstüne
- * yeni kartın yüzeyinden çapraz bir ışık yansıması geçiriyoruz.
- * 3B yok; yalnızca düzlemde dönme, kayma ve saydamlık.
+ * İki grafik kartı, karosel düzeninde. Hareket ve gezinme, kullanıcının
+ * verdiği Figma "Simple Image Carousel" örneğinden (Carousel, node 1:297):
+ * ortadaki kart tam boy, diğeri yanda küçülmüş olarak arkasından görünür.
+ * Değişimde ikisi aynı anda kayar (Smart Animate, 0,3 sn, ease-out):
+ * yandaki büyüyerek ortaya gelir, ortadaki küçülerek öbür yana çekilir.
+ * Ayrı tuş yok (kullanıcı kararı): yandan taşan karta tıklayınca kayar,
+ * altta hangi grafikte olunduğunu gösteren iki nokta var. 3B yok.
  * "Animasyonları azalt" açık olsa da oynar (kullanıcı isteği).
  */
 
-const ARKA = { y: -18, rotate: -2, scale: 0.97, opacity: 0.55 } as const;
-const SURE = 0.45;
-const KAYMA = 56;
-// Hızlı başlayıp yumuşak oturan eğri: geçiş seri ama sert değil.
-const AKIS = [0.32, 0.72, 0, 1] as const;
-
-export type YiginKontrol = { degistir: () => void };
+const OLCEK = 0.86;
+const SURE = 0.3;
+const CIKIS = [0, 0, 0.58, 1] as const; // ease-out
 
 export default function KartYigini({
   on,
   arka,
   arkaBaslik,
+  onBaslik,
+  sira,
   onDegistir,
-  kontrolRef,
 }: {
   on: React.ReactNode;
-  /** Arkadaki kartın içeriği; yoksa yığın kurulmaz. */
+  /** Diğer kartın içeriği; yoksa karosel kurulmaz. */
   arka: React.ReactNode | null;
   arkaBaslik: string;
-  /** Asıl veri değişimi (öndeki ile arkadaki yer değiştirir). */
+  onBaslik: string;
+  /** Öndeki kartın sırası (0 ya da 1). Diğeri 0'da sağda, 1'de solda durur. */
+  sira: number;
+  /** Asıl veri değişimi (öndeki ile diğeri yer değiştirir). */
   onDegistir: () => void;
-  kontrolRef?: React.Ref<YiginKontrol>;
 }) {
   const [kapsam, animate] = useAnimate<HTMLDivElement>();
   const mesgul = useRef(false);
+  const genislik = useRef(0);
+  const yon = sira === 0 ? 1 : -1; // diğer kart hangi yanda
+  const arkaVar = !!arka;
 
-  async function degistir() {
+  useEffect(() => {
+    const k = kapsam.current;
+    if (!k || !arkaVar) return;
+    const yerlestir = () => {
+      const onK = k.querySelector<HTMLElement>("[data-yigin-on]");
+      const arkaK = k.querySelector<HTMLElement>("[data-yigin-arka]");
+      if (!onK || !arkaK || mesgul.current) return;
+      genislik.current = onK.offsetWidth;
+      animate(
+        arkaK,
+        { x: yanX(genislik.current, yon), scale: OLCEK },
+        { duration: 0 },
+      );
+    };
+    yerlestir();
+    const g = new ResizeObserver(yerlestir);
+    g.observe(k);
+    return () => g.disconnect();
+  }, [yon, arkaVar, animate, kapsam]);
+
+  async function degistir(hedef?: number) {
     if (mesgul.current || !arka) return;
+    if (hedef !== undefined && hedef === sira) return;
     mesgul.current = true;
     const k = kapsam.current;
-    const bul = (s: string) => k.querySelector<HTMLElement>(`[${s}]`)!;
-    const onK = bul("data-yigin-on");
-    const arkaK = bul("data-yigin-arka");
-    const isikArka = bul("data-yigin-isik-arka");
-    const isikOn = bul("data-yigin-isik-on");
+    const w = genislik.current;
+    const onK = k.querySelector<HTMLElement>("[data-yigin-on]")!;
+    const arkaK = k.querySelector<HTMLElement>("[data-yigin-arka]")!;
+    const golge = k.querySelector<HTMLElement>("[data-yigin-golge]")!;
+    const onGolge = k.querySelector<HTMLElement>("[data-yigin-on-golge]")!;
     try {
-      // 1) Öndeki kart aşağı kayıp solar; arkadaki dönüp düzelerek öne gelir.
-      animate(
-        isikArka,
-        { x: ["-130%", "130%"], opacity: [0, 1, 0] },
-        { duration: SURE + 0.1, ease: "easeOut" },
-      );
+      // Yandaki kart ortaya büyüyerek gelir ve üste çıkar; ortadaki
+      // küçülerek öbür yana çekilir.
+      arkaK.style.zIndex = "20";
       await Promise.all([
+        animate(arkaK, { x: 0, scale: 1 }, { duration: SURE, ease: CIKIS }),
+        animate(golge, { opacity: 0 }, { duration: SURE, ease: CIKIS }),
         animate(
           onK,
-          { y: KAYMA, opacity: 0 },
-          { duration: SURE * 0.85, ease: AKIS },
+          { x: yanX(w, -yon), scale: OLCEK },
+          { duration: SURE, ease: CIKIS },
         ),
-        animate(
-          arkaK,
-          { y: 0, rotate: 0, scale: 1, opacity: 1 },
-          { duration: SURE, ease: AKIS },
-        ),
+        animate(onGolge, { opacity: 1 }, { duration: SURE, ease: CIKIS }),
       ]);
 
-      // 2) Veri yer değiştirir: öndeki kart yeni grafiği taşıyarak arkadakinin
-      //    tam üstüne oturur, arkadaki eski grafiğe döner ve gizlenir.
+      // Veri yer değiştirir: ortadaki kart yeni grafiği taşır, yandaki
+      // eskisini; ikisi de aynı yerde kaldığı için göz atlama görmez.
       flushSync(onDegistir);
+      arkaK.style.zIndex = "";
       await Promise.all([
-        animate(onK, { y: 0, opacity: 1 }, { duration: 0 }),
-        animate(arkaK, { ...ARKA, opacity: 0 }, { duration: 0 }),
+        animate(onK, { x: 0, scale: 1 }, { duration: 0 }),
+        animate(onGolge, { opacity: 0 }, { duration: 0 }),
+        animate(arkaK, { x: yanX(w, -yon), scale: OLCEK }, { duration: 0 }),
+        animate(golge, { opacity: 1 }, { duration: 0 }),
       ]);
-
-      // 3) Yeni kartın üstünden ışık geçer, eski kart arkada belirir.
-      animate(
-        isikOn,
-        { x: ["-130%", "130%"], opacity: [0, 0.9, 0] },
-        { duration: 0.6, ease: "easeOut" },
-      );
-      await animate(
-        arkaK,
-        { opacity: ARKA.opacity },
-        { duration: 0.35, ease: "easeOut" },
-      );
     } finally {
       mesgul.current = false;
     }
   }
 
-  useImperativeHandle(kontrolRef, () => ({ degistir }));
-
   if (!arka) return <>{on}</>;
 
   return (
-    <div ref={kapsam} className="relative">
-      {/* Arkadaki kart */}
-      <motion.div
-        data-yigin-arka
-        initial={false}
-        style={ARKA}
-        onClick={degistir}
-        title="Bu grafiği öne getir"
-        className="absolute inset-0 cursor-pointer overflow-hidden will-change-transform rounded-[12px] bg-yuzey shadow-kart ring-1 ring-white/10 transition-[filter] hover:brightness-125"
-        aria-hidden
-      >
-        <div className="pointer-events-none select-none">{arka}</div>
-        <Isik veri="data-yigin-isik-arka" />
-      </motion.div>
+    <div className="px-[18px] sm:px-9">
+      <div ref={kapsam} className="relative">
+        {/* Yandaki kart */}
+        <motion.div
+          data-yigin-arka
+          initial={false}
+          onClick={() => degistir()}
+          title={`Bu grafiği öne getir: ${arkaBaslik}`}
+          className="absolute inset-0 cursor-pointer overflow-hidden rounded-[12px] bg-yuzey shadow-kart ring-1 ring-white/10 transition-shadow will-change-transform hover:ring-white/35"
+          style={{ scale: OLCEK }}
+          aria-hidden
+        >
+          <div className="pointer-events-none select-none">{arka}</div>
+          <div
+            data-yigin-golge
+            className="pointer-events-none absolute inset-0 bg-[#0c0c14]/55"
+          />
+        </motion.div>
 
-      {/* Öndeki kart */}
-      <motion.div
-        data-yigin-on
-        initial={false}
-        className="relative z-10 will-change-transform"
-      >
-        {on}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[12px]">
-          <Isik veri="data-yigin-isik-on" />
-        </div>
-      </motion.div>
+        {/* Ortadaki kart */}
+        <motion.div
+          data-yigin-on
+          initial={false}
+          className="relative z-10 will-change-transform"
+        >
+          {on}
+          <div
+            data-yigin-on-golge
+            className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0c0c14]/55 opacity-0"
+          />
+        </motion.div>
+      </div>
 
-      {/* Kartın sağ kenarındaki yan tuş */}
-      <motion.button
-        type="button"
+      {/* Hangi grafikte olduğunu gösteren noktalar (Figma karoseldeki gibi) */}
+      <div
         data-rapor-gizle
-        onClick={degistir}
-        title={`Diğer grafik: ${arkaBaslik}`}
-        aria-label={`Diğer grafiğe geç: ${arkaBaslik}`}
-        whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.86 }}
-        transition={{ type: "spring", stiffness: 600, damping: 26 }}
-        className="absolute right-0 top-[360px] z-20 sm:top-1/2 sm:-translate-y-1/2 flex h-11 w-11 translate-x-[35%] items-center justify-center rounded-full bg-secili text-metin shadow-[0_6px_20px_rgba(0,0,0,0.45)] ring-1 ring-white/15 hover:bg-[#45476a] sm:translate-x-1/2"
+        className="mt-3 flex h-6 items-center justify-center gap-1"
       >
-        <CaretRightIcon size={20} weight="bold" aria-hidden />
-      </motion.button>
+        {[0, 1].map((i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => degistir(i)}
+            aria-label={`${i + 1}. grafik: ${i === sira ? onBaslik : arkaBaslik}`}
+            aria-current={i === sira}
+            className="flex h-6 w-6 items-center justify-center"
+          >
+            <motion.span
+              className="block rounded-full"
+              initial={false}
+              animate={{
+                width: i === sira ? 12 : 8,
+                height: i === sira ? 12 : 8,
+                backgroundColor:
+                  i === sira ? "#6b8ff0" : "rgba(160,170,220,0.32)",
+              }}
+              transition={{ duration: SURE, ease: CIKIS }}
+            />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** Kartın üstünden çapraz geçen ışık yansıması. */
-function Isik({ veri }: { veri: string }) {
-  return (
-    <div
-      {...{ [veri]: "" }}
-      className="pointer-events-none absolute -inset-y-10 left-0 w-full opacity-0"
-      style={{
-        transform: "translateX(-130%)",
-        background:
-          "linear-gradient(105deg, transparent 20%, rgba(170,190,255,0.06) 38%, rgba(235,240,255,0.2) 48%, rgba(255,255,255,0.3) 50%, rgba(235,240,255,0.2) 52%, rgba(170,190,255,0.06) 62%, transparent 80%)",
-      }}
-    />
-  );
+/** Yandaki kartın yeri: küçülünce kalan boşluk + kenardan taşma payı. */
+function yanX(w: number, y: number) {
+  const pay = w >= 560 ? 32 : 14;
+  return y * ((w * (1 - OLCEK)) / 2 + pay);
 }

@@ -117,6 +117,25 @@ function grafikCiftleri(
       ];
 }
 
+function sonucHesapla(xs: number[], ys: number[]): Sonuc {
+  const p = pearson(xs, ys);
+  const s = spearman(xs, ys);
+  const regler = Object.fromEntries(
+    MODELLER.map((m) => [m, regresyon(xs, ys, m)]),
+  ) as Record<ModelTuru, ReturnType<typeof regresyon>>;
+  const ay = aykiriDegerler(xs, ys, regler.dogrusal);
+  const ver = verimlilik(xs, ys);
+  return { p, s, regler, ay, ver, tx: tanimlayici(xs), ty: tanimlayici(ys) };
+}
+
+function enIyiModelBul(sonuc: Sonuc | null) {
+  return sonuc
+    ? MODELLER.filter((m) => !sonuc.regler[m].hata).sort(
+        (a, b) => sonuc.regler[b].duzeltilmisR2 - sonuc.regler[a].duzeltilmisR2,
+      )[0]
+    : undefined;
+}
+
 // ---------- Ortak parçalar ----------
 
 export function Kart({
@@ -480,17 +499,10 @@ export default function Analiz({
   const yAdi = tablo.kolonlar[yK];
   const yeterli = veri.length >= 3;
 
-  const sonuc = useMemo(() => {
-    if (!yeterli) return null;
-    const p = pearson(xs, ys);
-    const s = spearman(xs, ys);
-    const regler = Object.fromEntries(
-      MODELLER.map((m) => [m, regresyon(xs, ys, m)]),
-    ) as Record<ModelTuru, ReturnType<typeof regresyon>>;
-    const ay = aykiriDegerler(xs, ys, regler.dogrusal);
-    const ver = verimlilik(xs, ys);
-    return { p, s, regler, ay, ver, tx: tanimlayici(xs), ty: tanimlayici(ys) };
-  }, [xs, ys, yeterli]);
+  const sonuc = useMemo(
+    () => (yeterli ? sonucHesapla(xs, ys) : null),
+    [xs, ys, yeterli],
+  );
 
   const icgoruler = useMemo(
     () =>
@@ -563,37 +575,35 @@ export default function Analiz({
       : ilk;
   }, [grupSirasi]);
 
+  // Diğer kartın verisi ve hesapları: kart tam haliyle çizilir ki
+  // karosel kayarken ortaya gelen kart son haliyle aynı görünsün.
   const arka = useMemo(() => {
     if (!arkaCift) return null;
-    const nk: Nokta[] = [];
-    const ax: number[] = [];
-    const ay: number[] = [];
+    const satirlar: VeriSatiri[] = [];
     tablo.satirlar.forEach((s, i) => {
       const x = sayiOku(s[arkaCift.x]);
       const y = sayiOku(s[arkaCift.y]);
       if (x === null || y === null) return;
-      const grup = grupK >= 0 ? s[grupK] || "(boş)" : "";
-      ax.push(x);
-      ay.push(y);
-      nk.push({
-        id: i,
+      satirlar.push({
         x,
         y,
         etiket: etiketK >= 0 && s[etiketK] ? s[etiketK] : `Satır ${i + 1}`,
-        grup: grupK >= 0 ? grup : undefined,
-        renk: grupK >= 0 ? (grupRenk.get(grup) ?? DIGER) : SERI[0],
-        gizli: !!aktifFiltre && grup !== aktifFiltre,
+        grup: grupK >= 0 ? s[grupK] || "(boş)" : "",
+        sira: i,
       });
     });
-    if (nk.length < 3) return null;
-    const r = regresyon(ax, ay, "dogrusal");
+    if (satirlar.length < 3 || arkaCift.x === arkaCift.y) return null;
+    const axs = satirlar.map((v) => v.x);
+    const ays = satirlar.map((v) => v.y);
     return {
-      noktalar: nk,
+      veri: satirlar,
+      xs: axs,
+      ys: ays,
       xAdi: tablo.kolonlar[arkaCift.x],
       yAdi: tablo.kolonlar[arkaCift.y],
-      egri: r.hata ? undefined : r.tahmin,
+      sonuc: sonucHesapla(axs, ays),
     };
-  }, [arkaCift, tablo, grupK, etiketK, grupRenk, aktifFiltre]);
+  }, [arkaCift, tablo, grupK, etiketK]);
 
   if (sayisalKolonlar.length < 2) {
     return (
@@ -616,40 +626,44 @@ export default function Analiz({
   }
 
   const reg = sonuc?.regler[model];
-  const enIyiModel = sonuc
-    ? MODELLER.filter((m) => !sonuc.regler[m].hata).sort(
-        (a, b) => sonuc.regler[b].duzeltilmisR2 - sonuc.regler[a].duzeltilmisR2,
-      )[0]
-    : undefined;
+  const enIyiModel = enIyiModelBul(sonuc);
   const verimlilikGorunumu = sekme === "verimlilik";
   const dikkatKume = sonuc
     ? new Set([...sonuc.ay.iqr, ...sonuc.ay.etkili])
     : new Set<number>();
-  const verHarita = new Map(
-    sonuc?.ver.satirlar.map((s) => [s.indeks, s]) ?? [],
-  );
 
-  const noktalar: Nokta[] = veri.map((v, i) => {
-    const vs = verHarita.get(i);
-    const ek: string[] = [];
-    if (verimlilikGorunumu && vs)
-      ek.push(
-        `Verimlilik puanı %${vs.goreliVerimlilik.toFixed(0)}, ${vs.bolge.toLocaleLowerCase("tr")}`,
-      );
-    if (sekme === "dikkat" && dikkatKume.has(i)) ek.push("Sıra dışı");
-    return {
-      id: i,
-      x: v.x,
-      y: v.y,
-      etiket: v.etiket,
-      grup: grupK >= 0 ? v.grup : undefined,
-      renk: grupK >= 0 ? (grupRenk.get(v.grup) ?? DIGER) : SERI[0],
-      isaretli: sekme === "dikkat" && dikkatKume.has(i),
-      vurgu: vurguKume.has(i),
-      gizli: !!aktifFiltre && v.grup !== aktifFiltre,
-      ekBilgi: ek,
-    };
-  });
+  function noktalarKur(
+    satirlar: VeriSatiri[],
+    s: Sonuc | null,
+    aktif: boolean,
+  ): Nokta[] {
+    const dikkat = s
+      ? new Set([...s.ay.iqr, ...s.ay.etkili])
+      : new Set<number>();
+    const verHarita = new Map(s?.ver.satirlar.map((v) => [v.indeks, v]) ?? []);
+    return satirlar.map((v, i) => {
+      const vs = verHarita.get(i);
+      const ek: string[] = [];
+      if (verimlilikGorunumu && vs)
+        ek.push(
+          `Verimlilik puanı %${vs.goreliVerimlilik.toFixed(0)}, ${vs.bolge.toLocaleLowerCase("tr")}`,
+        );
+      if (sekme === "dikkat" && dikkat.has(i)) ek.push("Sıra dışı");
+      return {
+        id: i,
+        x: v.x,
+        y: v.y,
+        etiket: v.etiket,
+        grup: grupK >= 0 ? v.grup : undefined,
+        renk: grupK >= 0 ? (grupRenk.get(v.grup) ?? DIGER) : SERI[0],
+        isaretli: sekme === "dikkat" && dikkat.has(i),
+        vurgu: aktif && vurguKume.has(i),
+        gizli: !!aktifFiltre && v.grup !== aktifFiltre,
+        ekBilgi: ek,
+      };
+    });
+  }
+  const noktalar = noktalarKur(veri, sonuc, true);
 
   function grafikBilgisi(): GrafikBilgi {
     const cizgi = reg && !reg.hata && !verimlilikGorunumu;
@@ -721,6 +735,217 @@ export default function Analiz({
   }
 
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
+
+  type KartVerisi = {
+    xAdi: string;
+    yAdi: string;
+    xs: number[];
+    ys: number[];
+    sonuc: Sonuc;
+    reg: ReturnType<typeof regresyon>;
+    enIyiModel: ModelTuru | undefined;
+    noktalar: Nokta[];
+  };
+  const ondeKart: KartVerisi | null =
+    sonuc && reg
+      ? { xAdi, yAdi, xs, ys, sonuc, reg, enIyiModel, noktalar }
+      : null;
+  const arkaKart: KartVerisi | null = arka
+    ? {
+        xAdi: arka.xAdi,
+        yAdi: arka.yAdi,
+        xs: arka.xs,
+        ys: arka.ys,
+        sonuc: arka.sonuc,
+        reg: arka.sonuc.regler[model],
+        enIyiModel: enIyiModelBul(arka.sonuc),
+        noktalar: noktalarKur(arka.veri, arka.sonuc, false),
+      }
+    : null;
+
+  /** Grafik kartı; aktif olmayan kart karoselde yanda duran kopyadır. */
+  function kartCiz(d: KartVerisi, aktif: boolean) {
+    const gorunenIcgoru = aktif ? aktifIcgoru : null;
+    return (
+              <Kart className="p-4 sm:p-6">
+                <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
+                      {d.xAdi} ve {d.yAdi}
+                    </h2>
+                    {grupSirasi.length > 1 && grupSirasi.length <= 12 && (
+                      <p
+                        data-rapor-gizle
+                        className="mt-1 text-[12px] text-metin-3"
+                      >
+                        {aktifFiltre
+                          ? `Sadece ${aktifFiltre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
+                          : "Birine tıklayın, grafikte sadece o görünsün."}
+                      </p>
+                    )}
+                    <div
+                      data-rapor-gizle
+                      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2"
+                    >
+                      {grupSirasi.length > 1 && grupSirasi.length <= 12
+                        ? grupSirasi.map((g) => {
+                            const acik = aktifFiltre === g.etiket;
+                            const soluk = !!aktifFiltre && !acik;
+                            return (
+                              <button
+                                key={g.etiket}
+                                type="button"
+                                aria-pressed={acik}
+                                title={
+                                  acik
+                                    ? "Hepsini göster"
+                                    : `Sadece ${g.etiket} göster`
+                                }
+                                onClick={() =>
+                                  setFiltreGrup(acik ? null : g.etiket)
+                                }
+                                className={`bas -mx-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 transition-[background-color,opacity] duration-300 ${
+                                  acik
+                                    ? "bg-vurgu-zemin font-medium text-vurgu"
+                                    : "hover:bg-dolgu-2"
+                                } ${soluk ? "opacity-45" : ""}`}
+                              >
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full"
+                                  style={{
+                                    background: grupRenk.get(g.etiket) ?? DIGER,
+                                  }}
+                                />
+                                {g.etiket}
+                              </button>
+                            );
+                          })
+                        : efsane.map((e) => (
+                            <span
+                              key={e.ad}
+                              className="flex items-center gap-1.5"
+                            >
+                              <span
+                                className="inline-block h-2.5 w-2.5 rounded-full"
+                                style={{ background: e.renk }}
+                              />
+                              {e.ad}
+                            </span>
+                          ))}
+                      {!d.reg.hata && !verimlilikGorunumu && (
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-[2px] w-4 rounded"
+                            style={{ background: "var(--egri)" }}
+                          />
+                          Çizgi: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
+                        </span>
+                      )}
+                      {verimlilikGorunumu && (
+                        <>
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className="inline-block w-4 border-t-2 border-dashed"
+                              style={{ borderColor: "var(--seri-3)" }}
+                            />
+                            En iyiler çizgisi
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="inline-block w-4 border-t border-dotted border-metin-2" />
+                            Ortalamalar
+                          </span>
+                        </>
+                      )}
+                      {sekme === "dikkat" && (
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-3 w-3 rounded-full border-2"
+                            style={{ borderColor: "var(--kritik)" }}
+                          />
+                          Dikkat çeken
+                        </span>
+                      )}
+                      {gorunenIcgoru && (
+                        <button
+                          type="button"
+                          onClick={() => icgoruSec(null)}
+                          className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
+                        >
+                          Gösterilen: {gorunenIcgoru.baslik}
+                          <XIcon size={12} weight="bold" aria-hidden />
+                          <span className="sr-only">Vurguyu kaldır</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div data-rapor-gizle className="ml-auto flex flex-wrap gap-2">
+                    <Dugme onClick={grafigiIndir}>
+                      <IndirIkonu />
+                      {hazirlaniyor === "grafik"
+                        ? "Hazırlanıyor"
+                        : "Grafiği indir"}
+                    </Dugme>
+                    <RaporAyarlari
+                      hazirlaniyor={hazirlaniyor === "rapor"}
+                      onIndir={raporuIndir}
+                    />
+                  </div>
+                </div>
+                <div
+                  data-rapor-blok
+                  className={
+                    verimlilikGorunumu
+                      ? ""
+                      : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
+                  }
+                >
+                  <div data-rapor-gizle className="min-w-0">
+                    <SacilimGrafigi
+                      ref={aktif ? svgRef : undefined}
+                      yukseklik={verimlilikGorunumu ? 420 : 460}
+                      noktalar={d.noktalar}
+                      xAdi={d.xAdi}
+                      yAdi={d.yAdi}
+                      egri={
+                        !d.reg.hata && !verimlilikGorunumu
+                          ? d.reg.tahmin
+                          : undefined
+                      }
+                      sinir={
+                        verimlilikGorunumu
+                          ? d.sonuc.ver.sinirIndeksleri.map((i) => ({
+                              x: d.xs[i],
+                              y: d.ys[i],
+                            }))
+                          : undefined
+                      }
+                      ortalamaCizgileri={
+                        verimlilikGorunumu
+                          ? { x: d.sonuc.ver.xOrt, y: d.sonuc.ver.yOrt }
+                          : undefined
+                      }
+                    />
+                  </div>
+                  {!verimlilikGorunumu && (
+                    <ModelListesi
+                      sonuc={d.sonuc}
+                      model={model}
+                      setModel={setModel}
+                      enIyiModel={d.enIyiModel}
+                      yAdi={d.yAdi}
+                    />
+                  )}
+                </div>
+                {!verimlilikGorunumu && (
+                  <ModelKarsilastirma
+                    sonuc={d.sonuc}
+                    model={model}
+                    enIyiModel={d.enIyiModel}
+                  />
+                )}
+              </Kart>
+    );
+  }
 
   return (
     <GirisSessiz.Provider value={gecis > 0}>
@@ -803,203 +1028,10 @@ export default function Analiz({
               <KartYigini
                 onDegistir={kartlariDegistir}
                 arkaBaslik={arka ? `${arka.xAdi} ve ${arka.yAdi}` : ""}
-                arka={
-                  arka && (
-                    <div className="p-4 sm:p-6">
-                      <h2 className="mb-3 text-[20px] font-semibold leading-snug tracking-tight">
-                        {arka.xAdi} ve {arka.yAdi}
-                      </h2>
-                      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
-                        <SacilimGrafigi
-                          yukseklik={460}
-                          noktalar={arka.noktalar}
-                          xAdi={arka.xAdi}
-                          yAdi={arka.yAdi}
-                          egri={arka.egri}
-                        />
-                      </div>
-                    </div>
-                  )
-                }
-                on={
-              <Kart className="p-4 sm:p-6">
-                <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
-                  <div className="min-w-0">
-                    <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
-                      {xAdi} ve {yAdi}
-                    </h2>
-                    {grupSirasi.length > 1 && grupSirasi.length <= 12 && (
-                      <p
-                        data-rapor-gizle
-                        className="mt-1 text-[12px] text-metin-3"
-                      >
-                        {aktifFiltre
-                          ? `Sadece ${aktifFiltre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
-                          : "Birine tıklayın, grafikte sadece o görünsün."}
-                      </p>
-                    )}
-                    <div
-                      data-rapor-gizle
-                      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2"
-                    >
-                      {grupSirasi.length > 1 && grupSirasi.length <= 12
-                        ? grupSirasi.map((g) => {
-                            const acik = aktifFiltre === g.etiket;
-                            const soluk = !!aktifFiltre && !acik;
-                            return (
-                              <button
-                                key={g.etiket}
-                                type="button"
-                                aria-pressed={acik}
-                                title={
-                                  acik
-                                    ? "Hepsini göster"
-                                    : `Sadece ${g.etiket} göster`
-                                }
-                                onClick={() =>
-                                  setFiltreGrup(acik ? null : g.etiket)
-                                }
-                                className={`bas -mx-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 transition-[background-color,opacity] duration-300 ${
-                                  acik
-                                    ? "bg-vurgu-zemin font-medium text-vurgu"
-                                    : "hover:bg-dolgu-2"
-                                } ${soluk ? "opacity-45" : ""}`}
-                              >
-                                <span
-                                  className="inline-block h-2.5 w-2.5 rounded-full"
-                                  style={{
-                                    background: grupRenk.get(g.etiket) ?? DIGER,
-                                  }}
-                                />
-                                {g.etiket}
-                              </button>
-                            );
-                          })
-                        : efsane.map((e) => (
-                            <span
-                              key={e.ad}
-                              className="flex items-center gap-1.5"
-                            >
-                              <span
-                                className="inline-block h-2.5 w-2.5 rounded-full"
-                                style={{ background: e.renk }}
-                              />
-                              {e.ad}
-                            </span>
-                          ))}
-                      {!reg.hata && !verimlilikGorunumu && (
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block h-[2px] w-4 rounded"
-                            style={{ background: "var(--egri)" }}
-                          />
-                          Çizgi: {MODEL_ADLARI[model].toLocaleLowerCase("tr")}
-                        </span>
-                      )}
-                      {verimlilikGorunumu && (
-                        <>
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className="inline-block w-4 border-t-2 border-dashed"
-                              style={{ borderColor: "var(--seri-3)" }}
-                            />
-                            En iyiler çizgisi
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <span className="inline-block w-4 border-t border-dotted border-metin-2" />
-                            Ortalamalar
-                          </span>
-                        </>
-                      )}
-                      {sekme === "dikkat" && (
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className="inline-block h-3 w-3 rounded-full border-2"
-                            style={{ borderColor: "var(--kritik)" }}
-                          />
-                          Dikkat çeken
-                        </span>
-                      )}
-                      {aktifIcgoru && (
-                        <button
-                          type="button"
-                          onClick={() => icgoruSec(null)}
-                          className="bas flex items-center gap-1.5 rounded-[4px] bg-vurgu-zemin px-2.5 py-0.5 font-medium text-vurgu"
-                        >
-                          Gösterilen: {aktifIcgoru.baslik}
-                          <XIcon size={12} weight="bold" aria-hidden />
-                          <span className="sr-only">Vurguyu kaldır</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div data-rapor-gizle className="ml-auto flex flex-wrap gap-2">
-                    <Dugme onClick={grafigiIndir}>
-                      <IndirIkonu />
-                      {hazirlaniyor === "grafik"
-                        ? "Hazırlanıyor"
-                        : "Grafiği indir"}
-                    </Dugme>
-                    <RaporAyarlari
-                      hazirlaniyor={hazirlaniyor === "rapor"}
-                      onIndir={raporuIndir}
-                    />
-                  </div>
-                </div>
-                <div
-                  data-rapor-blok
-                  className={
-                    verimlilikGorunumu
-                      ? ""
-                      : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]"
-                  }
-                >
-                  <div data-rapor-gizle className="min-w-0">
-                    <SacilimGrafigi
-                      ref={svgRef}
-                      yukseklik={verimlilikGorunumu ? 420 : 460}
-                      noktalar={noktalar}
-                      xAdi={xAdi}
-                      yAdi={yAdi}
-                      egri={
-                        !reg.hata && !verimlilikGorunumu
-                          ? reg.tahmin
-                          : undefined
-                      }
-                      sinir={
-                        verimlilikGorunumu
-                          ? sonuc.ver.sinirIndeksleri.map((i) => ({
-                              x: xs[i],
-                              y: ys[i],
-                            }))
-                          : undefined
-                      }
-                      ortalamaCizgileri={
-                        verimlilikGorunumu
-                          ? { x: sonuc.ver.xOrt, y: sonuc.ver.yOrt }
-                          : undefined
-                      }
-                    />
-                  </div>
-                  {!verimlilikGorunumu && (
-                    <ModelListesi
-                      sonuc={sonuc}
-                      model={model}
-                      setModel={setModel}
-                      enIyiModel={enIyiModel}
-                      yAdi={yAdi}
-                    />
-                  )}
-                </div>
-                {!verimlilikGorunumu && (
-                  <ModelKarsilastirma
-                    sonuc={sonuc}
-                    model={model}
-                    enIyiModel={enIyiModel}
-                  />
-                )}
-              </Kart>
-                }
+                onBaslik={`${xAdi} ve ${yAdi}`}
+                sira={onde}
+                arka={arkaKart && kartCiz(arkaKart, false)}
+                on={ondeKart && kartCiz(ondeKart, true)}
               />
             </Belir>
           </div>

@@ -145,7 +145,7 @@ export default function KvkkMetni() {
                     <Baslik>Cihazınızda tutulan bilgi</Baslik>
                     <p>
                       “İşinde ne kadar iyisin?”
-                      testindeki son sonucunuz ve cevaplarınız, rapor kapağı için girdiğiniz marka adı ve logosu, bir dahaki ziyaretinizde
+                      testindeki son sonucunuz ve cevaplarınız, rapor kapağı için girdiğiniz marka adı ve logosu, indirdiğiniz raporların kısa özeti (toplam, ortalama ve tahmin rakamları; bir sonraki raporda “geçen rapordan bu yana” karşılaştırması için), bir dahaki ziyaretinizde
                       hatırlanması için sadece kendi tarayıcınızda (yerel
                       depolama) saklanır. Bu bilgiler bize gönderilmez. Tarayıcı
                       ayarlarınızdan istediğiniz zaman silebilirsiniz.

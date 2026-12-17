@@ -4,6 +4,14 @@ import { useMemo } from "react";
 import { LinkSimpleIcon } from "@phosphor-icons/react";
 import { dosyaBaglari, type Dosya } from "@/lib/baglanti";
 import { iliskiGucu } from "@/lib/istatistik";
+import { KANIT_ADI, type Kanit } from "@/lib/icgoru";
+
+/** Kanıt gücü: tesadüf ihtimali ve kayıt sayısına göre (öne çıkanlardaki ile aynı ölçü). */
+function kanit(p: number, n: number): Kanit {
+  const k: Kanit = p < 0.01 ? "guclu" : p < 0.05 ? "orta" : "isaret";
+  if (n >= 15) return k;
+  return k === "guclu" ? "orta" : "isaret";
+}
 import { adSade } from "./EkBirim";
 
 const ARTI = "#6b8ff0";
@@ -20,8 +28,12 @@ export default function DosyaBaglantilari({
   dosyalar: Dosya[];
   onSec: (i: number) => void;
 }) {
-  const ciftler = useMemo(() => dosyaBaglari(dosyalar), [dosyalar]);
+  const tumCiftler = useMemo(() => dosyaBaglari(dosyalar), [dosyalar]);
   if (dosyalar.length < 2) return null;
+  // En az bir çift eşleştiyse eşleşmeyenler tek satırda anılır, kutu kutu tekrarlanmaz.
+  const eslesenVar = tumCiftler.some((c) => c.anahtar);
+  const ciftler = eslesenVar ? tumCiftler.filter((c) => c.anahtar) : tumCiftler;
+  const eslesmeyen = eslesenVar ? tumCiftler.filter((c) => !c.anahtar) : [];
 
   return (
     <section className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
@@ -110,7 +122,8 @@ export default function DosyaBaglantilari({
                             />
                           </div>
                           <span className="text-[12px] text-metin-2">
-                            {iliskiGucu(b.r)} bağ, {b.n} kayıtta
+                            {iliskiGucu(b.r)} bağ, {b.n} kayıtta.{" "}
+                            {KANIT_ADI[kanit(b.p, b.n)]}
                           </span>
                         </div>
                       </li>
@@ -145,6 +158,12 @@ export default function DosyaBaglantilari({
           );
         })}
       </div>
+      {eslesmeyen.length > 0 && (
+        <p className="mt-4 text-[13px] text-metin-3">
+          Ortak kayıt bulunamadığı için karşılaştırılamayan dosyalar:{" "}
+          {eslesmeyen.map((c) => `${dosyaAdi(dosyalar[c.a])} ile ${dosyaAdi(dosyalar[c.b])}`).join(", ")}.
+        </p>
+      )}
     </section>
   );
 }

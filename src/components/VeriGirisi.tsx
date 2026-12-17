@@ -8,15 +8,17 @@ import {
   metinOku,
   ORNEK_VERI,
   ORNEK_VERI_2,
+  ORNEK_VERI_3,
   type Tablo,
 } from "@/lib/veri";
 import type { Dosya } from "@/lib/baglanti";
 
-/** Örnek: iki dosya, aynı şubelerin satış ve müşteri bilgileri. */
+/** Örnek: aynı şubelerin satış ve müşteri bilgileri, ayrıca zincirin aylık satışları (gelecek tahmini için). */
 export function ornekDosyalar(): Dosya[] {
   return [
     { tablo: metinOku(ORNEK_VERI), kaynak: "Örnek: şube satışları" },
     { tablo: metinOku(ORNEK_VERI_2), kaynak: "Örnek: müşteri ve kampanya" },
+    { tablo: metinOku(ORNEK_VERI_3), kaynak: "Örnek: aylık satışlar" },
   ];
 }
 

@@ -5,7 +5,7 @@
  */
 import { logoTuvaleCiz, SP4_BOY, SP4_GEN } from "@/components/SP4Logo";
 import type { Icgoru } from "./icgoru";
-import { ortalama } from "./istatistik";
+import { ortalama, regresyon, tKritik } from "./istatistik";
 import {
   adSadele,
   birimAl,
@@ -25,6 +25,10 @@ import {
 import { dosyaIndir, fontlariYukle, grafikResmi } from "./rapor";
 import { sayiOku, type Tablo } from "./veri";
 import type { MarkaBilgi } from "@/components/RaporAyarlari";
+import { tahminMetinleri } from "@/components/GelecekTahmini";
+import { DONEM_ADI, GELECEK_ADI, type GelecekSonuc } from "./gelecek";
+import { KANIT_ADI, type Kanit } from "./icgoru";
+import { birimCoz } from "./nedenler";
 
 type PDF = import("jspdf").jsPDF;
 
@@ -41,7 +45,69 @@ export type SunumGirdi = {
   svg: SVGSVGElement | null;
   /** Kapak için marka adı, logosu ve dönem (Raporu indir penceresinden). */
   marka?: MarkaBilgi;
+  /** Zaman sütunu varsa gelecek tahmini. */
+  gelecek?: GelecekSonuc;
 };
+
+type TahminTamam = Extract<GelecekSonuc, { durum: "tamam" }>;
+
+/** Tahmin tutarları: sahte kesinlik olmasın diye 3 anlamlı basamak ya da "9,95 milyon ₺". */
+function tutarYaz(v: number, birim: string): string {
+  if (birim === "%") return `%${yaz(v, 1)}`;
+  const { carpan, ek } = birimCoz(birim);
+  const tam = v * carpan;
+  const a = Math.abs(tam);
+  const son = ek ? ` ${ek}` : "";
+  if (a >= 1e9) return `${yaz(tam / 1e9, 2)} milyar${son}`;
+  if (a >= 1e6) return `${yaz(tam / 1e6, 2)} milyon${son}`;
+  if (a >= 1000) {
+    const k = 10 ** (Math.floor(Math.log10(a)) - 2);
+    return `${yaz(Math.round(tam / k) * k, 0)}${son}`;
+  }
+  return `${yaz(tam, a >= 100 ? 0 : 1)}${son}`;
+}
+
+/** Geçen raporla kıyas için tarayıcıda saklanan kısa özet (KVKK metninde yazıyor). */
+const GECMIS = "sp4-rapor-gecmis";
+type RaporOzeti = {
+  tarih: string;
+  n: number;
+  toplam: number;
+  ortalama: number;
+  getiri: number | null;
+  tahmin: { no: number; etiket: string; orta: number; alt: number; ust: number } | null;
+  /** Aynı gün içinde tekrar indirilirse karşılaştırma, bir önceki günün raporuyla yapılır. */
+  once?: RaporOzeti;
+};
+const BIR_GUN = 20 * 3600 * 1000;
+const eski = (o: RaporOzeti) => Date.now() - new Date(o.tarih).getTime() > BIR_GUN;
+function gecmisOku(anahtar: string): RaporOzeti | null {
+  try {
+    const t = JSON.parse(localStorage.getItem(GECMIS) ?? "{}") as Record<string, RaporOzeti>;
+    const o = t[anahtar];
+    if (!o) return null;
+    return eski(o) ? o : (o.once ?? null);
+  } catch {
+    return null;
+  }
+}
+function gecmisYaz(anahtar: string, o: RaporOzeti) {
+  try {
+    const t = JSON.parse(localStorage.getItem(GECMIS) ?? "{}") as Record<string, RaporOzeti>;
+    const son = t[anahtar];
+    if (son) {
+      const once = eski(son) ? { ...son, once: undefined } : son.once;
+      if (once) o.once = once;
+    }
+    t[anahtar] = o;
+    // En fazla 30 analiz saklanır, en eskisi silinir.
+    const anahtarlar = Object.keys(t).sort((a, b) => t[a].tarih.localeCompare(t[b].tarih));
+    while (anahtarlar.length > 30) delete t[anahtarlar.shift()!];
+    localStorage.setItem(GECMIS, JSON.stringify(t));
+  } catch {
+    /* depolama kapalıysa kıyas yapılmaz */
+  }
+}
 
 // ---------- Görünüm ----------
 
@@ -139,7 +205,7 @@ function yaziYuksekligi(pdf: PDF, metin: string, genislik: number, boy: number, 
   return (pdf.splitTextToSize(metin, genislik) as string[]).length * boy * satirAra;
 }
 
-type Cerceve = { no: number; etiket: string; baslik: string; alt?: string };
+type Cerceve = { no: number; etiket: string; baslik: string; alt?: string; kanit?: Kanit };
 
 /** Beyaz slayt: üstte bölüm etiketi ve logo, büyük başlık, altta kaynak ve sayfa. Başlığın bittiği y'yi döner. */
 function slayt(pdf: PDF, logo: Tuval, c: Cerceve, renk = MAVI): number {
@@ -149,6 +215,18 @@ function slayt(pdf: PDF, logo: Tuval, c: Cerceve, renk = MAVI): number {
   pdf.setFillColor(renk);
   pdf.rect(K, 40, 22, 3, "F");
   yazi(pdf, `${String(c.no).padStart(2, "0")}   ${baslikHarf(c.etiket)}`, K + 32, 35, 600, 11, renk, true);
+  if (c.kanit) {
+    // Kanıt gücü, bölüm etiketinin yanında küçük bir kutuda.
+    pdf.setFont("Inter", "bold");
+    pdf.setFontSize(11);
+    const ex = K + 32 + pdf.getTextWidth(`${String(c.no).padStart(2, "0")}   ${baslikHarf(c.etiket)}`) + 14;
+    const t = KANIT_ADI[c.kanit];
+    pdf.setFontSize(9);
+    const tw = pdf.getTextWidth(t) + 12;
+    pdf.setFillColor(c.kanit === "guclu" ? "#e3e9fb" : ZEMIN);
+    pdf.roundedRect(ex, 32, tw, 16, 3, 3, "F");
+    yazi(pdf, t, ex, 35.5, tw, 9, c.kanit === "guclu" ? MAVI : METIN_2, true, 1, "center");
+  }
   pdf.addImage(logo.koyu, "PNG", W - K - 62, 30, 62, (62 * (SP4_BOY * 4 + 40)) / (SP4_GEN * 4 + 40), "logo-koyu", "FAST");
   let y = 64;
   y += yazi(pdf, c.baslik, K, y, W - K * 2, 30, METIN, true, 1.18);
@@ -444,6 +522,113 @@ function cubuklar(
   });
 }
 
+/** Gelecek tahmini grafiği: gerçekleşen çizgi, kesikli tahmin, %80 ve %95 bantlar. */
+function tahminGrafigi(pdf: PDF, gel: TahminTamam, x0: number, y0: number, w: number, h: number, birim: string) {
+  const gecmis = gel.seri.slice(-Math.max(12, Math.min(30, gel.seri.length)));
+  const son = gecmis[gecmis.length - 1];
+  const degerler = [...gecmis.map((p) => p.y), ...gel.tahmin.flatMap((t) => [t.alt95, t.ust95])];
+  const adim = guzelAdim((Math.max(...degerler) - Math.min(...degerler)) / 4 || 1);
+  const yAlt = Math.floor(Math.min(...degerler) / adim) * adim;
+  const yUst = Math.ceil(Math.max(...degerler) / adim) * adim;
+  const sol = x0 + 64;
+  const pw = w - 64 - 8;
+  const ph = h - 40;
+  const n0 = gecmis[0].no;
+  const n1 = gel.tahmin[gel.tahmin.length - 1].no;
+  const px = (no: number) => sol + ((no - n0) / Math.max(1, n1 - n0)) * pw;
+  const py = (v: number) => y0 + ph - ((v - yAlt) / (yUst - yAlt || 1)) * ph;
+  pdf.setFont("Inter", "normal");
+  pdf.setFontSize(9);
+  for (let v = yAlt; v <= yUst + 1e-9; v += adim) {
+    pdf.setDrawColor("#e6e6e6");
+    pdf.setLineWidth(0.5);
+    pdf.line(sol, py(v), sol + pw, py(v));
+    pdf.setTextColor(METIN_3);
+    pdf.text(tutarYaz(v, birim), sol - 8, py(v), { baseline: "middle", align: "right" });
+  }
+  const hepsi = [...gecmis.map((p) => ({ no: p.no, etiket: p.etiket })), ...gel.tahmin.map((t) => ({ no: t.no, etiket: t.etiket }))];
+  const her = Math.ceil(hepsi.length / 9);
+  hepsi.forEach((p, i) => {
+    if (i % her && i !== hepsi.length - 1) return;
+    pdf.setTextColor(METIN_3);
+    pdf.text(p.etiket, px(p.no), y0 + ph + 8, { baseline: "top", align: "center" });
+  });
+  // Bantlar
+  const bant = (alt: "alt80" | "alt95", ust: "ust80" | "ust95", renk: string) => {
+    const nok: [number, number][] = [
+      [px(son.no), py(son.y)],
+      ...gel.tahmin.map((t): [number, number] => [px(t.no), py(t[ust])]),
+      ...[...gel.tahmin].reverse().map((t): [number, number] => [px(t.no), py(t[alt])]),
+    ];
+    const adimlar = nok.slice(1).map((q, i) => [q[0] - nok[i][0], q[1] - nok[i][1]]);
+    pdf.setFillColor(renk);
+    pdf.lines(adimlar, nok[0][0], nok[0][1], [1, 1], "F", true);
+  };
+  bant("alt95", "ust95", "#e3e9fb");
+  bant("alt80", "ust80", "#c3d1f6");
+  // Ayırıcı
+  pdf.setDrawColor(METIN_3);
+  pdf.setLineWidth(0.6);
+  pdf.setLineDashPattern([3, 3], 0);
+  pdf.line(px(son.no), y0, px(son.no), y0 + ph);
+  pdf.setLineDashPattern([], 0);
+  pdf.setFontSize(9.5);
+  pdf.setTextColor(METIN_2);
+  pdf.text("Tahmin", px(son.no) + 6, y0 + ph - 4, { baseline: "bottom" });
+  // Gerçekleşen
+  pdf.setDrawColor(METIN);
+  pdf.setLineWidth(1.6);
+  for (let i = 1; i < gecmis.length; i++)
+    pdf.line(px(gecmis[i - 1].no), py(gecmis[i - 1].y), px(gecmis[i].no), py(gecmis[i].y));
+  // Tahmin
+  pdf.setDrawColor(MAVI);
+  pdf.setLineWidth(1.8);
+  pdf.setLineDashPattern([5, 4], 0);
+  let onceki = { no: son.no, y: son.y };
+  for (const t of gel.tahmin) {
+    pdf.line(px(onceki.no), py(onceki.y), px(t.no), py(t.orta));
+    onceki = { no: t.no, y: t.orta };
+  }
+  pdf.setLineDashPattern([], 0);
+  pdf.setFillColor(MAVI);
+  for (const t of gel.tahmin) pdf.circle(px(t.no), py(t.orta), 3, "F");
+  // İlk tahmin noktasının değeri
+  const ilk = gel.tahmin[0];
+  pdf.setFont("Inter", "bold");
+  pdf.setFontSize(10);
+  pdf.setTextColor(MAVI);
+  pdf.text(tutarYaz(ilk.orta, birim), px(ilk.no) + 8, py(ilk.orta), { baseline: "middle" });
+  // Açıklama
+  let lx = sol;
+  const ly = y0 + ph + 26;
+  pdf.setFont("Inter", "normal");
+  pdf.setFontSize(9.5);
+  const anahtar = (renk: string, metin: string, cizgi: boolean) => {
+    pdf.setFillColor(renk);
+    pdf.setDrawColor(renk);
+    if (cizgi) {
+      pdf.setLineWidth(1.6);
+      pdf.line(lx, ly, lx + 16, ly);
+    } else pdf.rect(lx, ly - 4, 16, 8, "F");
+    pdf.setTextColor(METIN_2);
+    pdf.text(metin, lx + 22, ly, { baseline: "middle" });
+    lx += 22 + pdf.getTextWidth(metin) + 18;
+  };
+  anahtar(METIN, "Gerçekleşen", true);
+  anahtar(MAVI, "Tahmin (en olası)", true);
+  anahtar("#c3d1f6", "10 dönemden 8'inde bu bantta", false);
+  anahtar("#e3e9fb", "20 dönemden 19'unda", false);
+}
+
+/** Büyük rakam kutusu: etiket, rakam, alt açıklama. */
+function rakamKutusu(pdf: PDF, x: number, y: number, w: number, h: number, etiket: string, deger: string, alt: string, renk = METIN) {
+  pdf.setFillColor(ZEMIN);
+  pdf.roundedRect(x, y, w, h, 8, 8, "F");
+  yazi(pdf, etiket, x + 16, y + 14, w - 32, 11, METIN_2);
+  yazi(pdf, deger, x + 16, y + 34, w - 32, 24, renk, true, 1.1);
+  yazi(pdf, alt, x + 16, y + 68, w - 32, 10.5, METIN_2, false, 1.25);
+}
+
 // ---------- Cümleler ----------
 
 function baginCumlesi(e: Etken, yAd: string, xAd: string) {
@@ -489,6 +674,8 @@ export async function sunumIndir(g: SunumGirdi) {
     for (const o of g.icgoruler)
       if ((o.tur === "iyi" || o.tur === "dikkat") && o.noktalar)
         for (const i of o.noktalar.slice(0, 3)) if (!satirSlaytlari.includes(i)) satirSlaytlari.push(i);
+    // Mevsimli zaman verisinde en çok ayrışan dönemler çoğunlukla mevsimdir; ayrı slayt açılmaz.
+    if (g.gelecek?.durum !== "tamam" || !g.gelecek.mevsimli)
     for (const i of a.sirali) {
       if (satirSlaytlari.length >= 4) break;
       if (Math.abs(a.fark[i]) < 1.25 * a.tipik || satirSlaytlari.includes(i)) continue;
@@ -502,7 +689,9 @@ export async function sunumIndir(g: SunumGirdi) {
       return Math.abs(fq) - Math.abs(fp);
     });
   }
-  const bilgiSlaytlari = g.icgoruler.filter((o) => o.tur !== "iyi" && o.tur !== "dikkat");
+  const bilgiSlaytlari = g.icgoruler.filter((o) => o.tur !== "iyi" && o.tur !== "dikkat" && o.tur !== "tahmin");
+  const gel: TahminTamam | null = g.gelecek?.durum === "tamam" ? g.gelecek : null;
+  const tm = gel ? tahminMetinleri(gel, (v) => tutarYaz(v, birimAl(tablo.kolonlar[g.yK]))) : null;
   const etkenVar = !!a && a.etkenler.length > 0;
   const enGuclu = a?.etkenler.filter((e) => e.p < 0.2).sort((p, q) => Math.abs(q.r) - Math.abs(p.r))[0];
 
@@ -554,8 +743,130 @@ export async function sunumIndir(g: SunumGirdi) {
   );
   yazi(pdf, `${g.kaynak}, ${n} kayıt. ${tarih}`, K, H - 60, 600, 11, "#8f96b5");
 
-  // ---- 2. Sorular: bu sunum hangi sorulara cevap veriyor ----
+  // Geçen raporla kıyas için: aynı dosya ve aynı iki sütun.
+  const gecmisAnahtar = `${g.kaynak}|${xTam}|${yTam}`;
+  const onceki = gecmisOku(gecmisAnahtar);
+  const toplamY = g.satirlar.reduce((t, r) => t + r.y, 0);
+  const getiriIc = g.icgoruler.find((o) => o.tur === "getiri");
+  const egimDegeri = a && !a.bagZayif ? (a.egri(1) - a.egri(0)) : null;
+  const egimAraligi = (() => {
+    const rg = regresyon(g.satirlar.map((r) => r.x), g.satirlar.map((r) => r.y), "dogrusal");
+    if (rg.hata) return null;
+    const k = rg.katsayilar[1];
+    const q = tKritik(0.05, n - 2) * k.stdHata;
+    return { alt: k.deger - q, ust: k.deger + q };
+  })();
+  // Düşük olması iyi olan sütunlar (iade, maliyet...): "geride kalan" potansiyeli bunlarda anlamsız.
+  const azIyi = /iade|maliyet|gider|devir|şikâyet|şikayet|hata|kayıp|fire|süre|bekleme|borç/.test(yAd.toLocaleLowerCase("tr"));
+
+  // ---- 2. Kısaca: bankaların raporlarındaki gibi önce sonuç, üç rakam ve ne yapmalı ----
+  let no = 2;
+  {
+    const ilkBulgu = g.icgoruler.find((o) => o.tur !== "tahmin");
+    const baslik = tm ? `${tm.baslik}.` : ilkBulgu ? `${ilkBulgu.baslik}.` : `${xAd} ve ${kucuk(yAd)}: ${n} ${kayitlar}`;
+    let y = slayt(pdf, logo, {
+      no,
+      etiket: "Kısaca",
+      baslik,
+      alt: tm ? tm.ozet : ilkBulgu?.metin,
+      kanit: tm ? g.icgoruler.find((o) => o.tur === "tahmin")?.kanit : ilkBulgu?.kanit,
+    });
+    y += 24;
+    type Kutu = { etiket: string; deger: string; alt: string; renk?: string };
+    const kutular: Kutu[] = [];
+    if (gel && tm) {
+      const ilk = gel.tahmin[0];
+      kutular.push({
+        etiket: `${GELECEK_ADI[gel.donem]} (${ilk.etiket})`,
+        deger: tutarYaz(ilk.orta, yBirim),
+        alt: `Büyük ihtimalle ${tutarYaz(ilk.alt80, yBirim)} ile ${tutarYaz(ilk.ust80, yBirim)} arası.`,
+        renk: MAVI,
+      });
+      kutular.push({
+        etiket: `Önümüzdeki ${gel.senaryo.adet} ${tm.adi}, ${gel.ortalamayla ? "ortalama" : "toplam"}`,
+        deger: tutarYaz(gel.senaryo.orta, yBirim),
+        alt: `Kötümser ${tutarYaz(gel.senaryo.kotu, yBirim)}, iyimser ${tutarYaz(gel.senaryo.iyi, yBirim)}.`,
+      });
+    }
+    if (getiriIc && egimDegeri !== null)
+      kutular.push({
+        etiket: `1 ${xTekil} daha`,
+        deger: farkYaz(egimDegeri, yBirim),
+        alt: egimAraligi
+          ? `Büyük ihtimalle ${farkYaz(egimAraligi.alt, yBirim)} ile ${farkYaz(egimAraligi.ust, yBirim)} arası.`
+          : `${getiriIc.metin.split(".")[0]}.`,
+        renk: MAVI,
+      });
+    if (a) {
+      const geride = a.satirlar.map((_, i) => i).filter((i) => a.fark[i] < -a.tipik);
+      const potansiyel = geride.reduce((t, i) => t - a.fark[i], 0);
+      if (geride.length && !azIyi)
+        kutular.push({
+          etiket: `Belirgin geride kalan ${geride.length} ${kucuk(kayitAdi)}`,
+          deger: farkYaz(potansiyel, yBirim),
+          alt: `Hepsi kendi ${kucuk(xAd)} düzeyinde beklenene gelse ${kucuk(yAd)} bu kadar artardı.`,
+          renk: TURUNCU,
+        });
+    }
+    if (onceki && kutular.length < 3 && onceki.toplam) {
+      const d = toplamY / onceki.toplam - 1;
+      kutular.push({
+        etiket: "Geçen rapordan bu yana",
+        deger: `${d >= 0 ? "+" : "-"}%${yaz(Math.abs(d) * 100, 1)}`,
+        alt: `Toplam ${kucuk(yAd)}, ${new Date(onceki.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} raporuna göre.`,
+      });
+    }
+    if (kutular.length < 3)
+      kutular.push({ etiket: "Veri", deger: `${n} ${kucuk(kayitAdi)}`, alt: `${g.kaynak}. Eksik değerli ${tablo.satirlar.length - n} satır hesaba katılmadı.` });
+    const kw = (W - K * 2 - 32) / 3;
+    kutular.slice(0, 3).forEach((k, i) => rakamKutusu(pdf, K + i * (kw + 16), y, kw, 118, k.etiket, k.deger, k.alt, k.renk));
+    y += 118 + 28;
+
+    // Ne yapmalı: en fazla 3 madde, her biri bir sayıya bağlı.
+    const maddeler: string[] = [];
+    if (gel && tm) {
+      const ilk = gel.tahmin[0];
+      maddeler.push(
+        `${tm.ilkUzun} planını ${tutarYaz(ilk.alt80, yBirim)} ile ${tutarYaz(ilk.ust80, yBirim)} aralığına göre yapın; stok ve kadro için alt ucu, hedef için en olası değeri (${tutarYaz(ilk.orta, yBirim)}) esas alın.`,
+      );
+    }
+    if (a)
+      for (const i of satirSlaytlari) {
+        if (maddeler.length >= 3) break;
+        const sa = a.aciklama(i);
+        const ilkNeden = sa.nedenler.find((x) => x.lehine);
+        if (sa.fark < 0)
+          maddeler.push(
+            ilkNeden
+              ? `${sa.etiket}: ${kucuk(ilkNeden.etken.ad)} ${degerYaz(ilkNeden.deger, ilkNeden.etken.birim)}, diğerlerinin ortalaması ${degerYaz(ilkNeden.digerOrt, ilkNeden.etken.birim)}. Önce bunun nedenine bakın; fark ${farkYaz(sa.fark, yBirim)}.`
+              : `${sa.etiket}: beklenenden ${farkYaz(sa.fark, yBirim)} geride ve verideki sütunlar nedenini açıklamıyor; kayıt ve yerindeki durum kontrol edilmeli.`,
+          );
+        else
+          maddeler.push(
+            ilkNeden
+              ? `${sa.etiket}: beklenenden ${farkYaz(sa.fark, yBirim)} iyi; en belirgin farkı ${kucuk(ilkNeden.etken.ad)} (${degerYaz(ilkNeden.deger, ilkNeden.etken.birim)}). Bu yönün diğer ${uyum(kayitlar, "e", "a")} taşınıp taşınamayacağına bakın.`
+              : `${sa.etiket}: beklenenden ${farkYaz(sa.fark, yBirim)} iyi; nasıl çalıştığı yerinde görülmeli.`,
+          );
+      }
+    if (maddeler.length) {
+      yazi(pdf, "Ne yapmalı?", K, y, 400, 16, METIN, true);
+      y += 26;
+      const satirH = (H - 52 - y) / Math.max(3, maddeler.length);
+      maddeler.slice(0, 3).forEach((m, i) => {
+        isaret(pdf, K, y + i * satirH, String(i + 1), MAVI);
+        yazi(pdf, m, K + 34, y + i * satirH + 3, W - K * 2 - 34, 12, METIN_2, false, 1.28);
+      });
+    }
+  }
+
+  // ---- 3. Sorular: bu sunum hangi sorulara cevap veriyor ----
   const sorular: { soru: string; cevap: string; renk: string }[] = [];
+  if (gel && tm)
+    sorular.push({
+      soru: `${GELECEK_ADI[gel.donem]} ${kucuk(yAd)} ne olur?`,
+      cevap: `${tm.baslik}. ${tm.ozet}`,
+      renk: MAVI,
+    });
   const ikinci = (b: string) => b.slice(b.indexOf(":") + 1).trim();
   for (const o of bilgiSlaytlari.filter((o) => o.tur === "getiri"))
     sorular.push({
@@ -626,7 +937,7 @@ export async function sunumIndir(g: SunumGirdi) {
       renk: MAVI,
     });
 
-  let no = 2;
+  no++;
   {
     const liste = sorular.slice(0, 8);
     let y = slayt(pdf, logo, {
@@ -645,6 +956,112 @@ export async function sunumIndir(g: SunumGirdi) {
       pdf.setLineWidth(0.5);
       if (i < liste.length - 1) pdf.line(K + 38, yy + satir - 6, W - K, yy + satir - 6);
     });
+  }
+
+  // ---- Gelecek tahmini ----
+  if (gel && tm) {
+    no++;
+    const ilk = gel.tahmin[0];
+    let y = slayt(pdf, logo, {
+      no,
+      etiket: "Gelecek tahmini",
+      baslik: `${tm.baslik}`,
+      alt: `${tm.ozet} ${tm.egilim}`,
+      kanit: g.icgoruler.find((o) => o.tur === "tahmin")?.kanit,
+    });
+    y += 18;
+    const solW = 580;
+    tahminGrafigi(pdf, gel, K, y, solW, H - 52 - y - 30, yBirim);
+    const sx = K + solW + 28;
+    const sw = W - K - sx;
+    let yy = y;
+    const kutu = (etiket: string, deger: string, alt: string, renk = METIN) => {
+      const altH = yaziYuksekligi(pdf, alt, sw - 32, 10.5, false, 1.25);
+      const kh = 70 + altH;
+      rakamKutusu(pdf, sx, yy, sw, kh, etiket, deger, alt, renk);
+      yy += kh + 10;
+    };
+    kutu(`${GELECEK_ADI[gel.donem]} (${ilk.etiket})`, tutarYaz(ilk.orta, yBirim), `${tutarYaz(ilk.alt80, yBirim)} ile ${tutarYaz(ilk.ust80, yBirim)} arası`, MAVI);
+    kutu(
+      `${gel.senaryo.adet} ${tm.adi} ${gel.ortalamayla ? "ortalaması" : "toplamı"}`,
+      tutarYaz(gel.senaryo.orta, yBirim),
+      `Kötümser ${tutarYaz(gel.senaryo.kotu, yBirim)}, iyimser ${tutarYaz(gel.senaryo.iyi, yBirim)}`,
+    );
+    yy += 4;
+    yazi(pdf, "Ne kadar güvenebiliriz?", sx, yy, sw, 12, METIN, true);
+    yy += 18;
+    yy += yazi(pdf, tm.guven, sx, yy, sw, 10, METIN_2, false, 1.28) + 8;
+    const notlar = [...(tm.kontrol ? [tm.kontrol] : []), ...tm.uyarilar];
+    for (const nt of notlar) {
+      const hh = yaziYuksekligi(pdf, nt, sw, 9.5, false, 1.28);
+      if (yy + hh > H - 50) break;
+      yy += yazi(pdf, nt, sx, yy, sw, 9.5, METIN_3, false, 1.28) + 5;
+    }
+    yazi(
+      pdf,
+      "Tahmin yalnızca geçmişteki desene dayanır; yeni şube, fiyat değişikliği, kampanya ya da ekonomideki ani değişiklikleri bilemez.",
+      K,
+      H - 62,
+      solW,
+      9.5,
+      METIN_3,
+    );
+  }
+
+  // ---- Geçen rapordan bu yana (TCMB ve Bank of England her raporda önceki tahminiyle yüzleşir) ----
+  if (onceki) {
+    no++;
+    const tarihYazi = new Date(onceki.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+    const d = onceki.toplam ? toplamY / onceki.toplam - 1 : 0;
+    const tutan =
+      onceki.tahmin && gel ? gel.seri.find((p) => p.no === onceki.tahmin!.no) ?? null : null;
+    let y = slayt(pdf, logo, {
+      no,
+      etiket: "Geçen rapordan bu yana",
+      baslik: tutan
+        ? `${onceki.tahmin!.etiket} için ${tutarYaz(onceki.tahmin!.orta, yBirim)} demiştik, gerçekleşen ${tutarYaz(tutan.y, yBirim)}`
+        : `Toplam ${kucuk(yAd)} geçen rapora göre %${yaz(Math.abs(d) * 100, 1)} ${d >= 0 ? "fazla" : "az"}`,
+      alt: `Karşılaştırma ${tarihYazi} tarihli raporla. Aynı dosya adı ve aynı iki sütun.`,
+    });
+    y += 28;
+    const satirlar: [string, string, string, string][] = [];
+    const deg = (a: number, b: number) => (a ? `${b >= a ? "+" : "-"}%${yaz(Math.abs(b / a - 1) * 100, 1)}` : "-");
+    satirlar.push(["Kayıt sayısı", yaz(onceki.n, 0), yaz(n, 0), deg(onceki.n, n)]);
+    satirlar.push([`Toplam ${kucuk(yAd)}`, degerYaz(onceki.toplam, yBirim), degerYaz(toplamY, yBirim), deg(onceki.toplam, toplamY)]);
+    satirlar.push([`${kayitAdi} başına ${kucuk(yAd)}`, degerYaz(onceki.ortalama, yBirim), degerYaz(toplamY / n, yBirim), deg(onceki.ortalama, toplamY / n)]);
+    if (onceki.getiri !== null && egimDegeri !== null)
+      satirlar.push([`1 ${xTekil} daha`, farkYaz(onceki.getiri, yBirim), farkYaz(egimDegeri, yBirim), deg(onceki.getiri, egimDegeri)]);
+    const kol = [K, K + 330, K + 520, K + 710];
+    pdf.setFont("Inter", "bold");
+    pdf.setFontSize(10);
+    pdf.setTextColor(METIN_3);
+    ["Ölçü", `Geçen rapor (${new Date(onceki.tarih).toLocaleDateString("tr-TR")})`, "Bu rapor", "Değişim"].forEach((b, i) =>
+      pdf.text(b, kol[i], y, { baseline: "top" }),
+    );
+    y += 22;
+    for (const sa of satirlar) {
+      pdf.setDrawColor(AYRAC);
+      pdf.setLineWidth(0.5);
+      pdf.line(K, y - 6, W - K, y - 6);
+      yazi(pdf, sa[0], kol[0], y + 2, 320, 14, METIN, true);
+      yazi(pdf, sa[1], kol[1], y + 2, 180, 14, METIN_2);
+      yazi(pdf, sa[2], kol[2], y + 2, 180, 14, METIN, true);
+      yazi(pdf, sa[3], kol[3], y + 2, 160, 14, sa[3].startsWith("-") ? TURUNCU : MAVI, true);
+      y += 36;
+    }
+    if (onceki.tahmin) {
+      y += 10;
+      const t = onceki.tahmin;
+      const metin = tutan
+        ? `Geçen rapor ${t.etiket} için ${tutarYaz(t.alt, yBirim)} ile ${tutarYaz(t.ust, yBirim)} arası (en olası ${tutarYaz(t.orta, yBirim)}) demişti. Gerçekleşen ${tutarYaz(tutan.y, yBirim)}: ${
+            tutan.y >= t.alt && tutan.y <= t.ust ? "aralığın içinde, tahmin tuttu." : "aralığın dışında. Bu dönemde beklenmedik bir şey olmuş olabilir; nedeni kontrol edilmeli."
+          }`
+        : `Geçen rapor ${t.etiket} için ${tutarYaz(t.orta, yBirim)} (büyük ihtimalle ${tutarYaz(t.alt, yBirim)} ile ${tutarYaz(t.ust, yBirim)} arası) tahmin etmişti. Bu dönemin verisi geldiğinde karşılaştırılacak.`;
+      pdf.setFillColor(ZEMIN);
+      const mh = yaziYuksekligi(pdf, metin, W - K * 2 - 32, 12.5);
+      pdf.roundedRect(K, y, W - K * 2, mh + 24, 8, 8, "F");
+      yazi(pdf, metin, K + 16, y + 12, W - K * 2 - 32, 12.5, METIN);
+    }
   }
 
   // ---- 3. Genel tablo: her nokta adıyla ----
@@ -1006,6 +1423,72 @@ export async function sunumIndir(g: SunumGirdi) {
     }
   }
 
+  // ---- Kalem kalem (Gartner tablolarındaki gibi: her grup için toplam, pay, verim ve beklenenden fark) ----
+  if (a && grupAdi) {
+    const gr = new Map<string, number[]>();
+    a.satirlar.forEach((sa, i) => {
+      if (!sa.grup || sa.grup === "(boş)") return;
+      gr.set(sa.grup, [...(gr.get(sa.grup) ?? []), i]);
+    });
+    const liste = [...gr.entries()]
+      .map(([ad, ix]) => {
+        const yT = ix.reduce((t, i) => t + a.satirlar[i].y, 0);
+        const xT = ix.reduce((t, i) => t + a.satirlar[i].x, 0);
+        // "Grup bazında" slaytıyla aynı ölçü: kayıtların beklenenden farkının ortalaması.
+        const oranlar = ix.filter((i) => a.beklenen[i] > 0).map((i) => a.fark[i] / a.beklenen[i]);
+        return { ad, n: ix.length, yT, pay: toplamY ? yT / toplamY : 0, verim: xT ? yT / xT : NaN, fark: oranlar.length ? ortalama(oranlar) : 0 };
+      })
+      .sort((p, q) => q.yT - p.yT);
+    if (liste.length >= 2 && liste.length <= 12) {
+      no++;
+      const enIyi = [...liste].filter((l) => l.n >= 3).sort((p, q) => q.fark - p.fark)[0] ?? liste[0];
+      let y = slayt(pdf, logo, {
+        no,
+        etiket: "Kalem kalem",
+        baslik: `En büyük pay ${liste[0].ad}: %${yaz(liste[0].pay * 100, 0)}. Beklenene göre en iyi ${enIyi.ad}`,
+        alt: `Her ${bulunma(kucuk(grupAdi))} toplam ${kucuk(yAd)}, toplamdaki payı, 1 ${xTekil} başına ${kucuk(yAd)} ve aynı ${kucuk(xAd)} ile beklenene göre fark. Büyükten küçüğe.`,
+      });
+      y += 24;
+      const kol = [K, K + 190, K + 260, K + 430, K + 540, K + 700];
+      pdf.setFont("Inter", "bold");
+      pdf.setFontSize(10);
+      pdf.setTextColor(METIN_3);
+      [grupAdi, "Kayıt", `Toplam ${kucuk(yAd)}`, "Pay", `1 ${xTekil} başına`, "Beklenene göre"].forEach((b, i) =>
+        pdf.text(b, kol[i], y, { baseline: "top" }),
+      );
+      y += 20;
+      const satirH = Math.min(30, (H - 60 - y) / liste.length);
+      for (const l of liste) {
+        pdf.setDrawColor(AYRAC);
+        pdf.setLineWidth(0.5);
+        pdf.line(K, y - 5, W - K, y - 5);
+        const soluk = l.n < 3;
+        yazi(pdf, l.ad, kol[0], y + 2, 180, 12.5, soluk ? METIN_3 : METIN, !soluk);
+        yazi(pdf, String(l.n), kol[1], y + 2, 60, 12.5, METIN_2);
+        yazi(pdf, degerYaz(l.yT, yBirim), kol[2], y + 2, 160, 12.5, METIN);
+        // Pay çubuğu
+        pdf.setFillColor(ZEMIN);
+        pdf.roundedRect(kol[3], y + 4, 60, 8, 2, 2, "F");
+        pdf.setFillColor(MAVI);
+        pdf.roundedRect(kol[3], y + 4, Math.max(2, 60 * l.pay), 8, 2, 2, "F");
+        yazi(pdf, `%${yaz(l.pay * 100, 0)}`, kol[3] + 66, y + 2, 50, 12.5, METIN_2);
+        yazi(pdf, isFinite(l.verim) ? degerYaz(l.verim, yBirim) : "-", kol[4], y + 2, 150, 12.5, METIN);
+        yazi(
+          pdf,
+          `${l.fark >= 0 ? "+" : "-"}%${yaz(Math.abs(l.fark) * 100, 0)}`,
+          kol[5],
+          y + 2,
+          120,
+          12.5,
+          soluk ? METIN_3 : l.fark >= 0 ? MAVI : TURUNCU,
+          true,
+        );
+        y += satirH;
+      }
+      yazi(pdf, "Soluk satırlar 3'ten az kayıtlı; oradaki fark tesadüf olabilir.", K, Math.min(y + 6, H - 56), 600, 9.5, METIN_3);
+    }
+  }
+
   // ---- Yerlere göre (grup) ----
   if (a && grupAdi) {
     const gruplar = new Map<string, number[]>();
@@ -1104,6 +1587,75 @@ export async function sunumIndir(g: SunumGirdi) {
       yazi(pdf, not, K + 16, ny + 12, W - K * 2 - 32, 10.5, METIN_2);
     }
   }
+
+  // ---- Kapsam (NRF'nin "tahmine neler dâhil" sayfası gibi): neyi kapsıyor, neyi kapsamıyor, kanıt dereceleri ----
+  {
+    no++;
+    let y = slayt(pdf, logo, {
+      no,
+      etiket: "Kapsam",
+      baslik: "Bu rapor neyi kapsıyor, neyi kapsamıyor?",
+    });
+    y += 26;
+    const yarim = (W - K * 2 - 40) / 2;
+    const kapsar = [
+      `${g.kaynak}: ${n} ${kucuk(kayitAdi)}${tablo.satirlar.length > n ? `; eksik değerli ${tablo.satirlar.length - n} satır hesaba katılmadı` : ""}.`,
+      `Karşılaştırılan iki sütun: ${xTam} ve ${yTam}.${grupAdi ? ` Gruplar: ${grupAdi}.` : ""}`,
+      `Nedenler için kullanılan diğer sütunlar: ${a && a.etkenler.length ? a.etkenler.map((e) => e.ad).join(", ") : "yok"}.`,
+      ...(gel
+        ? [`Gelecek tahmini: ${gel.zamanAdi} sütununa göre ${gel.seri.length} ${DONEM_ADI[gel.donem]} veri, ${gel.tahmin.length} ${DONEM_ADI[gel.donem]} ileri.`]
+        : []),
+    ];
+    const kapsamaz = [
+      "Veride olmayan etkenler: fiyat, rakip, hava, ekonomi, kampanya takvimi. Bunlar bilinmeden sonuçlar okunmamalı.",
+      gel
+        ? "Tahmin geçmişteki desenin sürdüğünü varsayar; ani bir değişikliği önceden göremez."
+        : "Veri tek bir dönemin fotoğrafı: zaman sütunu (ay, hafta, tarih) olmadığı için gelecek tahmini yapılmadı. Aylık veriyle yüklenirse rapora tahmin eklenir.",
+      "Birlikte değişmek sebep olmak demek değildir. Nedenler verideki birlikteliklerdir; kesin sebep yerinde görülür.",
+      "Rakamlar yuvarlanmıştır; aralıklar “büyük ihtimalle” demektir, kesin sınır değildir.",
+    ];
+    const liste = (baslik: string, maddeler: string[], x: number, renk: string) => {
+      let yy = y;
+      yazi(pdf, baslik, x, yy, yarim, 15, METIN, true);
+      yy += 26;
+      for (const m of maddeler) {
+        pdf.setFillColor(renk);
+        pdf.circle(x + 4, yy + 7, 3, "F");
+        yy += yazi(pdf, m, x + 16, yy, yarim - 16, 11.5, METIN_2, false, 1.3) + 10;
+      }
+      return yy;
+    };
+    const y1 = liste("Kapsıyor", kapsar, K, MAVI);
+    const y2 = liste("Kapsamıyor", kapsamaz, K + yarim + 40, TURUNCU);
+    let yy = Math.max(y1, y2) + 10;
+    const dereceler: [Kanit, string][] = [
+      ["guclu", "Tesadüf ihtimali %1'in altında ya da fark olağan dalgalanmanın çok dışında."],
+      ["orta", "Tesadüf ihtimali %5'in altında."],
+      ["isaret", "Veri az ya da fark olağan dalgalanmaya yakın; sonraki raporda da sürüyor mu bakılmalı."],
+      ["olcum", "Hesap değil, sayım (ör. pay, sıralama)."],
+    ];
+    if (yy + 30 + dereceler.length * 20 < H - 44) {
+      yazi(pdf, "Kanıt dereceleri", K, yy, 400, 13, METIN, true);
+      yy += 22;
+      for (const [k, m] of dereceler) {
+        yazi(pdf, KANIT_ADI[k], K, yy, 120, 11, k === "guclu" ? MAVI : METIN, true);
+        yazi(pdf, m, K + 120, yy, W - K * 2 - 120, 11, METIN_2);
+        yy += 20;
+      }
+    }
+  }
+
+  // Bu raporun özeti, sonraki raporda "geçen rapordan bu yana" kıyası için saklanır.
+  gecmisYaz(gecmisAnahtar, {
+    tarih: new Date().toISOString(),
+    n,
+    toplam: toplamY,
+    ortalama: toplamY / Math.max(1, n),
+    getiri: egimDegeri,
+    tahmin: gel
+      ? { no: gel.tahmin[0].no, etiket: gel.tahmin[0].etiket, orta: gel.tahmin[0].orta, alt: gel.tahmin[0].alt80, ust: gel.tahmin[0].ust80 }
+      : null,
+  });
 
   // İlk boş sayfa (jsPDF açılışta bir sayfa ekler) kapak oldu; sonraki slaytlar addPage ile geldi.
   altBilgi(pdf, `${g.kaynak}, ${n} kayıt`);

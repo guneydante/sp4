@@ -34,7 +34,9 @@ import Pano from "./Pano";
 import KartYigini from "./KartYigini";
 import RaporAyarlari, { type MarkaBilgi } from "./RaporAyarlari";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
-import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
+import { KANIT_ADI, oneCikanlar, type Icgoru } from "@/lib/icgoru";
+import { GELECEK_ADI, gelecekTahmini } from "@/lib/gelecek";
+import GelecekTahmini, { tahminMetinleri, yuvarla } from "./GelecekTahmini";
 import {
   AkisYazi,
   Belir,
@@ -55,6 +57,7 @@ import {
   WarningCircleIcon,
   RankingIcon,
   ChartLineDownIcon,
+  CalendarDotsIcon,
   XIcon,
 } from "@phosphor-icons/react";
 
@@ -244,6 +247,7 @@ function Secim({
 }
 
 const ICGORU_IKON: Record<Icgoru["tur"], React.ReactNode> = {
+  tahmin: <CalendarDotsIcon size={18} weight="fill" />,
   getiri: <TrendUpIcon size={18} weight="bold" />,
   iyi: <StarIcon size={18} weight="fill" />,
   grup: <MapPinIcon size={18} weight="fill" />,
@@ -325,6 +329,19 @@ function OneCikanlar({
                     >
                       {o.baslik}
                     </span>
+                    {o.kanit && (
+                      <span
+                        className={`mt-1 inline-block rounded-[4px] px-1.5 py-px text-[11px] font-medium ${
+                          o.kanit === "guclu"
+                            ? "bg-vurgu-zemin text-vurgu"
+                            : o.kanit === "isaret"
+                              ? "bg-dolgu text-metin-3"
+                              : "bg-dolgu text-metin-2"
+                        }`}
+                      >
+                        {KANIT_ADI[o.kanit]}
+                      </span>
+                    )}
                     <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
                       {o.metin}
                     </span>
@@ -532,7 +549,10 @@ export default function Analiz({
     [xs, ys, yeterli],
   );
 
-  const icgoruler = useMemo(
+  // Zaman sütunu (ay, tarih) varsa seçili "ne alıyorsunuz" sütununun gelecek tahmini.
+  const gelecek = useMemo(() => gelecekTahmini(tablo, yK), [tablo, yK]);
+
+  const icgorulerTemel = useMemo(
     () =>
       yeterli && xK !== yK
         ? oneCikanlar(
@@ -546,6 +566,31 @@ export default function Analiz({
         : [],
     [veri, yeterli, xK, yK, xAdi, yAdi, grupK, etiketK, tablo],
   );
+  // Gelecek tahmini varsa öne çıkanların başına geçer: okur önce "ne olacak?" sorusunun cevabını görür.
+  const icgoruler = useMemo(() => {
+    if (gelecek.durum !== "tamam") return icgorulerTemel;
+    const m = tahminMetinleri(gelecek);
+    const ilk = gelecek.tahmin[0];
+    const iyiModel =
+      gelecek.yontem === "model" && !!gelecek.deneme && gelecek.deneme.modelHata < gelecek.deneme.safHata;
+    const o: Icgoru = {
+      tur: "tahmin",
+      kanit: !iyiModel || gelecek.seri.length < 12 ? "isaret" : gelecek.seri.length >= 24 ? "guclu" : "orta",
+      baslik: `${GELECEK_ADI[gelecek.donem]} (${ilk.etiket}): ${yuvarla(ilk.orta)}${m.birim ? ` ${m.birim}` : ""} ${m.adK} bekleniyor`,
+      metin: `Büyük ihtimalle ${yuvarla(ilk.alt80)} ile ${yuvarla(ilk.ust80)} arası.${
+        gelecek.yillik
+          ? ` Geçen yılın aynı dönemine göre %${Math.abs(gelecek.yillik.oran * 100).toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ${gelecek.yillik.oran >= 0 ? "fazla" : "az"}.`
+          : ""
+      }`,
+      nasil: m.guven,
+    };
+    // Mevsimli zaman verisinde "beklenenin üstünde/altında" kayıtlar çoğunlukla mevsimdir (ör. her aralık yüksek);
+    // bunları ayrı bulgu gibi göstermek yanıltır, o yüzden çıkarılır. Mevsim, tahmin kartında anlatılıyor.
+    const temel = gelecek.mevsimli
+      ? icgorulerTemel.filter((x) => x.tur !== "iyi" && x.tur !== "dikkat")
+      : icgorulerTemel;
+    return [o, ...temel].slice(0, 5);
+  }, [gelecek, icgorulerTemel]);
 
   // Seçili bulgu artık yoksa (ör. sütun değişti) vurgu kendiliğinden kalkar.
   const aktifIcgoru =
@@ -753,6 +798,7 @@ export default function Analiz({
         kaynak,
         svg: svgRef.current,
         marka,
+        gelecek,
       });
     } finally {
       setHazirlaniyor(null);
@@ -1120,6 +1166,11 @@ export default function Analiz({
         >
           {ekleHata}
         </p>
+      )}
+      {gelecek.durum !== "yok" && (
+        <Degisim gecis={gecis} sira={0} className="2xl:col-span-3">
+          <GelecekTahmini sonuc={gelecek} />
+        </Degisim>
       )}
       {dosyalar.length > 1 && (
         <div className="2xl:col-span-3">

@@ -2,10 +2,24 @@
  * İlk bakışta okunacak kısa bulgular ("Öne çıkanlar").
  * Her cümle veriden hesaplanır; zayıf kanıtta cümle yumuşatılır ya da hiç gösterilmez.
  */
-import { ortalama, regresyon, tIkiKuyrukP, varyans } from "./istatistik";
+import { ortalama, regresyon, tIkiKuyrukP, tKritik, varyans } from "./istatistik";
+
+/**
+ * Kanıt gücü (Bank of England ve TCMB raporlarındaki gibi her bulgunun ne kadar sağlam olduğu söylenir):
+ * guclu: tesadüf ihtimali %1'in altında ya da fark olağan dalgalanmanın çok dışında.
+ * orta: tesadüf ihtimali %5'in altında. isaret: az veri, ilk işaret. olcum: hesap değil, sayım.
+ */
+export type Kanit = "guclu" | "orta" | "isaret" | "olcum";
+export const KANIT_ADI: Record<Kanit, string> = {
+  guclu: "Güçlü kanıt",
+  orta: "Orta kanıt",
+  isaret: "İlk işaret",
+  olcum: "Ölçüm",
+};
 
 export type Icgoru = {
-  tur: "getiri" | "iyi" | "grup" | "dikkat" | "sira" | "esik";
+  tur: "tahmin" | "getiri" | "iyi" | "grup" | "dikkat" | "sira" | "esik";
+  kanit?: Kanit;
   baslik: string;
   metin: string;
   /** "Nasıl hesaplandı?" açıklaması, 1-2 sade cümle. */
@@ -62,10 +76,13 @@ export function oneCikanlar(
   // 1) Aksiyon: bir birim daha ne getirir?
   const egim = reg.hata ? null : reg.katsayilar[1];
   if (egim && egim.p < 0.05) {
+    const q = tKritik(0.05, n - 2) * egim.stdHata;
+    const isaretli = (v: number) => `${v >= 0 ? "+" : "-"}${yaz(Math.abs(v))}`;
     sonuc.push({
       tur: "getiri",
+      kanit: egim.p < 0.01 ? "guclu" : "orta",
       baslik: `1 ${xTekil} daha: ${egim.deger > 0 ? "+" : "−"}${yaz(Math.abs(egim.deger))}${birim} ${yK}`,
-      metin: `Verideki ${n} ${ad} için ortalama etki.`,
+      metin: `Büyük ihtimalle ${isaretli(egim.deger - q)} ile ${isaretli(egim.deger + q)}${birim} arası. Verideki ${n} ${ad} için ortalama etki.`,
       nasil: `Bütün noktalara en uygun düz çizgi çizildi. Çizginin eğimi, ${xTekil} 1 arttığında ${yK} ortalama ne kadar değiştiğini gösterir.`,
     });
   }
@@ -83,6 +100,7 @@ export function oneCikanlar(
       if (m0 > 0 && xYari > xMin && xYari < xMax) {
         sonuc.push({
           tur: "esik",
+          kanit: q.katsayilar[2].p < 0.01 ? "guclu" : "orta",
           baslik: `${yaz(xYari, 0)} ${xTekil} sonrası her ekleme yarı getiriyor`,
           metin: `Küçük yerlerde 1 ${xTekil} ${yaz(m0)}${birim} getiriyor, sonra bu azalıyor.`,
           nasil: `Düz çizgi yerine bükülebilen bir eğri denendi ve bükülme anlamlı çıktı. Eğrinin eğimi ${yaz(xYari, 0)} civarında baştakinin yarısına iniyor.`,
@@ -108,11 +126,18 @@ export function oneCikanlar(
     );
     const gecerli = sapma.filter((d) => isFinite(d.oran));
     const enIyi = [...gecerli].sort((a, b) => b.art - a.art)[0];
+    // Fark, tipik sapmanın 2 katını aşıyorsa olağan dalgalanmanın dışında sayılır.
+    const olagan = (art: number) =>
+      Math.abs(art) >= 2 * ss
+        ? " Fark olağan dalgalanmanın dışında."
+        : " Fark olağan dalgalanmaya yakın; sonraki dönemde de sürüyor mu bakılmalı.";
+    const zKanit = (art: number): Kanit => (Math.abs(art) >= 2.5 * ss ? "guclu" : Math.abs(art) >= 2 * ss ? "orta" : "isaret");
     if (enIyi && enIyi.art > 1.5 * ss && enIyi.oran >= 0.1) {
       sonuc.push({
         tur: "iyi",
+        kanit: zKanit(enIyi.art),
         baslik: `${enIyi.s.etiket} beklenenin ${yuzde(enIyi.oran)} üstünde`,
-        metin: `${yaz(enIyi.s.x, 0)} ${xTekil} ile ${yaz(enIyi.s.y)}${birim}; beklenen ${yaz(enIyi.bek)}${birim}.`,
+        metin: `${yaz(enIyi.s.x, 0)} ${xTekil} ile ${yaz(enIyi.s.y)}${birim}; beklenen ${yaz(enIyi.bek)}${birim}.${olagan(enIyi.art)}`,
         nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enIyi.s.etiket} bu beklentiyi en çok aşan ${ad}.`,
         noktalar: [enIyi.i],
       });
@@ -123,6 +148,7 @@ export function oneCikanlar(
     if (geride.length >= 2) {
       sonuc.push({
         tur: "dikkat",
+        kanit: "orta",
         baslik: `${geride.length} ${ad} beklenenin %30'dan fazla altında`,
         metin: geride
           .slice(0, 4)
@@ -137,8 +163,9 @@ export function oneCikanlar(
       if (enZayif && enZayif.art < -1.5 * ss && enZayif.oran <= -0.1) {
         sonuc.push({
           tur: "dikkat",
+          kanit: zKanit(enZayif.art),
           baslik: `${enZayif.s.etiket} beklenenin ${yuzde(enZayif.oran)} altında`,
-          metin: `${yaz(enZayif.s.x, 0)} ${xTekil} ile ${yaz(enZayif.s.y)}${birim}; beklenen ${yaz(enZayif.bek)}${birim}.`,
+          metin: `${yaz(enZayif.s.x, 0)} ${xTekil} ile ${yaz(enZayif.s.y)}${birim}; beklenen ${yaz(enZayif.bek)}${birim}.${olagan(enZayif.art)}`,
           nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enZayif.s.etiket} bu beklentinin en çok altında kalan ${ad}.`,
           noktalar: [enZayif.i],
         });
@@ -158,6 +185,7 @@ export function oneCikanlar(
     if (pay >= beklenenPay * 1.3) {
       sonuc.push({
         tur: "sira",
+        kanit: "olcum",
         baslik: `En yüksek 3 ${ad}: toplam ${yK} içinde pay ${yuzde(pay)}`,
         metin: `${ust.map((d) => d.s.etiket).join(", ")}. Eşit dağılsaydı pay ${yuzde(beklenenPay)} olurdu.`,
         nasil: `${n} ${ad} ${yK} değerine göre sıralandı. İlk 3'ünün toplamı, hepsinin toplamına bölündü.`,
@@ -187,6 +215,7 @@ export function oneCikanlar(
       if (fark >= 0.05 && p < 0.05) {
         sonuc.push({
           tur: "grup",
+          kanit: p < 0.01 ? "guclu" : "orta",
           baslik: `${grup}: ${xTekil} başına ${yK} ${yuzde(fark)} daha yüksek`,
           metin: `${grup}: ${yaz(a)}${birim}. Diğerleri: ${yaz(b)}${birim}.`,
           nasil: `Her ${ad} için ${yK} ${xTekil} sayısına bölündü, sonra ${kucukHarf(grupAdi)} bazında ortalaması alındı. Farkın tesadüf olma ihtimali %5'in altında.`,
@@ -196,7 +225,13 @@ export function oneCikanlar(
     }
   }
 
+  // Az veride (15 kayıttan az) kanıt bir kademe düşer.
+  if (n < 15)
+    for (const o of sonuc)
+      if (o.kanit === "guclu") o.kanit = "orta";
+      else if (o.kanit === "orta") o.kanit = "isaret";
   const sira: Icgoru["tur"][] = [
+    "tahmin",
     "getiri",
     "iyi",
     "grup",

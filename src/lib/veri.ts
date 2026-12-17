@@ -195,6 +195,44 @@ Seyhan;5,6;9,7;22;14
 Alsancak;7,4;6,8;26;19
 Pendik;6,1;8,2;17;24`;
 
+/** Gelecek tahminini göstermek için üçüncü örnek: zincirin aylık toplamları (Ocak 2024 ile Kasım 2026 arası). */
+export const ORNEK_VERI_3 = `Ay;Personel sayısı;Satış (bin ₺);Kampanya bütçesi (bin ₺)
+Ocak 2024;232;5331;437
+Şubat 2024;231;5096;400
+Mart 2024;234;5811;525
+Nisan 2024;233;6169;532
+Mayıs 2024;235;6407;534
+Haziran 2024;237;6073;488
+Temmuz 2024;233;5789;478
+Ağustos 2024;237;6343;508
+Eylül 2024;238;6082;557
+Ekim 2024;238;6741;591
+Kasım 2024;236;7058;648
+Aralık 2024;239;8375;872
+Ocak 2025;241;5788;503
+Şubat 2025;242;5725;463
+Mart 2025;240;6659;551
+Nisan 2025;240;6710;602
+Mayıs 2025;243;7150;671
+Haziran 2025;242;6819;583
+Temmuz 2025;245;6622;585
+Ağustos 2025;248;6778;636
+Eylül 2025;247;7110;612
+Ekim 2025;245;7319;643
+Kasım 2025;250;7656;761
+Aralık 2025;248;8896;953
+Ocak 2026;249;6632;530
+Şubat 2026;252;6197;501
+Mart 2026;251;6968;645
+Nisan 2026;252;7298;650
+Mayıs 2026;253;7674;658
+Haziran 2026;253;7476;670
+Temmuz 2026;254;7196;643
+Ağustos 2026;257;7654;661
+Eylül 2026;253;7434;695
+Ekim 2026;253;7868;715
+Kasım 2026;258;8481;860`;
+
 /**
  * Seçilen dosyaları ayrı ayrı okur; her dosya karoselde ayrı bir kart olur.
  * Grafik için en az iki sayı sütunu ve 3 satırı olmayan dosya hata verir.

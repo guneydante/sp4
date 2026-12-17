@@ -46,14 +46,14 @@ function dalga(e: PointerEvent<HTMLElement>) {
 /* Iconly "Arrow Right" (bulk): gövde soluk, uç dolu */
 function Ok() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden className="boop-ok">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden className="boop-ok">
       <rect x="3" y="11.1" width="11" height="1.8" rx="0.9" fill="currentColor" opacity="0.4" />
       <path d="M13.4 5.9c0-.7.8-1.1 1.4-.7l6.1 5.3c.6.5.6 1.4 0 1.9l-6.1 5.3c-.6.4-1.4 0-1.4-.7V5.9z" fill="currentColor" />
     </svg>
   );
 }
 
-const KENAR = 10; // bükülmenin olduğu kenar şeridi (px)
+const KENAR = 14; // bükülmenin olduğu kenar şeridi (px)
 const KOSE = 16;
 
 /** Düğme boyunda kırılma haritası: kırmızı yatay, mavi dikey kayma; orta nötr. */

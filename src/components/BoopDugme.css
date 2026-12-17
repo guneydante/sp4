@@ -1,4 +1,6 @@
-/* Şeffaf cam düğme (BoopDugme.tsx), iOS "Liquid Glass" gibi. Çerçeve ve
+/* Şeffaf cam düğme (BoopDugme.tsx), iOS "Liquid Glass" gibi. Biçim Figma
+   "Glassboopism" kapağındaki "Interactive" bloğundan: yaklaşık 3,7'ye 1 enli
+   kalın blok, az yuvarlak köşe, büyük kalın yazı, sağda ok. Çerçeve ve
    sütlü dolgu yok: kenar sadece ince ışıkla belli olur (üstte parlama, altta
    koyuluk). Bükülme (kırılma) BoopDugme.tsx'teki SVG filtresiyle eklenir;
    buradaki backdrop-filter onu desteklemeyen tarayıcılar için yedek. */
@@ -9,9 +11,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  height: 48px;
-  padding: 12px 12px 12px 32px;
+  gap: 16px;
+  height: 80px;
+  padding: 0 22px 0 32px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.015);
   -webkit-backdrop-filter: blur(0.4px) saturate(1.7) brightness(1.08);
@@ -23,9 +25,10 @@
     inset 0 -8px 14px -10px rgba(0, 0, 0, 0.25),
     0 8px 18px -8px rgba(0, 0, 0, 0.35);
   color: #fff;
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 800;
-  line-height: 24px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
   -webkit-tap-highlight-color: transparent;

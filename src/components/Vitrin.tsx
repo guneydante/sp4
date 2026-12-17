@@ -192,10 +192,10 @@ export default function Vitrin({
             {...giris(3)}
             className="mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
           >
-            <CamDugme onClick={onDosya} className="w-full sm:w-[264px]">
+            <CamDugme onClick={onDosya} className="w-full sm:w-[320px]">
               Dosya yükle
             </CamDugme>
-            <CamDugme onClick={onOrnek} className="w-full sm:w-[264px]">
+            <CamDugme onClick={onOrnek} className="w-full sm:w-[320px]">
               Örnek veriyle dene
             </CamDugme>
             <CamDugme
@@ -204,7 +204,7 @@ export default function Vitrin({
                 e.preventDefault();
                 git("/test");
               }}
-              className="w-full sm:w-[264px]"
+              className="w-full sm:w-[320px]"
             >
               İşinde ne kadar iyisin?
             </CamDugme>

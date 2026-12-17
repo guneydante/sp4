@@ -229,3 +229,8 @@ Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu
 - 2026-12-16: Cam ikonlar (CamIkon) ve tum dugmelerin yeni sivi cami kullanici begenmedigi icin geri alindi. Sivi metal cizgi duzeltmesi kaldi: gecis vitrinin %75'ine (kisa vitrin %85), bantlarin %90'ina yayiliyor, bant alti bosluk buyuk, bolum zemini bg-zemin.
 
 - 2026-12-16: Cam ikonlar ve tum dugmelerin canli cami geri alindi, sivi metal cizgi duzeltmesi kaldi. Vitrindeki uc dugme deneme olarak Figma 'Glassboopism' dugmesi (BoopDugme.tsx/.css): yuvarlak koseli cok seffaf cam (dolgu %6, ustunde %18), ince beyaz kenar, sagda ok, basinca isik dalgasi.
+
+## Arkada ikinci grafik kartı (2026-12-17)
+- Analizdeki grafik kartının arkasında ikinci bir kart durur (KartYigini.tsx). Arkadaki grafik: aynı sonuç sütunu (ör. Aylık satış) ile ona en güçlü bağı olan başka bir sayı sütunu (örnek veride Günlük ziyaretçi). Üçüncü sayı sütunu yoksa tek kart kalır.
+- Kart başlığının yanındaki "Diğer grafik" tuşu ya da arkadaki karta tıklamak kartların yerini değiştirir. Sütun seçimleri, öne çıkanlar, "Bir birim daha ne getirir?", pano ve sekmeler öndeki grafiğe göre yenilenir ve süzülerek gelir. Seçimler her kart için ayrı saklanır.
+- Hareket, kullanıcının verdiği Figma örneğinden (Modern Card Animation, Frame 1): arkadaki kart hafif dönük (-2 derece) ve yarı saydam; değişimde öndeki kart aşağı kayıp solar, arkadaki dönüp düzelerek öne gelir (0,9 sn, ease-in-out). Üstüne kartın yüzeyinden çapraz geçen ışık yansıması eklendi. 3B yok.

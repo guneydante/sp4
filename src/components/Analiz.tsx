@@ -29,6 +29,7 @@ import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
 import Pano from "./Pano";
+import KartYigini, { type YiginKontrol } from "./KartYigini";
 import RaporAyarlari, { type MarkaBilgi } from "./RaporAyarlari";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
@@ -52,6 +53,7 @@ import {
   RankingIcon,
   ChartLineDownIcon,
   XIcon,
+  CardsIcon,
 } from "@phosphor-icons/react";
 
 const SERI = ["var(--seri-1)", "var(--seri-2)", "var(--seri-3)"];
@@ -75,6 +77,45 @@ const SEKMELER: { id: Sekme; ad: string }[] = [
 
 const yuzdeYaz = (v: number, b = 0) =>
   isFinite(v) ? `%${(v * 100).toFixed(b).replace(".", ",")}` : "-";
+
+/**
+ * Yığındaki iki grafik: ilk iki sayı sütunu ve arkada, aynı sonuç sütununa
+ * (ör. aylık satış) en güçlü bağı olan başka bir sayı sütunu. Üçüncü bir
+ * sayı sütunu yoksa tek kart kalır.
+ */
+function grafikCiftleri(
+  tablo: Tablo,
+  sayisal: number[],
+): { x: number; y: number }[] {
+  const x0 = sayisal[0] ?? 0;
+  const y0 = sayisal[1] ?? sayisal[0] ?? 0;
+  let en = -1;
+  let enR = -1;
+  for (const k of sayisal) {
+    if (k === x0 || k === y0) continue;
+    const a: number[] = [];
+    const b: number[] = [];
+    for (const s of tablo.satirlar) {
+      const u = sayiOku(s[k]);
+      const v = sayiOku(s[y0]);
+      if (u === null || v === null) continue;
+      a.push(u);
+      b.push(v);
+    }
+    if (a.length < 3) continue;
+    const r = Math.abs(pearson(a, b).r);
+    if (isFinite(r) && r > enR) {
+      enR = r;
+      en = k;
+    }
+  }
+  return en < 0
+    ? [{ x: x0, y: y0 }]
+    : [
+        { x: x0, y: y0 },
+        { x: en, y: y0 },
+      ];
+}
 
 // ---------- Ortak parçalar ----------
 
@@ -280,13 +321,16 @@ function OneCikanlar({
 function Dugme({
   onClick,
   children,
+  title,
 }: {
   onClick: () => void;
   children: React.ReactNode;
+  title?: string;
 }) {
   return (
     <button
       onClick={onClick}
+      title={title}
       className="bas inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-vurgu-zemin px-3.5 py-1.5 text-[13px] font-medium text-vurgu hover:brightness-95"
     >
       {children}
@@ -350,8 +394,25 @@ export default function Analiz({
     [tablo, sayisalKolonlar],
   );
 
-  const [xK, setXK] = useState(sayisalKolonlar[0] ?? 0);
-  const [yK, setYK] = useState(sayisalKolonlar[1] ?? sayisalKolonlar[0] ?? 0);
+  // İki grafik kartı üst üste: öndeki analiz edilir, arkadaki bir tuşla öne gelir.
+  const [ciftler, setCiftler] = useState(() =>
+    grafikCiftleri(tablo, sayisalKolonlar),
+  );
+  const [onde, setOnde] = useState(0);
+  const [gecis, setGecis] = useState(0);
+  const yiginRef = useRef<YiginKontrol>(null);
+  const xK = ciftler[onde].x;
+  const yK = ciftler[onde].y;
+  const setXK = (v: number) =>
+    setCiftler((c) => c.map((p, i) => (i === onde ? { ...p, x: v } : p)));
+  const setYK = (v: number) =>
+    setCiftler((c) => c.map((p, i) => (i === onde ? { ...p, y: v } : p)));
+  const arkaCift = ciftler.length > 1 ? ciftler[1 - onde] : null;
+  function kartlariDegistir() {
+    setOnde((o) => 1 - o);
+    setGecis((g) => g + 1);
+    setSeciliIcgoru(null);
+  }
   const [grupK, setGrupK] = useState(() => {
     const aday = metinKolonlar.find((k) => {
       const farkli = new Set(tablo.satirlar.map((s) => s[k])).size;
@@ -503,6 +564,38 @@ export default function Analiz({
       : ilk;
   }, [grupSirasi]);
 
+  const arka = useMemo(() => {
+    if (!arkaCift) return null;
+    const nk: Nokta[] = [];
+    const ax: number[] = [];
+    const ay: number[] = [];
+    tablo.satirlar.forEach((s, i) => {
+      const x = sayiOku(s[arkaCift.x]);
+      const y = sayiOku(s[arkaCift.y]);
+      if (x === null || y === null) return;
+      const grup = grupK >= 0 ? s[grupK] || "(boş)" : "";
+      ax.push(x);
+      ay.push(y);
+      nk.push({
+        id: i,
+        x,
+        y,
+        etiket: etiketK >= 0 && s[etiketK] ? s[etiketK] : `Satır ${i + 1}`,
+        grup: grupK >= 0 ? grup : undefined,
+        renk: grupK >= 0 ? (grupRenk.get(grup) ?? DIGER) : SERI[0],
+        gizli: !!aktifFiltre && grup !== aktifFiltre,
+      });
+    });
+    if (nk.length < 3) return null;
+    const r = regresyon(ax, ay, "dogrusal");
+    return {
+      noktalar: nk,
+      xAdi: tablo.kolonlar[arkaCift.x],
+      yAdi: tablo.kolonlar[arkaCift.y],
+      egri: r.hata ? undefined : r.tahmin,
+    };
+  }, [arkaCift, tablo, grupK, etiketK, grupRenk, aktifFiltre]);
+
   if (sayisalKolonlar.length < 2) {
     return (
       <Kart className="p-6">
@@ -636,13 +729,13 @@ export default function Analiz({
       className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start"
     >
       {icgoruler.length > 0 && (
-        <div className="2xl:col-start-1 2xl:row-start-1">
+        <Degisim key={gecis} ilk={gecis === 0} sira={0} className="2xl:col-start-1 2xl:row-start-1">
           <OneCikanlar
             liste={icgoruler}
             secili={aktifIcgoru?.baslik ?? null}
             onSec={icgoruSec}
           />
-        </div>
+        </Degisim>
       )}
       {/* Neyi neyle karşılaştırıyoruz */}
       <Belir
@@ -707,6 +800,28 @@ export default function Analiz({
             className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
           >
             <Belir sira={1}>
+              <KartYigini
+                kontrolRef={yiginRef}
+                onDegistir={kartlariDegistir}
+                arka={
+                  arka && (
+                    <div className="p-4 sm:p-6">
+                      <h2 className="mb-3 text-[20px] font-semibold leading-snug tracking-tight">
+                        {arka.xAdi} ve {arka.yAdi}
+                      </h2>
+                      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
+                        <SacilimGrafigi
+                          yukseklik={460}
+                          noktalar={arka.noktalar}
+                          xAdi={arka.xAdi}
+                          yAdi={arka.yAdi}
+                          egri={arka.egri}
+                        />
+                      </div>
+                    </div>
+                  )
+                }
+                on={
               <Kart className="p-4 sm:p-6">
                 <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
                   <div className="min-w-0">
@@ -818,7 +933,16 @@ export default function Analiz({
                       )}
                     </div>
                   </div>
-                  <div data-rapor-gizle className="ml-auto flex gap-2">
+                  <div data-rapor-gizle className="ml-auto flex flex-wrap gap-2">
+                    {arka && (
+                      <Dugme
+                        onClick={() => yiginRef.current?.degistir()}
+                        title={`Arkadaki grafiği öne getir: ${arka.xAdi} ve ${arka.yAdi}`}
+                      >
+                        <CardsIcon size={14} weight="bold" aria-hidden />
+                        Diğer grafik
+                      </Dugme>
+                    )}
                     <Dugme onClick={grafigiIndir}>
                       <IndirIkonu />
                       {hazirlaniyor === "grafik"
@@ -884,11 +1008,13 @@ export default function Analiz({
                   />
                 )}
               </Kart>
+                }
+              />
             </Belir>
           </div>
 
           {xK !== yK && (
-            <div className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+            <Degisim key={gecis} ilk={gecis === 0} sira={1} className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
               <EkBirim
                 key={`${xK}-${yK}`}
                 xs={xs}
@@ -896,11 +1022,11 @@ export default function Analiz({
                 xAdi={xAdi}
                 yAdi={yAdi}
               />
-            </div>
+            </Degisim>
           )}
 
           {sonuc && xK !== yK && (
-            <div className="2xl:col-span-3">
+            <Degisim key={gecis} ilk={gecis === 0} sira={2} className="2xl:col-span-3">
               <Pano
                 veri={veri}
                 xAdi={xAdi}
@@ -908,10 +1034,10 @@ export default function Analiz({
                 grupAdi={grupK >= 0 ? tablo.kolonlar[grupK] : null}
                 tahmin={sonuc.regler.dogrusal.tahmin}
               />
-            </div>
+            </Degisim>
           )}
 
-          <div className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
+          <Degisim key={gecis} ilk={gecis === 0} sira={3} className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
             <SegmentliKontrol
               secenekler={SEKMELER}
               deger={sekme}
@@ -972,10 +1098,39 @@ export default function Analiz({
                 )}
               </SekmeGecisi>
             </Kart>
-          </div>
+          </Degisim>
         </>
       )}
     </div>
+  );
+}
+
+/** Kartlar yer değiştirince alttaki bölümler yeni grafiğin bilgileriyle süzülerek gelir. */
+function Degisim({
+  ilk,
+  sira,
+  className,
+  children,
+}: {
+  ilk: boolean;
+  sira: number;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.div
+      className={className}
+      initial={ilk ? false : { opacity: 0, y: 18, filter: "blur(6px)" }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        filter: "blur(0px)",
+        transitionEnd: { filter: "none" },
+      }}
+      transition={{ duration: 0.7, ease: EGRI, delay: 0.1 + sira * 0.08 }}
+    >
+      {children}
+    </motion.div>
   );
 }
 

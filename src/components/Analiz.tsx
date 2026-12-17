@@ -24,7 +24,9 @@ import {
   verimlilik,
   type ModelTuru,
 } from "@/lib/istatistik";
-import { sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
+import { dosyalariOku, sayiOku, sayisalMi, type Tablo } from "@/lib/veri";
+import type { Dosya } from "@/lib/baglanti";
+import DosyaBaglantilari from "./DosyaBaglantilari";
 import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
@@ -78,43 +80,64 @@ const SEKMELER: { id: Sekme; ad: string }[] = [
 const yuzdeYaz = (v: number, b = 0) =>
   isFinite(v) ? `%${(v * 100).toFixed(b).replace(".", ",")}` : "-";
 
-/**
- * Yığındaki iki grafik: ilk iki sayı sütunu ve arkada, aynı sonuç sütununa
- * (ör. aylık satış) en güçlü bağı olan başka bir sayı sütunu. Üçüncü bir
- * sayı sütunu yoksa tek kart kalır.
- */
-function grafikCiftleri(
-  tablo: Tablo,
-  sayisal: number[],
-): { x: number; y: number }[] {
-  const x0 = sayisal[0] ?? 0;
-  const y0 = sayisal[1] ?? sayisal[0] ?? 0;
-  let en = -1;
-  let enR = -1;
-  for (const k of sayisal) {
-    if (k === x0 || k === y0) continue;
-    const a: number[] = [];
-    const b: number[] = [];
-    for (const s of tablo.satirlar) {
-      const u = sayiOku(s[k]);
-      const v = sayiOku(s[y0]);
-      if (u === null || v === null) continue;
-      a.push(u);
-      b.push(v);
-    }
-    if (a.length < 3) continue;
-    const r = Math.abs(pearson(a, b).r);
-    if (isFinite(r) && r > enR) {
-      enR = r;
-      en = k;
-    }
-  }
-  return en < 0
-    ? [{ x: x0, y: y0 }]
-    : [
-        { x: x0, y: y0 },
-        { x: en, y: y0 },
-      ];
+type KartAyar = {
+  xK: number;
+  yK: number;
+  grupK: number;
+  etiketK: number;
+  dagilimK: number;
+};
+
+/** Bir dosya ilk açıldığında hangi sütunların seçili geleceği. */
+function kartBaslangic(tablo: Tablo): KartAyar {
+  const sayisal = tablo.kolonlar
+    .map((_, i) => i)
+    .filter((i) => sayisalMi(tablo, i));
+  const metin = tablo.kolonlar
+    .map((_, i) => i)
+    .filter((i) => !sayisal.includes(i));
+  const grup =
+    metin.find((k) => {
+      const farkli = new Set(tablo.satirlar.map((s) => s[k])).size;
+      // Her satırda farklı olan kolon (ör. isim) grup değil, etikettir
+      return farkli >= 2 && farkli <= Math.min(10, tablo.satirlar.length / 2);
+    }) ?? -1;
+  return {
+    xK: sayisal[0] ?? 0,
+    yK: sayisal[1] ?? sayisal[0] ?? 0,
+    grupK: grup,
+    etiketK: metin.find((k) => k !== grup) ?? metin[0] ?? -1,
+    dagilimK: sayisal[1] ?? sayisal[0] ?? 0,
+  };
+}
+
+/** Kart için noktalar: grup renkleri her dosyanın kendi gruplarından. */
+function grupRenkleri(veri: { grup: string }[], grupVar: boolean) {
+  const sira = grupVar ? kategorikFrekans(veri.map((v) => v.grup)) : [];
+  const renk = new Map(sira.map((g, i) => [g.etiket, i < 3 ? SERI[i] : DIGER]));
+  const ilk = sira.slice(0, 3).map((g, i) => ({ ad: g.etiket, renk: SERI[i] }));
+  const efsane =
+    sira.length > 3
+      ? [...ilk, { ad: `Diğer (${sira.length - 3})`, renk: DIGER }]
+      : ilk;
+  return { sira, renk, efsane };
+}
+
+function satirlariAl(tablo: Tablo, a: KartAyar): VeriSatiri[] {
+  const satirlar: VeriSatiri[] = [];
+  tablo.satirlar.forEach((s, i) => {
+    const x = sayiOku(s[a.xK]);
+    const y = sayiOku(s[a.yK]);
+    if (x === null || y === null) return;
+    satirlar.push({
+      x,
+      y,
+      etiket: a.etiketK >= 0 && s[a.etiketK] ? s[a.etiketK] : `Satır ${i + 1}`,
+      grup: a.grupK >= 0 ? s[a.grupK] || "(boş)" : "",
+      sira: i,
+    });
+  });
+  return satirlar;
 }
 
 function sonucHesapla(xs: number[], ys: number[]): Sonuc {
@@ -393,14 +416,48 @@ const tdSinif = "sayi px-3 py-2.5 text-[15px] border-b border-ayrac/60";
 // ---------- Ana bileşen ----------
 
 export default function Analiz({
-  tablo,
-  kaynak,
+  dosyalar,
+  onDosyaEkle,
   onYeni,
 }: {
-  tablo: Tablo;
-  kaynak: string;
+  dosyalar: Dosya[];
+  onDosyaEkle: (yeni: Dosya[]) => void;
   onYeni: () => void;
 }) {
+  // Her yüklenen dosya karoselde bir kart. Öndeki kartın dosyası analiz edilir.
+  const [onde, setOnde] = useState(0);
+  const [gecis, setGecis] = useState(0);
+  const aktifSira = Math.min(onde, dosyalar.length - 1);
+  const { tablo, kaynak } = dosyalar[aktifSira];
+  // Her kartın sütun seçimleri ayrı saklanır; dokunulmamışsa varsayılan kullanılır.
+  const varsayilanlar = useMemo(
+    () => dosyalar.map((d) => kartBaslangic(d.tablo)),
+    [dosyalar],
+  );
+  const [degisiklik, setDegisiklik] = useState<
+    Record<number, Partial<KartAyar>>
+  >({});
+  const ayarAl = (i: number): KartAyar => ({
+    ...varsayilanlar[i],
+    ...degisiklik[i],
+  });
+  const ayar = ayarAl(aktifSira);
+  const ayarYaz = (k: keyof KartAyar) => (v: number) =>
+    setDegisiklik((d) => ({ ...d, [aktifSira]: { ...d[aktifSira], [k]: v } }));
+  const { xK, yK, grupK, etiketK, dagilimK } = ayar;
+  const setXK = ayarYaz("xK");
+  const setYK = ayarYaz("yK");
+  const setGrupK = ayarYaz("grupK");
+  const setEtiketK = ayarYaz("etiketK");
+  const setDagilimK = ayarYaz("dagilimK");
+  function kartSec(i: number) {
+    if (i === aktifSira) return;
+    setOnde(i);
+    setGecis((g) => g + 1);
+    setSeciliIcgoru(null);
+    setFiltreGrup(null);
+  }
+
   const sayisalKolonlar = useMemo(
     () => tablo.kolonlar.map((_, i) => i).filter((i) => sayisalMi(tablo, i)),
     [tablo],
@@ -413,43 +470,26 @@ export default function Analiz({
     [tablo, sayisalKolonlar],
   );
 
-  // İki grafik kartı üst üste: öndeki analiz edilir, arkadaki bir tuşla öne gelir.
-  const [ciftler, setCiftler] = useState(() =>
-    grafikCiftleri(tablo, sayisalKolonlar),
-  );
-  const [onde, setOnde] = useState(0);
-  const [gecis, setGecis] = useState(0);
-  const xK = ciftler[onde].x;
-  const yK = ciftler[onde].y;
-  const setXK = (v: number) =>
-    setCiftler((c) => c.map((p, i) => (i === onde ? { ...p, x: v } : p)));
-  const setYK = (v: number) =>
-    setCiftler((c) => c.map((p, i) => (i === onde ? { ...p, y: v } : p)));
-  const arkaCift = ciftler.length > 1 ? ciftler[1 - onde] : null;
-  function kartlariDegistir() {
-    setOnde((o) => 1 - o);
-    setGecis((g) => g + 1);
-    setSeciliIcgoru(null);
+  // Karoselin "Excel ekle" kartı ve alttaki düğme için dosya seçici
+  const ekleRef = useRef<HTMLInputElement>(null);
+  const [ekleHata, setEkleHata] = useState<string | null>(null);
+  async function dosyaEkle(liste: FileList | null) {
+    const secilen = Array.from(liste ?? []);
+    if (!secilen.length) return;
+    setEkleHata(null);
+    try {
+      const yeni = await dosyalariOku(secilen);
+      onDosyaEkle(yeni);
+      kartSec(dosyalar.length);
+    } catch (e) {
+      setEkleHata(e instanceof Error ? e.message : "Dosya okunamadı.");
+    }
   }
-  const [grupK, setGrupK] = useState(() => {
-    const aday = metinKolonlar.find((k) => {
-      const farkli = new Set(tablo.satirlar.map((s) => s[k])).size;
-      // Her satırda farklı olan kolon (ör. isim) grup değil, etikettir
-      return farkli >= 2 && farkli <= Math.min(10, tablo.satirlar.length / 2);
-    });
-    return aday ?? -1;
-  });
-  const [etiketK, setEtiketK] = useState(
-    () => metinKolonlar.find((k) => k !== grupK) ?? metinKolonlar[0] ?? -1,
-  );
   const [model, setModel] = useState<ModelTuru>("dogrusal");
   const [sekme, setSekme] = useState<Sekme>("ozet");
   const [seciliIcgoru, setSeciliIcgoru] = useState<string | null>(null);
   const [filtreGrup, setFiltreGrup] = useState<string | null>(null);
   const grafikKartRef = useRef<HTMLDivElement>(null);
-  const [dagilimK, setDagilimK] = useState(
-    sayisalKolonlar[1] ?? sayisalKolonlar[0] ?? 0,
-  );
   const svgRef = useRef<SVGSVGElement>(null);
   const [hazirlaniyor, setHazirlaniyor] = useState<"rapor" | "grafik" | null>(
     null,
@@ -476,22 +516,10 @@ export default function Analiz({
   const kolonSecenek = (liste: number[]) =>
     liste.map((i) => ({ deger: i, ad: tablo.kolonlar[i] }));
 
-  const veri = useMemo(() => {
-    const satirlar: VeriSatiri[] = [];
-    tablo.satirlar.forEach((s, i) => {
-      const x = sayiOku(s[xK]);
-      const y = sayiOku(s[yK]);
-      if (x === null || y === null) return;
-      satirlar.push({
-        x,
-        y,
-        etiket: etiketK >= 0 && s[etiketK] ? s[etiketK] : `Satır ${i + 1}`,
-        grup: grupK >= 0 ? s[grupK] || "(boş)" : "",
-        sira: i,
-      });
-    });
-    return satirlar;
-  }, [tablo, xK, yK, grupK, etiketK]);
+  const veri = useMemo(
+    () => satirlariAl(tablo, { xK, yK, grupK, etiketK, dagilimK: 0 }),
+    [tablo, xK, yK, grupK, etiketK],
+  );
 
   const xs = useMemo(() => veri.map((v) => v.x), [veri]);
   const ys = useMemo(() => veri.map((v) => v.y), [veri]);
@@ -552,8 +580,8 @@ export default function Analiz({
     }
   }
 
-  const grupSirasi = useMemo(
-    () => (grupK < 0 ? [] : kategorikFrekans(veri.map((v) => v.grup))),
+  const { sira: grupSirasi, renk: grupRenk, efsane } = useMemo(
+    () => grupRenkleri(veri, grupK >= 0),
     [veri, grupK],
   );
   // Seçili grup artık yoksa (ör. renk sütunu değişti) filtre kalkar.
@@ -561,49 +589,44 @@ export default function Analiz({
     filtreGrup && grupSirasi.some((g) => g.etiket === filtreGrup)
       ? filtreGrup
       : null;
-  const grupRenk = useMemo(
-    () =>
-      new Map(grupSirasi.map((g, i) => [g.etiket, i < 3 ? SERI[i] : DIGER])),
-    [grupSirasi],
-  );
-  const efsane = useMemo(() => {
-    const ilk = grupSirasi
-      .slice(0, 3)
-      .map((g, i) => ({ ad: g.etiket, renk: SERI[i] }));
-    return grupSirasi.length > 3
-      ? [...ilk, { ad: `Diğer (${grupSirasi.length - 3})`, renk: DIGER }]
-      : ilk;
-  }, [grupSirasi]);
 
-  // Diğer kartın verisi ve hesapları: kart tam haliyle çizilir ki
+  // Yandaki kartların verisi ve hesapları: kart tam haliyle çizilir ki
   // karosel kayarken ortaya gelen kart son haliyle aynı görünsün.
-  const arka = useMemo(() => {
-    if (!arkaCift) return null;
-    const satirlar: VeriSatiri[] = [];
-    tablo.satirlar.forEach((s, i) => {
-      const x = sayiOku(s[arkaCift.x]);
-      const y = sayiOku(s[arkaCift.y]);
-      if (x === null || y === null) return;
-      satirlar.push({
-        x,
-        y,
-        etiket: etiketK >= 0 && s[etiketK] ? s[etiketK] : `Satır ${i + 1}`,
-        grup: grupK >= 0 ? s[grupK] || "(boş)" : "",
-        sira: i,
+  const komsuAyarlar = [aktifSira - 1, aktifSira + 1]
+    .filter((i) => i >= 0 && i < dosyalar.length)
+    .map((i) => [i, ayarAl(i)] as const);
+  const komsuAnahtar = JSON.stringify(komsuAyarlar);
+  const komsular = useMemo(() => {
+    const m = new Map<
+      number,
+      {
+        veri: VeriSatiri[];
+        xs: number[];
+        ys: number[];
+        xAdi: string;
+        yAdi: string;
+        sonuc: Sonuc;
+        grup: ReturnType<typeof grupRenkleri>;
+      }
+    >();
+    for (const [i, a] of JSON.parse(komsuAnahtar) as [number, KartAyar][]) {
+      const t = dosyalar[i].tablo;
+      const v = satirlariAl(t, a);
+      if (v.length < 3 || a.xK === a.yK) continue;
+      const kx = v.map((r) => r.x);
+      const ky = v.map((r) => r.y);
+      m.set(i, {
+        veri: v,
+        xs: kx,
+        ys: ky,
+        xAdi: t.kolonlar[a.xK],
+        yAdi: t.kolonlar[a.yK],
+        sonuc: sonucHesapla(kx, ky),
+        grup: grupRenkleri(v, a.grupK >= 0),
       });
-    });
-    if (satirlar.length < 3 || arkaCift.x === arkaCift.y) return null;
-    const axs = satirlar.map((v) => v.x);
-    const ays = satirlar.map((v) => v.y);
-    return {
-      veri: satirlar,
-      xs: axs,
-      ys: ays,
-      xAdi: tablo.kolonlar[arkaCift.x],
-      yAdi: tablo.kolonlar[arkaCift.y],
-      sonuc: sonucHesapla(axs, ays),
-    };
-  }, [arkaCift, tablo, grupK, etiketK]);
+    }
+    return m;
+  }, [komsuAnahtar, dosyalar]);
 
   if (sayisalKolonlar.length < 2) {
     return (
@@ -636,6 +659,8 @@ export default function Analiz({
     satirlar: VeriSatiri[],
     s: Sonuc | null,
     aktif: boolean,
+    renkler: Map<string, string>,
+    grupVar: boolean,
   ): Nokta[] {
     const dikkat = s
       ? new Set([...s.ay.iqr, ...s.ay.etkili])
@@ -654,16 +679,16 @@ export default function Analiz({
         x: v.x,
         y: v.y,
         etiket: v.etiket,
-        grup: grupK >= 0 ? v.grup : undefined,
-        renk: grupK >= 0 ? (grupRenk.get(v.grup) ?? DIGER) : SERI[0],
+        grup: grupVar ? v.grup : undefined,
+        renk: grupVar ? (renkler.get(v.grup) ?? DIGER) : SERI[0],
         isaretli: sekme === "dikkat" && dikkat.has(i),
         vurgu: aktif && vurguKume.has(i),
-        gizli: !!aktifFiltre && v.grup !== aktifFiltre,
+        gizli: aktif && !!aktifFiltre && v.grup !== aktifFiltre,
         ekBilgi: ek,
       };
     });
   }
-  const noktalar = noktalarKur(veri, sonuc, true);
+  const noktalar = noktalarKur(veri, sonuc, true, grupRenk, grupK >= 0);
 
   function grafikBilgisi(): GrafikBilgi {
     const cizgi = reg && !reg.hata && !verimlilikGorunumu;
@@ -737,6 +762,7 @@ export default function Analiz({
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
 
   type KartVerisi = {
+    kaynak: string;
     xAdi: string;
     yAdi: string;
     xs: number[];
@@ -745,41 +771,88 @@ export default function Analiz({
     reg: ReturnType<typeof regresyon>;
     enIyiModel: ModelTuru | undefined;
     noktalar: Nokta[];
+    grupSirasi: typeof grupSirasi;
+    grupRenk: Map<string, string>;
+    efsane: typeof efsane;
+    filtre: string | null;
   };
   const ondeKart: KartVerisi | null =
-    sonuc && reg
-      ? { xAdi, yAdi, xs, ys, sonuc, reg, enIyiModel, noktalar }
+    sonuc && reg && yeterli
+      ? {
+          kaynak,
+          xAdi,
+          yAdi,
+          xs,
+          ys,
+          sonuc,
+          reg,
+          enIyiModel,
+          noktalar,
+          grupSirasi,
+          grupRenk,
+          efsane,
+          filtre: aktifFiltre,
+        }
       : null;
-  const arkaKart: KartVerisi | null = arka
-    ? {
-        xAdi: arka.xAdi,
-        yAdi: arka.yAdi,
-        xs: arka.xs,
-        ys: arka.ys,
-        sonuc: arka.sonuc,
-        reg: arka.sonuc.regler[model],
-        enIyiModel: enIyiModelBul(arka.sonuc),
-        noktalar: noktalarKur(arka.veri, arka.sonuc, false),
-      }
-    : null;
+  function komsuKart(i: number): KartVerisi | null {
+    const k = komsular.get(i);
+    if (!k) return null;
+    return {
+      kaynak: dosyalar[i].kaynak,
+      xAdi: k.xAdi,
+      yAdi: k.yAdi,
+      xs: k.xs,
+      ys: k.ys,
+      sonuc: k.sonuc,
+      reg: k.sonuc.regler[model],
+      enIyiModel: enIyiModelBul(k.sonuc),
+      noktalar: noktalarKur(
+        k.veri,
+        k.sonuc,
+        false,
+        k.grup.renk,
+        k.grup.sira.length > 0,
+      ),
+      grupSirasi: k.grup.sira,
+      grupRenk: k.grup.renk,
+      efsane: k.grup.efsane,
+      filtre: null,
+    };
+  }
 
   /** Grafik kartı; aktif olmayan kart karoselde yanda duran kopyadır. */
-  function kartCiz(d: KartVerisi, aktif: boolean) {
+  function kartCiz(i: number, aktif: boolean) {
+    const d = aktif ? ondeKart : komsuKart(i);
+    if (!d)
+      return (
+        <Kart className="p-6 text-[15px]">
+          <p className="text-[13px] text-metin-3">{dosyalar[i].kaynak}</p>
+          <p className="mt-1">
+            Seçilen sütunlarda en az 3 dolu satır gerekiyor. Sütun seçimlerini
+            değiştirin.
+          </p>
+        </Kart>
+      );
     const gorunenIcgoru = aktif ? aktifIcgoru : null;
     return (
               <Kart className="p-4 sm:p-6">
                 <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-3">
                   <div className="min-w-0">
+                    {dosyalar.length > 1 && (
+                      <p className="mb-0.5 truncate text-[12px] font-medium uppercase tracking-[0.06em] text-metin-3">
+                        {d.kaynak}
+                      </p>
+                    )}
                     <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
                       {d.xAdi} ve {d.yAdi}
                     </h2>
-                    {grupSirasi.length > 1 && grupSirasi.length <= 12 && (
+                    {d.grupSirasi.length > 1 && d.grupSirasi.length <= 12 && (
                       <p
                         data-rapor-gizle
                         className="mt-1 text-[12px] text-metin-3"
                       >
-                        {aktifFiltre
-                          ? `Sadece ${aktifFiltre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
+                        {d.filtre
+                          ? `Sadece ${d.filtre} gösteriliyor. Hepsine dönmek için yeniden tıklayın.`
                           : "Birine tıklayın, grafikte sadece o görünsün."}
                       </p>
                     )}
@@ -787,10 +860,10 @@ export default function Analiz({
                       data-rapor-gizle
                       className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-metin-2"
                     >
-                      {grupSirasi.length > 1 && grupSirasi.length <= 12
-                        ? grupSirasi.map((g) => {
-                            const acik = aktifFiltre === g.etiket;
-                            const soluk = !!aktifFiltre && !acik;
+                      {d.grupSirasi.length > 1 && d.grupSirasi.length <= 12
+                        ? d.grupSirasi.map((g) => {
+                            const acik = d.filtre === g.etiket;
+                            const soluk = !!d.filtre && !acik;
                             return (
                               <button
                                 key={g.etiket}
@@ -813,14 +886,14 @@ export default function Analiz({
                                 <span
                                   className="inline-block h-2.5 w-2.5 rounded-full"
                                   style={{
-                                    background: grupRenk.get(g.etiket) ?? DIGER,
+                                    background: d.grupRenk.get(g.etiket) ?? DIGER,
                                   }}
                                 />
                                 {g.etiket}
                               </button>
                             );
                           })
-                        : efsane.map((e) => (
+                        : d.efsane.map((e) => (
                             <span
                               key={e.ad}
                               className="flex items-center gap-1.5"
@@ -1012,30 +1085,50 @@ export default function Analiz({
         </Kart>
       </Belir>
 
-      {!yeterli || !sonuc || !reg || !guv ? (
-        <Kart className="p-6 text-[15px] 2xl:col-start-2 2xl:col-end-4 2xl:row-start-1">
-          Seçilen sütunlarda en az 3 dolu satır gerekiyor. Şu an {veri.length}{" "}
-          kayıt var.
-        </Kart>
-      ) : (
-        <>
-          {/* Grafik */}
-          <div
-            ref={grafikKartRef}
-            className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
-          >
-            <Belir sira={1}>
-              <KartYigini
-                onDegistir={kartlariDegistir}
-                arkaBaslik={arka ? `${arka.xAdi} ve ${arka.yAdi}` : ""}
-                onBaslik={`${xAdi} ve ${yAdi}`}
-                sira={onde}
-                arka={arkaKart && kartCiz(arkaKart, false)}
-                on={ondeKart && kartCiz(ondeKart, true)}
-              />
-            </Belir>
-          </div>
+      {/* Grafik */}
+      <div
+        ref={grafikKartRef}
+        className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
+      >
+        <Belir sira={1}>
+          <KartYigini
+            adet={dosyalar.length}
+            sira={aktifSira}
+            onSec={kartSec}
+            onEkle={() => ekleRef.current?.click()}
+            basliklar={dosyalar.map((d) => d.kaynak)}
+            kart={kartCiz}
+          />
+        </Belir>
+      </div>
 
+      <input
+        ref={ekleRef}
+        type="file"
+        accept=".xlsx,.csv,.txt,.tsv"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          dosyaEkle(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      {ekleHata && (
+        <p
+          role="alert"
+          className="rounded-[6px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik 2xl:col-span-3"
+        >
+          {ekleHata}
+        </p>
+      )}
+      {dosyalar.length > 1 && (
+        <div className="2xl:col-span-3">
+          <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} />
+        </div>
+      )}
+
+      {!yeterli || !sonuc || !reg || !guv ? null : (
+        <>
           {xK !== yK && (
             <Degisim gecis={gecis} sira={1} className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
               <EkBirim

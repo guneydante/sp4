@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { metinOku, ORNEK_VERI, type Tablo } from "@/lib/veri";
-import VeriGirisi from "./VeriGirisi";
+import type { Dosya } from "@/lib/baglanti";
+import VeriGirisi, { ornekDosyalar } from "./VeriGirisi";
 import TestGirisi from "./TestGirisi";
 import Analiz from "./Analiz";
 import { Belir } from "./Hareket";
@@ -11,13 +11,17 @@ import Vitrin from "./Vitrin";
 
 export default function Uygulama() {
   const [veri, setVeri] = useState<{
-    tablo: Tablo;
-    kaynak: string;
+    dosyalar: Dosya[];
     anahtar: number;
   } | null>(null);
+  const kaynak = veri
+    ? veri.dosyalar.length === 1
+      ? veri.dosyalar[0].kaynak
+      : `${veri.dosyalar.length} dosya`
+    : undefined;
 
-  function yukle(tablo: Tablo, kaynak: string) {
-    setVeri({ tablo, kaynak, anahtar: Date.now() });
+  function yukle(dosyalar: Dosya[]) {
+    setVeri({ dosyalar, anahtar: Date.now() });
     // Vitrin kısalırken analiz yukarıdan başlasın
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -39,9 +43,9 @@ export default function Uygulama() {
 
       <Vitrin
         kompakt={!!veri}
-        kaynak={veri?.kaynak}
+        kaynak={kaynak}
         onDosya={veriyeKay}
-        onOrnek={() => yukle(metinOku(ORNEK_VERI), "Örnek veri: şube satışları")}
+        onOrnek={() => yukle(ornekDosyalar())}
         onYeni={basaDon}
       />
 
@@ -50,8 +54,10 @@ export default function Uygulama() {
           <>
             <Analiz
               key={veri.anahtar}
-              tablo={veri.tablo}
-              kaynak={veri.kaynak}
+              dosyalar={veri.dosyalar}
+              onDosyaEkle={(yeni) =>
+                setVeri((v) => v && { ...v, dosyalar: [...v.dosyalar, ...yeni] })
+              }
               onYeni={() => setVeri(null)}
             />
             <div className="mt-10">

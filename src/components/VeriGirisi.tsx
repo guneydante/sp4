@@ -4,12 +4,21 @@ import { useRef, useState } from "react";
 import { FileArrowUpIcon } from "@phosphor-icons/react";
 import { Belir, SegmentliKontrol, SekmeGecisi } from "./Hareket";
 import {
-  dosyaOku,
+  dosyalariOku,
   metinOku,
   ORNEK_VERI,
-  tablolariBirlestir,
+  ORNEK_VERI_2,
   type Tablo,
 } from "@/lib/veri";
+import type { Dosya } from "@/lib/baglanti";
+
+/** Örnek: iki dosya, aynı şubelerin satış ve müşteri bilgileri. */
+export function ornekDosyalar(): Dosya[] {
+  return [
+    { tablo: metinOku(ORNEK_VERI), kaynak: "Örnek: şube satışları" },
+    { tablo: metinOku(ORNEK_VERI_2), kaynak: "Örnek: müşteri ve kampanya" },
+  ];
+}
 
 type Sekme = "dosya" | "elle";
 
@@ -21,7 +30,7 @@ const BOS_TABLO: Tablo = {
 export default function VeriGirisi({
   onYukle,
 }: {
-  onYukle: (t: Tablo, kaynak: string) => void;
+  onYukle: (dosyalar: Dosya[]) => void;
 }) {
   const [sekme, setSekme] = useState<Sekme>("dosya");
   const [hata, setHata] = useState<string | null>(null);
@@ -34,28 +43,8 @@ export default function VeriGirisi({
     if (!dosyalar.length) return;
     setHata(null);
     try {
-      const tablolar = await Promise.all(
-        dosyalar.map(async (d) => {
-          try {
-            return await dosyaOku(d);
-          } catch {
-            throw new Error(`${d.name} okunamadı.`);
-          }
-        }),
-      );
-      const t =
-        tablolar.length === 1
-          ? tablolar[0]
-          : tablolariBirlestir(
-              tablolar,
-              dosyalar.map((d) => d.name.replace(/\.[^.]+$/, "")),
-            );
-      if (t.satirlar.length < 3)
-        throw new Error("Dosyada en az 3 satır veri olmalı.");
-      onYukle(
-        t,
-        dosyalar.length === 1 ? dosyalar[0].name : `${dosyalar.length} dosya`,
-      );
+      // Her dosya ayrı bir kart olur
+      onYukle(await dosyalariOku(dosyalar));
     } catch (e) {
       setHata(e instanceof Error ? e.message : "Dosya okunamadı.");
     }
@@ -119,13 +108,15 @@ export default function VeriGirisi({
       setHata("Analiz için en az 3 satır doldurun.");
       return;
     }
-    onYukle(
+    onYukle([
       {
-        kolonlar: elle.kolonlar.map((k, i) => k.trim() || `Sütun ${i + 1}`),
-        satirlar,
+        tablo: {
+          kolonlar: elle.kolonlar.map((k, i) => k.trim() || `Sütun ${i + 1}`),
+          satirlar,
+        },
+        kaynak: "Elle girilen veri",
       },
-      "Elle girilen veri",
-    );
+    ]);
   }
 
   return (
@@ -141,9 +132,7 @@ export default function VeriGirisi({
         />
         <button
           className="ml-auto rounded-full px-3 py-1.5 text-[15px] text-vurgu hover:bg-vurgu-zemin"
-          onClick={() =>
-            onYukle(metinOku(ORNEK_VERI), "Örnek veri: şube satışları")
-          }
+          onClick={() => onYukle(ornekDosyalar())}
         >
           Örnek veriyle dene
         </button>
@@ -186,7 +175,7 @@ export default function VeriGirisi({
             </p>
             <p className="mt-3 text-[13px] text-metin-3">
               Excel (.xlsx), CSV ya da TXT. Birden fazla dosya seçebilirsiniz,
-              aynı sütunlar alt alta birleşir. İlk satırda sütun adları olmalı.
+              her dosya ayrı bir kart olur. İlk satırda sütun adları olmalı.
             </p>
             <input
               ref={dosyaRef}

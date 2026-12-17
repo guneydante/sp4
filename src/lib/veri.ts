@@ -167,3 +167,61 @@ Muratpaşa;14;600;Antalya;430;330;260;5,2;11
 Kepez;17;390;Antalya;480;290;173;1,6;44
 Seyhan;12;285;Adana;400;230;174;2,6;37
 Çukurova;10;330;Adana;310;200;223;3,6;14`;
+
+/** Birden çok dosyayla denemek için ikinci örnek: aynı şubelerin müşteri ve kampanya bilgileri. */
+export const ORNEK_VERI_2 = `Şube;Müşteri memnuniyeti (10 üzerinden);İade oranı (%);Aylık kampanya bütçesi (bin ₺);Online sipariş payı (%)
+Kadıköy;7,3;7,1;28;14
+Beşiktaş;6,3;8,9;28;19
+Üsküdar;5,9;8,4;22;17
+Bakırköy;7,0;8,0;32;19
+Şişli;6,5;6,9;26;13
+Ataşehir;7,3;7,8;26;12
+Çankaya;6,3;7,3;24;20
+Keçiören;5,9;7,5;22;6
+Yenimahalle;5,7;8,7;23;11
+Etimesgut;5,5;7,8;15;17
+Konak;6,2;8,3;24;3
+Karşıyaka;7,1;5,6;28;8
+Bornova;7,3;7,8;23;10
+Buca;5,1;9,1;22;16
+Bayraklı;6,8;7,7;20;3
+Nilüfer;7,4;6,9;25;3
+Osmangazi;6,2;9,1;26;3
+Yıldırım;4,5;10,1;18;13
+Muratpaşa;8,4;7,1;27;6
+Kepez;4,7;9,6;28;11
+Seyhan;5,6;9,7;22;14
+Çukurova;7,2;6,0;24;18
+Alsancak;7,4;6,8;26;19
+Pendik;6,1;8,2;17;24`;
+
+/**
+ * Seçilen dosyaları ayrı ayrı okur; her dosya karoselde ayrı bir kart olur.
+ * Grafik için en az iki sayı sütunu ve 3 satırı olmayan dosya hata verir.
+ */
+export async function dosyalariOku(
+  dosyalar: File[],
+): Promise<{ tablo: Tablo; kaynak: string }[]> {
+  return Promise.all(
+    dosyalar.map(async (d) => {
+      let t: Tablo;
+      try {
+        t = await dosyaOku(d);
+      } catch (e) {
+        throw new Error(
+          e instanceof Error && e.message.includes(".xls")
+            ? e.message
+            : `${d.name} okunamadı.`,
+        );
+      }
+      if (t.satirlar.length < 3)
+        throw new Error(`${d.name}: dosyada en az 3 satır veri olmalı.`);
+      const sayisal = t.kolonlar.filter((_, i) => sayisalMi(t, i)).length;
+      if (sayisal < 2)
+        throw new Error(
+          `${d.name}: grafik için en az iki sütunda sayı olmalı.`,
+        );
+      return { tablo: t, kaynak: d.name };
+    }),
+  );
+}

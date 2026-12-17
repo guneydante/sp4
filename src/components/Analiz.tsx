@@ -29,18 +29,19 @@ import SacilimGrafigi, { type Nokta } from "./SacilimGrafigi";
 import Histogram from "./Histogram";
 import Baloncuk from "./Baloncuk";
 import Pano from "./Pano";
-import KartYigini, { type YiginKontrol } from "./KartYigini";
+import KartYigini from "./KartYigini";
 import RaporAyarlari, { type MarkaBilgi } from "./RaporAyarlari";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { oneCikanlar, type Icgoru } from "@/lib/icgoru";
 import {
   AkisYazi,
   Belir,
+  GirisSessiz,
   EGRI,
   SegmentliKontrol,
   SekmeGecisi,
 } from "./Hareket";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useAnimate, useReducedMotion } from "motion/react";
 import {
   CaretRightIcon,
   CheckIcon,
@@ -53,7 +54,6 @@ import {
   RankingIcon,
   ChartLineDownIcon,
   XIcon,
-  CardsIcon,
 } from "@phosphor-icons/react";
 
 const SERI = ["var(--seri-1)", "var(--seri-2)", "var(--seri-3)"];
@@ -233,7 +233,7 @@ function OneCikanlar({
           const Kap = tiklanir ? "button" : "div";
           return (
             <motion.li
-              key={o.baslik}
+              key={sira}
               initial={azalt ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -400,7 +400,6 @@ export default function Analiz({
   );
   const [onde, setOnde] = useState(0);
   const [gecis, setGecis] = useState(0);
-  const yiginRef = useRef<YiginKontrol>(null);
   const xK = ciftler[onde].x;
   const yK = ciftler[onde].y;
   const setXK = (v: number) =>
@@ -724,12 +723,13 @@ export default function Analiz({
   const guv = sonuc ? guvenilirlik(sonuc.p.p) : null;
 
   return (
+    <GirisSessiz.Provider value={gecis > 0}>
     <div
       ref={grafikRef}
       className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start"
     >
       {icgoruler.length > 0 && (
-        <Degisim key={gecis} ilk={gecis === 0} sira={0} className="2xl:col-start-1 2xl:row-start-1">
+        <Degisim gecis={gecis} sira={0} className="2xl:col-start-1 2xl:row-start-1">
           <OneCikanlar
             liste={icgoruler}
             secili={aktifIcgoru?.baslik ?? null}
@@ -801,8 +801,8 @@ export default function Analiz({
           >
             <Belir sira={1}>
               <KartYigini
-                kontrolRef={yiginRef}
                 onDegistir={kartlariDegistir}
+                arkaBaslik={arka ? `${arka.xAdi} ve ${arka.yAdi}` : ""}
                 arka={
                   arka && (
                     <div className="p-4 sm:p-6">
@@ -934,15 +934,6 @@ export default function Analiz({
                     </div>
                   </div>
                   <div data-rapor-gizle className="ml-auto flex flex-wrap gap-2">
-                    {arka && (
-                      <Dugme
-                        onClick={() => yiginRef.current?.degistir()}
-                        title={`Arkadaki grafiği öne getir: ${arka.xAdi} ve ${arka.yAdi}`}
-                      >
-                        <CardsIcon size={14} weight="bold" aria-hidden />
-                        Diğer grafik
-                      </Dugme>
-                    )}
                     <Dugme onClick={grafigiIndir}>
                       <IndirIkonu />
                       {hazirlaniyor === "grafik"
@@ -1014,7 +1005,7 @@ export default function Analiz({
           </div>
 
           {xK !== yK && (
-            <Degisim key={gecis} ilk={gecis === 0} sira={1} className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+            <Degisim gecis={gecis} sira={1} className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
               <EkBirim
                 key={`${xK}-${yK}`}
                 xs={xs}
@@ -1026,7 +1017,7 @@ export default function Analiz({
           )}
 
           {sonuc && xK !== yK && (
-            <Degisim key={gecis} ilk={gecis === 0} sira={2} className="2xl:col-span-3">
+            <Degisim gecis={gecis} sira={2} className="2xl:col-span-3">
               <Pano
                 veri={veri}
                 xAdi={xAdi}
@@ -1037,7 +1028,7 @@ export default function Analiz({
             </Degisim>
           )}
 
-          <Degisim key={gecis} ilk={gecis === 0} sira={3} className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
+          <Degisim gecis={gecis} sira={3} className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
             <SegmentliKontrol
               secenekler={SEKMELER}
               deger={sekme}
@@ -1102,35 +1093,38 @@ export default function Analiz({
         </>
       )}
     </div>
+    </GirisSessiz.Provider>
   );
 }
 
-/** Kartlar yer değiştirince alttaki bölümler yeni grafiğin bilgileriyle süzülerek gelir. */
+/**
+ * Kartlar yer değiştirince alttaki bölümler yerinde kalır; içerik yeni
+ * grafiğin bilgileriyle değişirken kısa bir soluklaşma ile tazelenir.
+ */
 function Degisim({
-  ilk,
+  gecis,
   sira,
   className,
   children,
 }: {
-  ilk: boolean;
+  gecis: number;
   sira: number;
   className?: string;
   children: React.ReactNode;
 }) {
+  const [kap, animate] = useAnimate<HTMLDivElement>();
+  useEffect(() => {
+    if (gecis === 0 || !kap.current) return;
+    animate(
+      kap.current,
+      { opacity: [0.35, 1] },
+      { duration: 0.35, ease: "easeOut", delay: sira * 0.04 },
+    );
+  }, [gecis, sira, animate, kap]);
   return (
-    <motion.div
-      className={className}
-      initial={ilk ? false : { opacity: 0, y: 18, filter: "blur(6px)" }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        filter: "blur(0px)",
-        transitionEnd: { filter: "none" },
-      }}
-      transition={{ duration: 0.7, ease: EGRI, delay: 0.1 + sira * 0.08 }}
-    >
+    <div ref={kap} className={className}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 

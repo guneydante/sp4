@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { createContext, useContext, useId, useRef } from "react";
 import {
   AnimatePresence,
   motion,
@@ -17,6 +17,12 @@ import {
  */
 export const EGRI = [0.16, 1, 0.3, 1] as const;
 
+/**
+ * Grafik kartları yer değiştirdikten sonra yeniden kurulan bölümler
+ * aşağıdan süzülerek tekrar gelmesin; içerik yerinde değişsin.
+ */
+export const GirisSessiz = createContext(false);
+
 /** Ekrana girerken aşağıdan süzülerek belirir. */
 export function Belir({
   children,
@@ -30,7 +36,7 @@ export function Belir({
   as?: "div" | "section";
 }) {
   // Bilgisayarda "animasyonları azalt" açık olsa da bölümler süzülerek gelsin (kullanıcı isteği)
-  const azalt = false;
+  const azalt = useContext(GirisSessiz);
   const Bilesen = as === "section" ? motion.section : motion.div;
   return (
     <Bilesen

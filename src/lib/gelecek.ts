@@ -8,9 +8,17 @@
  *   geçmişte yarıştırılır; rakipten iyi değilse rakip kullanılır ve bu söylenir.
  * - Son dönem için "geçen raporun tahmini" ile gerçekleşen karşılaştırılır.
  * - Veri yetmiyorsa (mevsim için 2 tam yıl yok, çok az dönem) bu açıkça yazılır.
+ * - Dış etkenler (2026-12-18): resmî tatil ve bayram günleri, iş günü sayısı (takvimden) ve
+ *   Excel'deki kampanya, reklam, hava, fiyat gibi sütunlar ile seçili "ne veriyorsunuz" sütunu.
+ *   Bir etken ancak geriye dönük denemede tahmini iyileştiriyorsa tutulur.
+ * - Öğrenen model: LightGBM tarzı gradyan artırmalı karar ağaçları (lib/agac.ts).
+ * - Geriye dönük deneme zamana göre kayan pencereyle yapılır: geçmişteki her ay için yalnızca o
+ *   güne kadarki veriyle ileriye tahmin yapılır; yöntemler aynı denemede yarışır.
  * Hepsi tarayıcıda hesaplanır.
  */
+import { artirmaliAgaclar } from "./agac";
 import { ekk, tIkiKuyrukP, tKritik } from "./istatistik";
+import { takvimSay } from "./takvim";
 import { sayiOku, sayisalMi, type Tablo } from "./veri";
 
 export type DonemTuru = "gun" | "hafta" | "ay" | "ceyrek" | "yil";
@@ -172,6 +180,25 @@ export type TahminNokta = {
   ust95: number;
 };
 
+export type YontemAdi = "saf" | "egilim" | "etkenli" | "agac";
+
+/** Tahmine giren bir dış etkenin özeti (metinler bileşende kurulur). */
+export type EtkenOzet = {
+  ad: string;
+  tur: "tatil" | "isgunu" | "kolon";
+  ikili: boolean;
+  /** Tam veriyle kurulan modeldeki katsayı (log ölçekteyse yüzde etkiye çevrilir). */
+  b: number;
+  p: number;
+  log: boolean;
+  /** Sürekli sütunlarda düşük (alt çeyrek) ve yüksek (üst çeyrek) tipik değerler. */
+  q1: number;
+  q3: number;
+  /** Gelecek dönemler için değer nereden geldi. */
+  varsayim: "takvim" | "plan" | "gecenYil" | "son" | "ortalama" | "sifir";
+  sonDeger: number;
+};
+
 export type GelecekSonuc =
   | { durum: "yok" }
   | { durum: "yetersiz"; kolonAdi: string; neden: string }
@@ -191,8 +218,17 @@ export type GelecekSonuc =
       /** Dönem başına eğilim (% ya da birim) ve güvenilirliği. */
       egilim: { donemde: number; yilda: number | null; yuzdeMi: boolean; p: number };
       yontem: "model" | "saf";
+      /** Kazanan yöntem. */
+      modelAdi: YontemAdi;
       safAd: string;
-      deneme: { k: number; modelHata: number; safHata: number; icinde: number } | null;
+      /** Kayan pencereyle geriye dönük deneme: k geçmiş başlangıç noktası, toplam adet tahmin. */
+      deneme: { k: number; adet: number; modelHata: number; safHata: number; icinde: number } | null;
+      /** Aynı denemede yöntemlerin ortalama yüzde hatası. */
+      yarisma: { ad: YontemAdi; hata: number; secildi: boolean }[];
+      /** Tahmine giren dış etkenler. */
+      etkenler: EtkenOzet[];
+      /** Denenen ama tahmini iyileştirmediği için kullanılmayan etkenlerin adları. */
+      elenenEtkenler: string[];
       sonKontrol: { etiket: string; gercek: number; tahmin: number; alt: number; ust: number } | null;
       yillik: { etiket: string; gecenYil: number; oran: number } | null;
       senaryo: { kotu: number; orta: number; iyi: number; adet: number };
@@ -205,16 +241,24 @@ type Model = {
   q95: number;
   log: boolean;
   egim: { b: number; se: number; df: number };
+  /** Ek (etken) sütunlarının katsayıları. */
+  ekKatsayi: { b: number; p: number }[];
 };
 
-/** Log ölçekte (sayılar pozitifse) eğilim + mevsim etkisi. */
-function modelKur(seri: SeriNokta[], dongu: number, mevsimli: boolean): Model | null {
+/** Log ölçekte (sayılar pozitifse) eğilim + mevsim etkisi + varsa dış etkenler. */
+function modelKur(
+  seri: SeriNokta[],
+  dongu: number,
+  mevsimli: boolean,
+  ek?: (no: number) => number[],
+): Model | null {
   const n = seri.length;
   const log = seri.every((s) => s.y > 0);
   const t0 = seri[0].no;
   const satir = (no: number) => {
     const r = [1, no - t0];
     if (mevsimli) for (let k = 1; k < dongu; k++) r.push(((no % dongu) + dongu) % dongu === k ? 1 : 0);
+    if (ek) r.push(...ek(no));
     return r;
   };
   const X = seri.map((s) => satir(s.no));
@@ -222,20 +266,27 @@ function modelKur(seri: SeriNokta[], dongu: number, mevsimli: boolean): Model | 
   if (n - p < 3) return null;
   const y = seri.map((s) => (log ? Math.log(s.y) : s.y));
   const e = ekk(X, y);
-  if (!e) return null;
+  if (!e || e.beta.some((b) => !isFinite(b))) return null;
   const df = n - p;
   const s2 = e.sse / df;
+  const ekSay = ek ? ek(seri[0].no).length : 0;
+  const ekKatsayi = Array.from({ length: ekSay }, (_, j) => {
+    const i = p - ekSay + j;
+    const se = Math.sqrt(Math.max(0, s2 * e.xtxTers[i][i]));
+    return { b: e.beta[i], p: se > 0 ? tIkiKuyrukP(e.beta[i] / se, df) : 1 };
+  });
   return {
     log,
     q80: tKritik(0.2, df),
     q95: tKritik(0.05, df),
     egim: { b: e.beta[1], se: Math.sqrt(s2 * e.xtxTers[1][1]), df },
+    ekKatsayi,
     tahmin: (no) => {
       const x = satir(no);
       const m = x.reduce((t, v, j) => t + v * e.beta[j], 0);
       let q = 0;
       for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) q += x[a] * e.xtxTers[a][b] * x[b];
-      return { m, se: Math.sqrt(s2 * (1 + q)) };
+      return { m, se: Math.sqrt(Math.max(0, s2 * (1 + q))) };
     },
   };
 }
@@ -267,7 +318,153 @@ function hata(gercek: number, tahmin: number) {
   return Math.abs(gercek - tahmin) / Math.max(Math.abs(gercek), 1e-9);
 }
 
-export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)): GelecekSonuc {
+// ---------------------------------------------------------------- Dış etkenler
+
+type Etken = {
+  ad: string;
+  tur: "tatil" | "isgunu" | "kolon";
+  ikili: boolean;
+  /** Gerçekleşen dönemlerdeki değerler (takvimde hepsi). */
+  gecmis: Map<number, number>;
+  /** Excel'de hedef sütunu boş, tarihi ileride olan satırlardaki plan değerleri. */
+  plan: Map<number, number>;
+  /** Gelecekte geçen yılın aynı dönemi varsayılır (kampanya, hava gibi yıla bağlı etkenler). */
+  mevsimlik: boolean;
+};
+
+/** Tahmini etkileyebilecek sütunlar: kampanya, indirim, reklam, hava, fiyat, tatil... */
+const ETKEN_ADI = /kampanya|indirim|promosyon|reklam|ilan|bütçe|butce|harcama|tatil|bayram|hava|sıcaklık|sicaklik|derece|yağış|yagis|yağmur|yagmur|etkinlik|fuar|maç|okul|fiyat|zam|kupon|black friday|efsane/i;
+const YILLIK_ETKEN = /kampanya|indirim|promosyon|reklam|ilan|tatil|bayram|hava|sıcaklık|sicaklik|derece|yağış|yagis|yağmur|yagmur|etkinlik|fuar|okul|black friday|efsane/i;
+
+function ikiliOku(h: string): number | null {
+  const s = h.trim().toLocaleLowerCase("tr");
+  if (/^(var|evet|yes|true|x|✓|✔|açık|acik|1)$/.test(s)) return 1;
+  if (/^(yok|hayır|hayir|no|false|kapalı|kapali|-|0)$/.test(s)) return 0;
+  return null;
+}
+
+/** Dönemin kapsadığı günler [ilk, son). */
+function donemGunleri(no: number, d: DonemTuru): [number, number] | null {
+  switch (d) {
+    case "gun":
+      return [no, no + 1];
+    case "hafta":
+      return [no * 7 - 3, no * 7 + 4];
+    case "ay": {
+      const y = Math.floor(no / 12);
+      const m = no % 12;
+      return [Date.UTC(y, m, 1) / GUN, Date.UTC(y, m + 1, 1) / GUN];
+    }
+    case "ceyrek": {
+      const y = Math.floor(no / 4);
+      const c = no % 4;
+      return [Date.UTC(y, c * 3, 1) / GUN, Date.UTC(y, c * 3 + 3, 1) / GUN];
+    }
+    case "yil":
+      return null;
+  }
+}
+
+function takvimEtkenleri(nolar: number[], d: DonemTuru): Etken[] {
+  if (d === "yil") return [];
+  const tatil = new Map<number, number>();
+  const isg = new Map<number, number>();
+  for (const no of nolar) {
+    const a = donemGunleri(no, d);
+    const s = a && takvimSay(a[0], a[1]);
+    if (!s) return [];
+    tatil.set(no, s.tatil);
+    isg.set(no, s.isGunu);
+  }
+  const l: Etken[] = [
+    { ad: "Resmî tatil ve bayram günleri", tur: "tatil", ikili: d === "gun", gecmis: tatil, plan: new Map(), mevsimlik: false },
+  ];
+  // Günlükte iş günü, haftanın günü etkisiyle aynı şeydir; ayrıca eklenmez.
+  if (d !== "gun") l.push({ ad: "İş günü sayısı", tur: "isgunu", ikili: false, gecmis: isg, plan: new Map(), mevsimlik: false });
+  // Hiç değişmeyen etken (ör. hiç tatil yok) işe yaramaz.
+  return l.filter((e) => new Set(e.gecmis.values()).size > 1);
+}
+
+function kolonEtkenleri(
+  tablo: Tablo,
+  yK: number,
+  zK: number,
+  girdiK: number | undefined,
+  donem: DonemTuru,
+  sonNo: number,
+): Etken[] {
+  const l: Etken[] = [];
+  for (let k = 0; k < tablo.kolonlar.length; k++) {
+    if (k === yK || k === zK) continue;
+    const ad = tablo.kolonlar[k];
+    if (k !== girdiK && !ETKEN_ADI.test(ad)) continue;
+    const sayisal = sayisalMi(tablo, k);
+    // Sayı değilse "var/yok", "evet/hayır" gibi iki değerli bir sütun olmalı.
+    let ikiliMetin = false;
+    if (!sayisal) {
+      let dolu = 0;
+      let iyi = 0;
+      for (const s of tablo.satirlar) {
+        const h = (s[k] ?? "").trim();
+        if (!h) continue;
+        dolu++;
+        if (ikiliOku(h) !== null) iyi++;
+      }
+      if (!dolu || iyi / dolu < 0.8) continue;
+      ikiliMetin = true;
+    }
+    const kume = new Map<number, number[]>();
+    for (const s of tablo.satirlar) {
+      const t = tarihOku(s[zK] ?? "");
+      const h = (s[k] ?? "").trim();
+      const v = ikiliMetin ? ikiliOku(h) : sayiOku(h);
+      if (!t || v === null) continue;
+      const no = donemNo(t, donem);
+      kume.set(no, [...(kume.get(no) ?? []), v]);
+    }
+    const hepsi = [...kume.values()].flat();
+    const ikili = ikiliMetin || hepsi.every((v) => v === 0 || v === 1);
+    const ortala = ikili || ortalamaMi(ad) || /hava|sıcaklık|sicaklik|derece|yağış|yagis|yağmur|yagmur|fiyat/i.test(ad);
+    const gecmis = new Map<number, number>();
+    const plan = new Map<number, number>();
+    for (const [no, v] of kume) {
+      const deger = ortala ? v.reduce((a, b) => a + b, 0) / v.length : v.reduce((a, b) => a + b, 0);
+      (no > sonNo ? plan : gecmis).set(no, deger);
+    }
+    if (new Set(gecmis.values()).size < 2) continue;
+    l.push({ ad, tur: "kolon", ikili, gecmis, plan, mevsimlik: ikili || YILLIK_ETKEN.test(ad) });
+  }
+  return l.slice(0, 5);
+}
+
+function etkenDeger(e: Etken, no: number, kesim: number, planKullan: boolean, yb: number): number {
+  if (e.tur !== "kolon") return e.gecmis.get(no) ?? 0;
+  const once = [...e.gecmis.entries()].filter(([n]) => n < kesim);
+  const ort = once.length ? once.reduce((t, [, v]) => t + v, 0) / once.length : 0;
+  if (no < kesim) return e.gecmis.get(no) ?? ort;
+  // Excel'de gelecek için plan girilmişse, geriye dönük denemede de o günkü plan biliniyormuş gibi
+  // gerçekleşen değer kullanılır. Plan yoksa deneme dürüst kalır: gelecekteki varsayımın aynısı yapılır.
+  if (e.plan.size && e.gecmis.has(no)) return e.gecmis.get(no)!;
+  if (planKullan && e.plan.has(no)) return e.plan.get(no)!;
+  if (e.mevsimlik) {
+    for (let g = no - yb; g >= no - 3 * yb; g -= yb) if (g < kesim && e.gecmis.has(g)) return e.gecmis.get(g)!;
+    return e.ikili ? 0 : ort;
+  }
+  let son = -Infinity;
+  let deger = ort;
+  for (const [n, v] of once) if (n > son) [son, deger] = [n, v];
+  return deger;
+}
+
+// ---------------------------------------------------------------- Yöntemler
+
+/** Eğitim verisiyle istenen dönemleri tahmin eder; kurulamazsa null. */
+type Tahminci = (egitim: SeriNokta[], nolar: number[], planKullan: boolean) => TahminNokta[] | null;
+
+const Z80 = 1.2816;
+const Z95 = 1.96;
+
+export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo), girdiK?: number): GelecekSonuc {
   if (zK < 0) return { durum: "yok" };
   const kolonAdi = tablo.kolonlar[yK];
   const ham: { t: Tarih; y: number }[] = [];
@@ -325,11 +522,14 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
     };
 
   const dongu = DONGU[donem];
+  const yb = YIL_BOYU[donem];
   const mevsimOlabilir = dongu > 1 && n >= 2 * dongu && n - (dongu + 1) >= 6;
   const mevsimYetmedi = dongu > 1 && !mevsimOlabilir && donem !== "gun";
   const ufuk = Math.max(1, Math.min(UFUK[donem], Math.floor(n / 2)));
+  const sonNo = seri[n - 1].no;
+  const ileri = Array.from({ length: ufuk }, (_, i) => sonNo + i + 1);
 
-  // Hangi model? Mevsimli dene; kurulamazsa sadece eğilim.
+  // Mevsimli dene; kurulamazsa sadece eğilim.
   let mevsimli = mevsimOlabilir;
   let md = modelKur(seri, dongu, mevsimli);
   if (!md && mevsimli) {
@@ -338,59 +538,252 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
   }
   if (!md) return { durum: "yetersiz", kolonAdi, neden: "Veriye tahmin çizgisi oturtulamadı." };
 
-  // Geriye dönük deneme: son k dönem saklanır, öncesiyle tahmin edilip gerçekle karşılaştırılır.
-  let deneme: { k: number; modelHata: number; safHata: number; icinde: number } | null = null;
-  const k = Math.min(ufuk, Math.max(2, Math.floor(n / 4)));
-  const egitim = seri.slice(0, n - k);
-  const test = seri.slice(n - k);
-  const dMd = egitim.length >= 6 ? modelKur(egitim, dongu, mevsimli) : null;
-  if (dMd) {
-    let mh = 0;
-    let sh = 0;
-    let icinde = 0;
-    for (const s of test) {
-      const p = noktaYap(dMd, s.no, donem);
-      mh += hata(s.y, p.orta);
-      sh += hata(s.y, safTahmin(egitim, s.no, dongu, mevsimli));
-      if (s.y >= p.alt80 && s.y <= p.ust80) icinde++;
-    }
-    deneme = { k, modelHata: (mh / k) * 100, safHata: (sh / k) * 100, icinde };
-  }
-  const yontem: "model" | "saf" = deneme && deneme.modelHata > deneme.safHata * 1.1 ? "saf" : "model";
-  const safAd = mevsimli ? `“geçen yılın aynı ${IYELIK[donem]} olur”` : `“son ${TAMLAYAN[donem]} aynısı olur”`;
+  // ---- Adaylar
+  const tumNolar = Array.from({ length: ileri[ileri.length - 1] - seri[0].no + 1 + yb }, (_, i) => seri[0].no - yb + i);
+  const etkenAday: Etken[] = [
+    ...takvimEtkenleri(tumNolar, donem),
+    ...kolonEtkenleri(tablo, yK, zK, girdiK, donem, sonNo),
+  ];
 
-  const sonNo = seri[n - 1].no;
-  const ileri = Array.from({ length: ufuk }, (_, i) => sonNo + i + 1);
-  let tahmin: TahminNokta[];
-  if (yontem === "model") tahmin = ileri.map((no) => noktaYap(md!, no, donem));
-  else {
-    // Saf tahminin aralığı, geçmişte aynı saf tahminin yaptığı hatalardan.
-    const log = seri.every((s) => s.y > 0);
+  const egilimT: Tahminci = (eg, nolar) => {
+    let m = eg.length >= 6 ? modelKur(eg, dongu, mevsimli) : null;
+    if (!m && mevsimli && eg.length >= 6) m = modelKur(eg, dongu, false);
+    return m ? nolar.map((no) => noktaYap(m!, no, donem)) : null;
+  };
+
+  const etkenliT =
+    (S: Etken[]): Tahminci =>
+    (eg, nolar, planKullan) => {
+      if (eg.length < 6) return null;
+      const kesim = eg[eg.length - 1].no + 1;
+      const ek = (no: number) => S.map((e) => etkenDeger(e, no, kesim, planKullan, yb));
+      let m = modelKur(eg, dongu, mevsimli, ek);
+      if (!m && mevsimli) m = modelKur(eg, dongu, false, ek);
+      return m ? nolar.map((no) => noktaYap(m!, no, donem)) : egilimT(eg, nolar, planKullan);
+    };
+
+  // Öğrenen model: hedef, geçen yılın aynı dönemine (mevsim yoksa bir önceki döneme) göre değişim.
+  // Özellikler: son iki dönemin değişimi, dönemin yıl içindeki yeri, zaman, etkenler ve etkenlerin değişimi.
+  // Çok adımlı tahmin, her adımın tahmini bir sonrakine girdi olarak verilerek yapılır.
+  const agacT =
+    (S: Etken[]): Tahminci =>
+    (eg, nolar, planKullan) => {
+      const log = eg.every((s) => s.y > 0);
+      const f = (v: number) => (log ? Math.log(v) : v);
+      const L = mevsimli ? dongu : 1;
+      const kesim = eg[eg.length - 1].no + 1;
+      const t0 = eg[0].no;
+      const d = new Map(eg.map((s) => [s.no, f(s.y)]));
+      const fark = (no: number) => (d.has(no) && d.has(no - L) ? d.get(no)! - d.get(no - L)! : null);
+      const oz = (no: number) => {
+        const x = [fark(no - 1) ?? 0, fark(no - 2) ?? 0, no - t0];
+        if (dongu > 1) x.push(((no % dongu) + dongu) % dongu);
+        for (const e of S) {
+          const v = etkenDeger(e, no, kesim, planKullan, yb);
+          x.push(v, v - etkenDeger(e, no - L, kesim, planKullan, yb));
+        }
+        return x;
+      };
+      const X: number[][] = [];
+      const Y: number[] = [];
+      for (const s of eg.slice(-300)) {
+        const z = fark(s.no);
+        if (z === null) continue;
+        X.push(oz(s.no));
+        Y.push(z);
+      }
+      if (X.length < 10) return null;
+      const tahmin = artirmaliAgaclar(X, Y, { minYaprak: Math.max(3, Math.floor(X.length / 12)) });
+      const son = Math.max(...nolar);
+      for (let no = kesim; no <= son; no++) {
+        const taban = d.get(no - L) ?? d.get(no - 1) ?? f(eg[eg.length - 1].y);
+        d.set(no, taban + tahmin(oz(no)));
+      }
+      const c = (v: number) => (log ? Math.exp(v) : v);
+      return nolar.map((no) => {
+        const v = c(d.get(no)!);
+        return { no, etiket: donemEtiketi(no, donem), orta: v, alt80: v, ust80: v, alt95: v, ust95: v };
+      });
+    };
+
+  const safT: Tahminci = (eg, nolar) => {
+    const log = eg.every((s) => s.y > 0);
     const hatalar: number[] = [];
-    for (let i = 1; i < n; i++) {
-      const p = safTahmin(seri.slice(0, i), seri[i].no, dongu, mevsimli);
-      if (log && p > 0) hatalar.push(Math.log(seri[i].y / p));
-      else if (!log) hatalar.push(seri[i].y - p);
+    for (let i = 1; i < eg.length; i++) {
+      const p = safTahmin(eg.slice(0, i), eg[i].no, dongu, mevsimli);
+      if (log && p > 0) hatalar.push(Math.log(eg[i].y / p));
+      else if (!log) hatalar.push(eg[i].y - p);
     }
     const sd = Math.sqrt(hatalar.reduce((t, v) => t + v * v, 0) / Math.max(1, hatalar.length - 1));
-    tahmin = ileri.map((no, i) => {
-      const orta = safTahmin(seri, no, dongu, mevsimli);
-      const s = sd * Math.sqrt(mevsimli ? Math.ceil((i + 1) / dongu) : i + 1);
+    const kesim = eg[eg.length - 1].no;
+    return nolar.map((no) => {
+      const orta = safTahmin(eg, no, dongu, mevsimli);
+      const h = no - kesim;
+      const s = sd * Math.sqrt(mevsimli ? Math.ceil(h / dongu) : h);
       const c = (z: number) => (log ? orta * Math.exp(z * s) : orta + z * s);
-      return { no, etiket: donemEtiketi(no, donem), orta, alt80: c(-1.2816), ust80: c(1.2816), alt95: c(-1.96), ust95: c(1.96) };
+      return { no, etiket: donemEtiketi(no, donem), orta, alt80: c(-Z80), ust80: c(Z80), alt95: c(-Z95), ust95: c(Z95) };
     });
+  };
+
+  // ---- Zamana göre kayan geriye dönük deneme
+  // Son R dönemin her biri bir başlangıç noktasıdır: yalnızca o güne kadarki veriyle ufuk kadar ileri tahmin yapılır.
+  const R = Math.min(6, Math.max(2, Math.floor(n / 4)));
+  const logSeri = seri.every((s) => s.y > 0);
+  type Deneme = { hata: number; adet: number; icinde: number; adimHata: number[][] };
+  const dene = (t: Tahminci): Deneme | null => {
+    let toplam = 0;
+    let adet = 0;
+    let icinde = 0;
+    const adimHata: number[][] = Array.from({ length: ufuk }, () => []);
+    for (let o = n - R; o < n; o++) {
+      const eg = seri.slice(0, o);
+      if (eg.length < 6) continue;
+      const test = seri.slice(o, o + ufuk);
+      const p = t(eg, test.map((s) => s.no), false);
+      if (!p) return null;
+      test.forEach((s, j) => {
+        toplam += hata(s.y, p[j].orta);
+        adet++;
+        if (s.y >= p[j].alt80 && s.y <= p[j].ust80) icinde++;
+        const h = Math.min(ufuk, s.no - eg[eg.length - 1].no) - 1;
+        adimHata[h].push(logSeri && p[j].orta > 0 ? Math.log(s.y / p[j].orta) : s.y - p[j].orta);
+      });
+    }
+    return adet ? { hata: (toplam / adet) * 100, adet, icinde, adimHata } : null;
+  };
+
+  const sonuclar = new Map<YontemAdi, { t: Tahminci; d: Deneme }>();
+  const safD = dene(safT);
+  if (safD) sonuclar.set("saf", { t: safT, d: safD });
+  const egD = dene(egilimT);
+  if (egD) sonuclar.set("egilim", { t: egilimT, d: egD });
+
+  // Etkenler tek tek eklenir; ancak hatayı en az %5 azaltan etken tutulur (en fazla 3).
+  const ESIK = 0.95;
+  let secili: Etken[] = [];
+  let enIyi = egD?.hata ?? Infinity;
+  let etkenliD: Deneme | null = null;
+  for (let tur = 0; tur < 3 && egD; tur++) {
+    let aday: { e: Etken; d: Deneme } | null = null;
+    for (const e of etkenAday) {
+      if (secili.includes(e)) continue;
+      const d = dene(etkenliT([...secili, e]));
+      if (d && (!aday || d.hata < aday.d.hata)) aday = { e, d };
+    }
+    if (!aday || aday.d.hata >= enIyi * ESIK) break;
+    secili = [...secili, aday.e];
+    enIyi = aday.d.hata;
+    etkenliD = aday.d;
+  }
+  if (etkenliD) sonuclar.set("etkenli", { t: etkenliT(secili), d: etkenliD });
+
+  const agacEtken = [...secili, ...etkenAday.filter((e) => e.tur !== "kolon" && !secili.includes(e))];
+  const agacD = n >= 16 ? dene(agacT(agacEtken)) : null;
+  if (agacD) sonuclar.set("agac", { t: agacT(agacEtken), d: agacD });
+
+  // Kazanan: daha karmaşık yöntem ancak bir öncekinden en az %5 iyiyse seçilir.
+  let modelAdi: YontemAdi = "egilim";
+  for (const ad of ["etkenli", "agac"] as YontemAdi[]) {
+    const s = sonuclar.get(ad);
+    const simdiki = sonuclar.get(modelAdi);
+    if (s && (!simdiki || s.d.hata < simdiki.d.hata * ESIK)) modelAdi = ad;
+  }
+  const modelD = sonuclar.get(modelAdi)?.d ?? null;
+  // Model basit tahminden %10'dan fazla kötüyse basit tahmin gösterilir.
+  const yontem: "model" | "saf" = modelD && safD && modelD.hata > safD.hata * 1.1 ? "saf" : "model";
+  if (yontem === "saf") modelAdi = "saf";
+  const kazanan = sonuclar.get(modelAdi);
+  const safAd = mevsimli ? `“geçen yılın aynı ${IYELIK[donem]} olur”` : `“son ${TAMLAYAN[donem]} aynısı olur”`;
+
+  // Öğrenen modelin aralığı, kendi geriye dönük hatalarından (adım adım).
+  const agacAralik = (p: TahminNokta[], d: Deneme, kesim: number): TahminNokta[] => {
+    const rms = (l: number[]) => Math.sqrt(l.reduce((t, v) => t + v * v, 0) / Math.max(1, l.length));
+    const hepsi = d.adimHata.flat();
+    const s1 = rms(d.adimHata[0].length >= 3 ? d.adimHata[0] : hepsi);
+    return p.map((t) => {
+      const h = Math.min(ufuk, t.no - kesim);
+      const l = d.adimHata[h - 1];
+      const s = l && l.length >= 3 ? Math.max(rms(l), s1) : s1 * Math.sqrt(h);
+      const c = (z: number) => (logSeri ? t.orta * Math.exp(z * s) : t.orta + z * s);
+      return { ...t, alt80: c(-Z80), ust80: c(Z80), alt95: c(-Z95), ust95: c(Z95) };
+    });
+  };
+  const tahminEt = (ad: YontemAdi, eg: SeriNokta[], nolar: number[], planKullan: boolean) => {
+    const s = sonuclar.get(ad);
+    const p = s ? s.t(eg, nolar, planKullan) : null;
+    if (!p) return null;
+    return ad === "agac" && s ? agacAralik(p, s.d, eg[eg.length - 1].no) : p;
+  };
+
+  let tahmin = tahminEt(modelAdi, seri, ileri, true);
+  if (!tahmin) {
+    modelAdi = "egilim";
+    tahmin = ileri.map((no) => noktaYap(md!, no, donem));
   }
 
-  // Geçen dönemin tahmini tuttu mu? Son dönem hariç veriyle son dönem tahmin edilir.
+  const deneme =
+    kazanan && safD
+      ? {
+          k: R,
+          adet: kazanan.d.adet,
+          modelHata: (modelD ?? kazanan.d).hata,
+          safHata: safD.hata,
+          icinde: kazanan.d.icinde,
+        }
+      : null;
+  const yarisma = (["saf", "egilim", "etkenli", "agac"] as YontemAdi[])
+    .filter((a) => sonuclar.has(a))
+    .map((a) => ({ ad: a, hata: sonuclar.get(a)!.d.hata, secildi: a === modelAdi }));
+
+  // Etkenlerin tam veriyle etkisi (yalnızca dış etkenli model seçildiyse ya da öğrenen model onları kullandıysa).
+  const kullanilan = modelAdi === "etkenli" ? secili : modelAdi === "agac" ? secili : [];
+  let etkenler: EtkenOzet[] = [];
+  if (kullanilan.length) {
+    const kesim = sonNo + 1;
+    const ek = (no: number) => kullanilan.map((e) => etkenDeger(e, no, kesim, true, yb));
+    const tam = modelKur(seri, dongu, mevsimli, ek) ?? modelKur(seri, dongu, false, ek);
+    etkenler = kullanilan.map((e, j) => {
+      const deger = seri.map((s) => e.gecmis.get(s.no) ?? 0).sort((a, b) => a - b);
+      const q = (p: number) => deger[Math.min(deger.length - 1, Math.floor(p * deger.length))];
+      const varsayim: EtkenOzet["varsayim"] =
+        e.tur !== "kolon"
+          ? "takvim"
+          : ileri.some((no) => e.plan.has(no))
+            ? "plan"
+            : e.mevsimlik
+              ? ileri.every((no) => [1, 2, 3].some((k) => e.gecmis.has(no - k * yb)))
+                ? "gecenYil"
+                : e.ikili
+                  ? "sifir"
+                  : "ortalama"
+              : "son";
+      return {
+        ad: e.ad,
+        tur: e.tur,
+        ikili: e.ikili,
+        b: tam?.ekKatsayi[j]?.b ?? 0,
+        p: tam?.ekKatsayi[j]?.p ?? 1,
+        log: tam?.log ?? false,
+        q1: q(0.25),
+        q3: q(0.75),
+        varsayim,
+        sonDeger: etkenDeger(e, ileri[0], kesim, true, yb),
+      };
+    });
+  }
+  const elenenEtkenler =
+    modelAdi === "egilim" || modelAdi === "etkenli"
+      ? etkenAday.filter((e) => !kullanilan.includes(e)).map((e) => e.ad)
+      : [];
+
+  // Geçen dönemin tahmini tuttu mu? Son dönem hariç veriyle, kazanan yöntemle son dönem tahmin edilir.
   let sonKontrol = null;
-  const oncekiMd = n - 1 >= 6 ? modelKur(seri.slice(0, n - 1), dongu, mevsimli) : null;
-  if (oncekiMd && yontem === "model") {
-    const p = noktaYap(oncekiMd, sonNo, donem);
-    sonKontrol = { etiket: seri[n - 1].etiket, gercek: seri[n - 1].y, tahmin: p.orta, alt: p.alt80, ust: p.ust80 };
+  if (yontem === "model" && n - 1 >= 6) {
+    const p = tahminEt(modelAdi, seri.slice(0, n - 1), [sonNo], false)?.[0];
+    if (p) sonKontrol = { etiket: seri[n - 1].etiket, gercek: seri[n - 1].y, tahmin: p.orta, alt: p.alt80, ust: p.ust80 };
   }
 
   // Gelecek dönem, geçen yılın aynı dönemiyle.
-  const yb = YIL_BOYU[donem];
   const gecen = seri.find((s) => s.no === ileri[0] - yb);
   const yillik = gecen && gecen.y !== 0 ? { etiket: gecen.etiket, gecenYil: gecen.y, oran: tahmin[0].orta / gecen.y - 1 } : null;
 
@@ -428,8 +821,12 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
     mevsimYetmedi,
     egilim,
     yontem,
+    modelAdi,
     safAd,
     deneme,
+    yarisma,
+    etkenler,
+    elenenEtkenler,
     sonKontrol,
     yillik,
     senaryo,

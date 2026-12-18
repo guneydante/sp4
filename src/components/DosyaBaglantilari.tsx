@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { LinkSimpleIcon } from "@phosphor-icons/react";
-import { dosyaBaglari, type Dosya } from "@/lib/baglanti";
+import { dosyaBaglari, type Dosya, type Oneri } from "@/lib/baglanti";
 import { iliskiGucu } from "@/lib/istatistik";
 import { KANIT_ADI, type Kanit } from "@/lib/icgoru";
 
@@ -13,12 +13,78 @@ function kanit(p: number, n: number): Kanit {
   return k === "guclu" ? "orta" : "isaret";
 }
 import { adSade } from "./EkBirim";
-import HyzerImza from "./Hyzer";
+import HyzerImza, { HyzerGoz } from "./Hyzer";
 
 const ARTI = "#6b8ff0";
 const EKSI = "#e07b00";
 
 const ad = (k: string) => adSade(k);
+const kucuk = (k: string) => ad(k).toLocaleLowerCase("tr");
+const buyukBas = (t: string) => t.charAt(0).toLocaleUpperCase("tr") + t.slice(1);
+
+/** Kaldıraç sütununa göre somut bir ipucu; tanımadığı sütunda ipucu vermez (uydurmaz). */
+function ipucu(o: Oneri): string {
+  const k = o.kaldirac.toLocaleLowerCase("tr");
+  if (/kıdem|deneyim/.test(k))
+    return o.yon === 1 ? "Örneğin daha kıdemli çalışanlar bu yerlere kaydırılabilir." : "";
+  if (/devr|devir|devamsızlık/.test(k))
+    return o.yon === -1 ? "Örneğin bu yerlerde çalışanların ayrılma sebepleri konuşulup önlem alınabilir." : "";
+  if (/personel sayısı|çalışan|temsilci|garson|doktor|hemşire|araç|vardiya/.test(k))
+    return o.yon === 1 ? "Örneğin bu yerlere ek kaynak verilebilir." : "";
+  if (/bütçe|kampanya|harcama/.test(k))
+    return o.yon === 1 ? "Örneğin bütçenin bir kısmı bu yerlere kaydırılabilir." : "";
+  if (/eğitim|bakım|otomasyon/.test(k)) return o.yon === 1 ? "Örneğin önce bu yerlerden başlanabilir." : "";
+  return "";
+}
+
+/** Son ünlüye göre "da" ya da "de". */
+function deDa(t: string) {
+  const u = t.match(/[aeıioöuü](?=[^aeıioöuü]*$)/i)?.[0] ?? "e";
+  return /[aıou]/.test(u) ? "da" : "de";
+}
+
+function liste(yerler: string[]) {
+  return yerler.length === 1
+    ? yerler[0]
+    : `${yerler.slice(0, -1).join(", ")} ve ${yerler[yerler.length - 1]}`;
+}
+
+function OneriSatiri({ o }: { o: Oneri }) {
+  const sonuc = kucuk(o.sonuc);
+  const kal = kucuk(o.kaldirac);
+  const ip = ipucu(o);
+  return (
+    <div className="mt-2 flex gap-2 rounded-[8px] bg-vurgu/10 px-3 py-2.5 text-[13px] leading-snug">
+      <HyzerGoz boyut={16} className="mt-px shrink-0 text-metin" />
+      <p>
+        <span className="font-semibold">Ne yapmalı? </span>
+        {buyukBas(sonuc)} en {o.sonucIyi === 1 ? "düşük" : "yüksek"} olan
+        yerler: <span className="font-medium">{liste(o.yerler)}</span>.
+        Buralarda {kal} {deDa(kal)} çoğu yerden {o.yon === 1 ? "düşük" : "yüksek"}.{" "}
+        <span className="font-medium">
+          Bu yerlerde {kal} {o.yon === 1 ? "yükseltilmeli" : "düşürülmeli"}
+        </span>
+        ; böylece {sonuc} {o.sonucIyi === 1 ? "artabilir" : "azalabilir"}.{" "}
+        {o.etkenler.length > 0 && (
+          <>
+            {buyukBas(kal)} genellikle{" "}
+            {liste(
+              o.etkenler.map(
+                (e) => `${kucuk(e.ad)} ${Math.sign(e.r) * o.yon > 0 ? "yüksek" : "düşük"}`,
+              ),
+            )}{" "}
+            olan yerlerde daha {o.yon === 1 ? "yüksek" : "düşük"}; işe buradan başlanabilir.{" "}
+          </>
+        )}
+        {ip && `${ip} `}
+        <span className="text-metin-2">
+          Birlikte değişmek kesin kanıt olmadığı için önce bir yerde deneyip
+          sonucu ölçün.
+        </span>
+      </p>
+    </div>
+  );
+}
 const dosyaAdi = (d: Dosya) => d.kaynak.replace(/\.[^.]+$/, "");
 
 /** Yüklenen dosyaların birbirine nasıl bağlandığını sade dille gösterir. */
@@ -128,6 +194,7 @@ export default function DosyaBaglantilari({
                             {KANIT_ADI[kanit(b.p, b.n)]}
                           </span>
                         </div>
+                        {b.oneri && <OneriSatiri o={b.oneri} />}
                       </li>
                     );
                   })}

@@ -560,7 +560,7 @@ export default function Analiz({
   );
 
   // Zaman sütunu (ay, tarih) varsa seçili "ne alıyorsunuz" sütununun gelecek tahmini.
-  const gelecek = useMemo(() => gelecekTahmini(tablo, yK), [tablo, yK]);
+  const gelecek = useMemo(() => gelecekTahmini(tablo, yK, undefined, xK), [tablo, yK, xK]);
 
   const icgorulerTemel = useMemo(
     () =>

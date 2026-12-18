@@ -992,7 +992,7 @@ export async function sunumIndir(g: SunumGirdi) {
     yazi(pdf, "Ne kadar güvenebiliriz?", sx, yy, sw, 12, METIN, true);
     yy += 18;
     yy += yazi(pdf, tm.guven, sx, yy, sw, 10, METIN_2, false, 1.28) + 8;
-    const notlar = [...(tm.kontrol ? [tm.kontrol] : []), ...tm.uyarilar];
+    const notlar = [...tm.etkenler.slice(0, 2), ...(tm.kontrol ? [tm.kontrol] : []), ...tm.uyarilar];
     for (const nt of notlar) {
       const hh = yaziYuksekligi(pdf, nt, sw, 9.5, false, 1.28);
       if (yy + hh > H - 50) break;

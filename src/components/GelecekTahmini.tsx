@@ -6,7 +6,9 @@ import {
   DONEM_EK,
   GELECEK_ADI,
   donemEtiketi,
+  type EtkenOzet,
   type GelecekSonuc,
+  type YontemAdi,
 } from "@/lib/gelecek";
 import { adSade, birimAyikla } from "./EkBirim";
 import { Belir } from "./Hareket";
@@ -43,6 +45,78 @@ function birimli(v: number, birim: string) {
 
 const yuzde = (v: number, b = 0) => `%${yaz(Math.abs(v), b)}`;
 
+const COGUL: Record<string, { yalin: string; bulunma: string; yonelme: string; cikma: string }> = {
+  gun: { yalin: "günler", bulunma: "günlerde", yonelme: "günlere", cikma: "günlerden" },
+  hafta: { yalin: "haftalar", bulunma: "haftalarda", yonelme: "haftalara", cikma: "haftalardan" },
+  ay: { yalin: "aylar", bulunma: "aylarda", yonelme: "aylara", cikma: "aylardan" },
+  ceyrek: { yalin: "çeyrekler", bulunma: "çeyreklerde", yonelme: "çeyreklere", cikma: "çeyreklerden" },
+  yil: { yalin: "yıllar", bulunma: "yıllarda", yonelme: "yıllara", cikma: "yıllardan" },
+};
+
+const AYNI: Record<string, string> = { gun: "günleri", hafta: "haftaları", ay: "ayları", ceyrek: "çeyrekleri", yil: "yılı" };
+
+const KAZANAN: Record<YontemAdi, string> = {
+  saf: "basit tahminle",
+  egilim: "eğilim ve mevsim çizgisiyle",
+  etkenli: "dış etkenleri de hesaba katan modelle",
+  agac: "öğrenen modelle",
+};
+
+/** Yöntemlerin ekranda görünen sade adları. */
+export function yontemAdi(a: YontemAdi, mevsimli: boolean): string {
+  switch (a) {
+    case "saf":
+      return "Basit tahmin";
+    case "egilim":
+      return mevsimli ? "Eğilim ve mevsim" : "Eğilim";
+    case "etkenli":
+      return "Dış etkenlerle";
+    case "agac":
+      return "Öğrenen model";
+  }
+}
+
+/** Bir dış etkenin etkisini ve gelecekte ne varsayıldığını sade cümlelerle yazar. */
+function etkenCumlesi(e: EtkenOzet, g: Tamam, adK: string, birimli: (v: number) => string): string {
+  const c = COGUL[g.donem];
+  const etki = (b: number) => (e.log ? (Math.exp(b) - 1) * 100 : b);
+  const olcu = (b: number, artan: string, azalan: string) =>
+    e.log
+      ? `ortalama ${yuzde(etki(b), 1)} ${b >= 0 ? artan : azalan}`
+      : `ortalama ${birimli(Math.abs(b))} ${b >= 0 ? artan : azalan}`;
+  const adKucuk = e.ad.toLocaleLowerCase("tr");
+  let cumle: string;
+  if (e.tur === "tatil")
+    cumle = e.ikili
+      ? `Resmî tatil ve bayram günlerinde ${adK} ${olcu(e.b, "daha yüksek", "daha düşük")}.`
+      : `Bir ${DONEM_EK[g.donem].bulunma} her resmî tatil ya da bayram günü ${adK} ${olcu(e.b, "daha yüksek oluyor", "daha düşük oluyor")}.`;
+  else if (e.tur === "isgunu") cumle = `Her fazladan iş günüyle ${adK} ${olcu(e.b, "daha yüksek oluyor", "daha düşük oluyor")}.`;
+  else if (e.ikili) cumle = `${e.ad} olan ${c.bulunma} ${adK} ${olcu(e.b, "daha yüksek", "daha düşük")}.`;
+  else
+    cumle = `${e.ad} düşük olan ${c.cikma} (yaklaşık ${yuvarla(e.q1)}) yüksek olan ${c.yonelme} (yaklaşık ${yuvarla(e.q3)}) geçince ${adK} ${olcu(e.b * (e.q3 - e.q1), "artıyor", "azalıyor")}.`;
+  if (e.p >= 0.05) cumle += " Bu etki kesin değil, ama geçmişte tahmini iyileştirdiği için hesaba katıldı.";
+  else if (e.tur === "kolon") cumle += " Bu, birlikte değiştiklerini gösterir; tek başına sebep olduğunu kanıtlamaz.";
+  const gelecek = `Gelecek ${c.yalin} için`;
+  switch (e.varsayim) {
+    case "plan":
+      cumle += ` ${gelecek} Excel'deki plan kullanıldı.`;
+      break;
+    case "gecenYil":
+      cumle += ` ${gelecek} ${adKucuk} Excel'de yok; geçen yılın aynı ${AYNI[g.donem]} varsayıldı.`;
+      break;
+    case "son":
+      cumle += ` ${gelecek} ${adKucuk} son değerinde (${yuvarla(e.sonDeger)}) kalır varsayıldı.`;
+      break;
+    case "ortalama":
+      cumle += ` ${gelecek} ${adKucuk} geçmiş ortalamasında kalır varsayıldı.`;
+      break;
+    case "sifir":
+      cumle += ` ${gelecek} Excel'de plan yok; olmayacağı varsayıldı.`;
+      break;
+  }
+  return cumle;
+}
+
 /** Kartta ve sunumda aynı cümleler kullanılsın diye metinler burada kurulur. */
 export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
   const birim = birimAyikla(g.kolonAdi);
@@ -67,9 +141,17 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
       : `${g.mevsimli ? "Mevsim etkisi ayrıldığında " : ""}belirgin bir artış ya da azalış yok; iniş çıkışlar dalgalanma sınırında.`;
   const guven = g.deneme
     ? g.yontem === "model"
-      ? `Son ${g.deneme.k} ${adi} saklanıp öncesiyle tahmin edildi: ortalama ${yuzde(g.deneme.modelHata, 1)} yanıldı. Basit tahmin (${g.safAd}) ${yuzde(g.deneme.safHata, 1)} yanılıyordu. ${g.deneme.k} ${DONEM_EK[g.donem].tamlayan} ${g.deneme.icinde} tanesinde gerçek, verilen aralığın içinde kaldı.`
-      : `Bu veride eğilim ve mevsim çizgisi, basit tahminden (${g.safAd}) iyi sonuç vermedi (son ${g.deneme.k} ${adi}: ${yuzde(g.deneme.modelHata, 1)} ile ${yuzde(g.deneme.safHata, 1)} hata). Bu yüzden tahmin olarak basit tahmin gösteriliyor ve aralık geniş tutuldu.`
+      ? `Geçmişteki son ${g.deneme.k} ${adi}, her seferinde yalnızca o güne kadarki veriyle yeniden tahmin edildi (${g.deneme.adet} deneme). Seçilen yöntem ortalama ${yuzde(g.deneme.modelHata, 1)} yanıldı, basit tahmin (${g.safAd}) ${yuzde(g.deneme.safHata, 1)}. ${g.deneme.adet} denemenin ${g.deneme.icinde} tanesinde gerçek, verilen aralığın içinde kaldı.`
+      : `Bu veride hiçbir yöntem basit tahminden (${g.safAd}) iyi sonuç vermedi (geçmiş ${g.deneme.adet} denemede ${yuzde(g.deneme.modelHata, 1)} ile ${yuzde(g.deneme.safHata, 1)} hata). Bu yüzden tahmin olarak basit tahmin gösteriliyor ve aralık geniş tutuldu.`
     : "Geçmişte deneyecek kadar veri yok; aralıklar kaba bir ölçü.";
+  const etkenler = g.etkenler.map((e) => etkenCumlesi(e, g, adK, birimli));
+  if (g.etkenler.some((e) => e.tur === "kolon" && e.varsayim !== "plan"))
+    etkenler.push(
+      `Gelecek ${COGUL[g.donem].yalin} için planınız (ör. kampanya) belliyse, Excel'e tarihli bir satır olarak ekleyip ${adK} hücresini boş bırakın; tahmin o plana göre yapılır.`,
+    );
+  const elenen = g.elenenEtkenler.length
+    ? `Denenen ama tahmini iyileştirmediği için kullanılmayan etkenler: ${g.elenenEtkenler.join(", ")}.`
+    : null;
   const kontrol = g.sonKontrol
     ? (() => {
         const s = g.sonKontrol;
@@ -89,7 +171,7 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
       `Aynı ${DONEM_EK[g.donem].yonelme} düşen satırlar ${g.ortalamayla ? "ortalanarak" : "toplanarak"} tek değer yapıldı (ör. şubelerin toplamı).`,
     );
   if (g.seri.length < 12) uyarilar.push(`Sadece ${g.seri.length} ${adi} veri var; bu bir ilk işaret, kesin tahmin değil.`);
-  return { birim, ad, adK, adi, ilkUzun, baslik, ozet, egilim, guven, kontrol, uyarilar };
+  return { birim, ad, adK, adi, ilkUzun, baslik, ozet, egilim, guven, kontrol, uyarilar, etkenler, elenen };
 }
 
 
@@ -333,24 +415,87 @@ export default function GelecekTahmini({ sonuc }: { sonuc: GelecekSonuc }) {
         </ul>
       )}
 
+      {(m.etkenler.length > 0 || m.elenen) && (
+        <div className="mt-4 px-1 text-[15px] leading-snug">
+          <h3 className="text-[15px] font-semibold">Neler etkiliyor?</h3>
+          {m.etkenler.length > 0 ? (
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-metin-2">
+              {m.etkenler.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-0.5 text-metin-2">
+              Tatil, iş günü ve tablodaki diğer sütunlar denendi; hiçbiri tahmini iyileştirmedi, bu yüzden tahmin
+              yalnızca geçmişteki desene dayanıyor.
+            </p>
+          )}
+          {m.etkenler.length > 0 && m.elenen && <p className="mt-1 text-[13px] text-metin-2">{m.elenen}</p>}
+        </div>
+      )}
+
+      {g.yarisma.length > 1 && (
+        <div className="mt-4 px-1">
+          <h3 className="text-[15px] font-semibold">Hangi yöntem daha az yanıldı?</h3>
+          <p className="mt-0.5 text-[13px] text-metin-2">
+            Aynı geçmiş aylarda, her yöntem yalnızca o güne kadarki veriyi görerek tahmin yaptı. Ortalama yanılma:
+          </p>
+          <div className="mt-2 grid gap-1.5">
+            {g.yarisma.map((y) => {
+              const enCok = Math.max(...g.yarisma.map((x) => x.hata)) || 1;
+              return (
+                <div key={y.ad} data-rapor-satir className="grid grid-cols-[150px_1fr_64px] items-center gap-3 text-[13px] lg:grid-cols-[170px_minmax(0,480px)_64px]">
+                  <span className={y.secildi ? "font-semibold" : "text-metin-2"}>
+                    {yontemAdi(y.ad, g.mevsimli)}
+                  </span>
+                  <span className="h-2 overflow-hidden rounded-full bg-dolgu-2">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{
+                        width: `${Math.max(3, (y.hata / enCok) * 100)}%`,
+                        background: y.secildi ? "var(--vurgu)" : "var(--metin-3)",
+                      }}
+                    />
+                  </span>
+                  <span className={`sayi text-right ${y.secildi ? "font-semibold" : "text-metin-2"}`}>
+                    {yuzde(y.hata, 1)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-[13px] text-metin-2">
+            Tahmin, {KAZANAN[g.modelAdi]} yapıldı. Daha karmaşık bir
+            yöntem ancak bir öncekinden belirgin biçimde (en az %5) daha az yanılıyorsa seçilir.
+          </p>
+        </div>
+      )}
+
       <div className="mt-4 grid gap-2 px-1 text-[13px] leading-snug">
         <details className="group">
           <summary className="cursor-pointer text-metin-2 hover:text-metin">Bu tahmin neyi bilemez?</summary>
           <p className="mt-1 text-metin-2">
             Tahmin yalnızca geçmişteki desene dayanır. Yeni şube açılışı, fiyat değişikliği, büyük bir kampanya,
             rakip hamlesi ya da ekonomideki ani bir değişiklik gibi veride olmayan olayları bilemez. Böyle bir
-            değişiklik biliniyorsa rakamlar ona göre okunmalı. Aralık, “büyük ihtimalle” demektir: 10 dönemden
+            değişiklik biliniyorsa rakamlar ona göre okunmalı. Excel&apos;e kampanya, reklam, hava ya da fiyat gibi bir
+            sütun eklerseniz Hyzer onu da dener ve işe yarıyorsa tahmine katar. Aralık, “büyük ihtimalle” demektir: 10 dönemden
             8&apos;inde gerçek bu aralıkta kalır, 2&apos;sinde dışına çıkabilir.
           </p>
         </details>
         <details className="group">
           <summary className="cursor-pointer text-metin-2 hover:text-metin">Nasıl hesaplandı?</summary>
           <p className="mt-1 text-metin-2">
-            {g.yontem === "model"
-              ? `Geçmiş ${g.seri.length} ${DONEM_EK[g.donem].yonelme} ${g.mevsimli ? `bir eğilim çizgisi ve her ${m.adi} için ayrı mevsim etkisi` : "bir eğilim çizgisi"} oturtuldu (logaritmik ölçekte en küçük kareler; büyüme yüzdeyle ölçülür). Aralıklar bu çizginin geçmişteki sapmalarından, t dağılımıyla hesaplandı (%80 ve %95 tahmin aralığı).`
-              : `Basit tahmin kullanıldı: ${g.safAd}. Aralık, aynı basit tahminin geçmişte yaptığı hatalardan hesaplandı ve ileriye gittikçe genişler.`}{" "}
-            Doğruluk, son dönemler saklanıp öncesiyle tahmin edilerek ölçüldü (ortalama mutlak yüzde hata) ve basit
-            tahminle karşılaştırıldı. Hesap tarayıcınızda yapıldı.
+            {g.modelAdi === "saf"
+              ? `Basit tahmin kullanıldı: ${g.safAd}. Aralık, aynı basit tahminin geçmişte yaptığı hatalardan hesaplandı ve ileriye gittikçe genişler.`
+              : g.modelAdi === "agac"
+                ? `Öğrenen model: LightGBM tarzı gradyan artırmalı karar ağaçları (120 küçük ağaç, her biri öncekilerin hatasını düzeltir). Hedef, ${g.mevsimli ? "geçen yılın aynı dönemine" : "bir önceki döneme"} göre değişimdir; girdiler son iki dönemin değişimi, dönemin yıl içindeki yeri, zaman${g.etkenler.length ? ", dış etkenler" : ""} ve takvimdir. Birden çok dönem ileriye, her adımın tahmini bir sonrakine girdi olarak verilerek gidilir. Aralıklar, modelin geriye dönük denemedeki hatalarından hesaplandı.`
+                : `Geçmiş ${g.seri.length} ${DONEM_EK[g.donem].yonelme} ${g.mevsimli ? `bir eğilim çizgisi ve her ${m.adi} için ayrı mevsim etkisi` : "bir eğilim çizgisi"}${g.modelAdi === "etkenli" ? " ile dış etkenler" : ""} oturtuldu (logaritmik ölçekte en küçük kareler; büyüme yüzdeyle ölçülür). Aralıklar bu çizginin geçmişteki sapmalarından, t dağılımıyla hesaplandı (%80 ve %95 tahmin aralığı).`}{" "}
+            Dış etken adayları: resmî tatil ve bayram günleri, iş günü sayısı (Türkiye takvimi), seçili girdi sütunu ve
+            adı kampanya, indirim, reklam, hava, sıcaklık, fiyat gibi olan sütunlar; her biri tek tek eklenip geriye
+            dönük denemede hatayı en az %5 azaltırsa tutuldu. Doğruluk, zamana göre kayan pencereyle ölçüldü: son
+            dönemlerin her biri için yalnızca o güne kadarki veriyle ileriye tahmin yapıldı (ortalama mutlak yüzde
+            hata) ve basit tahminle, eğilimle, dış etkenli modelle ve öğrenen modelle aynı denemede karşılaştırıldı.{" "}
+            Hesap tarayıcınızda yapıldı.
           </p>
         </details>
       </div>

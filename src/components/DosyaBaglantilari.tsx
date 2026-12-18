@@ -13,6 +13,7 @@ function kanit(p: number, n: number): Kanit {
   return k === "guclu" ? "orta" : "isaret";
 }
 import { adSade } from "./EkBirim";
+import HyzerImza from "./Hyzer";
 
 const ARTI = "#6b8ff0";
 const EKSI = "#e07b00";
@@ -37,9 +38,9 @@ export default function DosyaBaglantilari({
 
   return (
     <section className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <LinkSimpleIcon size={20} weight="bold" className="mt-1 text-vurgu" aria-hidden />
-        <div>
+        <div className="min-w-[min(100%,18rem)] flex-1">
           <h2 className="text-[20px] font-semibold tracking-tight">
             Dosyalar arası bağlar
           </h2>
@@ -50,6 +51,7 @@ export default function DosyaBaglantilari({
             kanıtlamaz.
           </p>
         </div>
+        <HyzerImza className="mt-1" />
       </div>
 
       <div className="mt-5 grid gap-4 xl:grid-cols-2">

@@ -36,6 +36,7 @@ import RaporAyarlari, { type MarkaBilgi } from "./RaporAyarlari";
 import EkBirim, { adSade, birimAyikla } from "./EkBirim";
 import { KANIT_ADI, oneCikanlar, type Icgoru } from "@/lib/icgoru";
 import { GELECEK_ADI, gelecekTahmini } from "@/lib/gelecek";
+import HyzerImza from "./Hyzer";
 import GelecekTahmini, { tahminMetinleri, yuvarla } from "./GelecekTahmini";
 import {
   AkisYazi,
@@ -181,15 +182,21 @@ export function Kart({
 function Bolum({
   baslik,
   alt,
+  hyzer = false,
   children,
 }: {
   baslik: string;
   alt?: string;
+  /** Bu bölümün yorumunu Hyzer yazıyorsa başlığın yanında imzası görünür. */
+  hyzer?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <h3 className="text-[17px] font-semibold tracking-tight">{baslik}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[17px] font-semibold tracking-tight">{baslik}</h3>
+        {hyzer && <HyzerImza />}
+      </div>
       {alt && <p className="mt-0.5 text-[13px] text-metin-2">{alt}</p>}
       <div className="mt-3">{children}</div>
     </div>
@@ -269,9 +276,12 @@ function OneCikanlar({
   const azalt = useReducedMotion();
   return (
     <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-5">
-      <h2 className="px-1 text-[17px] font-semibold tracking-tight">
-        Öne çıkanlar
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 className="text-[17px] font-semibold tracking-tight">
+          Öne çıkanlar
+        </h2>
+        <HyzerImza />
+      </div>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">
         {liste.map((o, sira) => {
           const tiklanir = !!o.noktalar?.length;
@@ -1401,7 +1411,7 @@ function OzetSekmesi({
         <AkisYazi>{ozetCumle}</AkisYazi>
       </p>
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
-        <Bolum baslik="Bulgular">
+        <Bolum baslik="Bulgular" hyzer>
           <ul className="divide-y divide-ayrac/60 border-t border-ayrac/60">
             <Bulgu>
               {xAdi} ile {yAdi} arasında{" "}

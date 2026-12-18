@@ -247,7 +247,7 @@ function altBilgi(pdf: PDF, kaynak: string) {
     pdf.setFont("Inter", "normal");
     pdf.setFontSize(9);
     pdf.setTextColor(METIN_3);
-    pdf.text(`SP4 | sp4.live    Kaynak: ${kaynak}`, K, H - 22, { baseline: "middle" });
+    pdf.text(`SP4 | sp4.live    Yorumlar: Hyzer, SP4 analisti    Kaynak: ${kaynak}`, K, H - 22, { baseline: "middle" });
     pdf.text(`${i} / ${n}`, W - K, H - 22, { baseline: "middle", align: "right" });
   }
 }
@@ -741,6 +741,7 @@ export async function sunumIndir(g: SunumGirdi) {
     22,
     "#c9cee3",
   );
+  yazi(pdf, "Hyzer hazırladı. Hyzer, SP4 analisti: tablonuzu okur, sonucu sade dille yazar.", K, H - 78, 600, 11, "#c9cee3", true);
   yazi(pdf, `${g.kaynak}, ${n} kayıt. ${tarih}`, K, H - 60, 600, 11, "#8f96b5");
 
   // Geçen raporla kıyas için: aynı dosya ve aynı iki sütun.

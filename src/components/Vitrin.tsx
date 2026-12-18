@@ -1,5 +1,6 @@
 "use client";
 
+import { HyzerGoz } from "./Hyzer";
 import { useRef } from "react";
 import {
   AnimatePresence,
@@ -182,6 +183,15 @@ export default function Vitrin({
                 className="mt-5 max-w-xl text-[17px] leading-snug text-white/80 sm:text-[19px]"
               >
                 Tablonuzu seçin, içgörülerinizi keşfedin
+              </motion.p>
+              <motion.p
+                {...giris(2)}
+                className="mt-4 inline-flex items-center gap-2 text-[14px] text-white/65 sm:text-[15px]"
+              >
+                <HyzerGoz boyut={18} className="text-white/85" />
+                <span>
+                  Yorumları <span className="font-semibold text-white/90">Hyzer</span> yazar: çok basit, çok açık dille.
+                </span>
               </motion.p>
             </motion.div>
           )}

@@ -10,6 +10,7 @@ import {
 } from "@/lib/gelecek";
 import { adSade, birimAyikla } from "./EkBirim";
 import { Belir } from "./Hareket";
+import HyzerImza from "./Hyzer";
 
 /**
  * Gelecek tahmini kartı: tabloda zaman sütunu (ay, hafta, tarih) varsa görünür.
@@ -253,7 +254,10 @@ export default function GelecekTahmini({ sonuc }: { sonuc: GelecekSonuc }) {
   if (sonuc.durum === "yetersiz")
     return (
       <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-5">
-        <h2 className="px-1 text-[17px] font-semibold tracking-tight">Gelecek tahmini</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 className="text-[17px] font-semibold tracking-tight">Gelecek tahmini</h2>
+          <HyzerImza />
+        </div>
         <p className="mt-2 px-1 text-[15px] text-metin-2">{sonuc.neden}</p>
       </Belir>
     );
@@ -263,11 +267,14 @@ export default function GelecekTahmini({ sonuc }: { sonuc: GelecekSonuc }) {
   const s = g.senaryo;
   return (
     <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
-      <div className="flex flex-wrap items-baseline gap-x-2 px-1">
-        <h2 className="text-[17px] font-semibold tracking-tight">Gelecek tahmini</h2>
-        <span className="text-[13px] text-metin-2">
-          {m.ad}, {g.zamanAdi.toLocaleLowerCase("tr")} sütununa göre, {g.seri.length} {m.adi} veri
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h2 className="text-[17px] font-semibold tracking-tight">Gelecek tahmini</h2>
+          <span className="text-[13px] text-metin-2">
+            {m.ad}, {g.zamanAdi.toLocaleLowerCase("tr")} sütununa göre, {g.seri.length} {m.adi} veri
+          </span>
+        </div>
+        <HyzerImza />
       </div>
       <p data-rapor-ara className="mt-3 px-1 text-[20px] font-semibold leading-snug tracking-tight sm:text-[22px]">
         {m.baslik}.

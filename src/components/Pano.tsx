@@ -55,7 +55,7 @@ function PanoKart({
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{baslik}</h3>
       <p className="mt-0.5 text-[13px] leading-snug text-metin-2 2xl:min-h-[36px]">{alt}</p>
-      <div className="mt-4 flex flex-1 flex-col">{children}</div>
+      <div className="mt-4 flex flex-1 flex-col justify-center">{children}</div>
     </motion.section>
   );
 }
@@ -261,12 +261,15 @@ export default function Pano({
   yAdi,
   grupAdi,
   tahmin,
+  ikiSutun = false,
 }: {
   veri: Satir[];
   xAdi: string;
   yAdi: string;
   grupAdi: string | null;
   tahmin: (x: number) => number;
+  /** Geniş ekranda yanında başka kart varsa 2x2 dizilir. */
+  ikiSutun?: boolean;
 }) {
   if (veri.length < 3) return null;
   const birim = birimAyikla(yAdi);
@@ -327,7 +330,11 @@ export default function Pano({
   const birimli = (v: number) => `${kisa(v)}${birim ? ` ${birim}` : ""}`;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 2xl:grid-cols-4">
+    <div
+      className={`grid h-full gap-4 sm:grid-cols-2 sm:gap-5 sm:[&>*:last-child:nth-child(odd)]:col-span-2 ${
+        ikiSutun ? "" : "2xl:grid-cols-4 2xl:[&>*:last-child:nth-child(odd)]:col-span-1"
+      }`}
+    >
       {pozitif && (
         <PanoKart
           sira={0}

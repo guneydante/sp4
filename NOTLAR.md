@@ -284,8 +284,10 @@ Kullanıcı "Dosyalar arası bağlar"ı örnek anlattı; kurallar bütün yorum 
 - Tam liste proje dosyalarında: sp4/sade-dil/sade-dil-kurallari.md.
 - Analiz 2xl düzeni 2026-12-20 akşamı yeniden değişti, bkz. "Analiz ekranı geniş ekran düzeni" bölümü.
 
-## Analiz ekranı geniş ekran düzeni (2026-12-20, kullanıcının Figma yerleşimi)
-- 2xl'de: üstte tam genişlikte "Öne çıkanlar" (maddeler 4 sütun). Altında iki eşit, birbirinden bağımsız uzayan sütun: solda "Dosyalar arası bağlar" ve "Bir birim daha ne getirir?", sağda grafik kartı ve "Karşılaştırma" (seçimler tek satırda 4 sütun). Sol sütunda içerik yoksa sağdaki tam genişlik olur. Altındaki pano, sekmeler ve diğer bölümler tam genişlik.
-- Pano kartlarında alt açıklama 2 satırlık yer kaplar (2xl), grafikler aynı çizgide başlar.
-- Telefonda sıra: öne çıkanlar, grafik, karşılaştırma, dosyalar arası bağlar, bir birim daha, gelecek tahmini, pano.
-- Kural: kullanıcı Figma'da düzen yaptığında site aynı yerleşime getirilir, hizalar ve boşluklar toparlanır; ardından Figma yeniden aktarılır.
+## Analiz ekranı geniş ekran düzeni (2026-12-20, kullanıcının Figma iskeleti)
+- Kural: kutuların yerini ve boyutunu kullanıcı Figma'da belirler; kutunun İÇİNİ biz o boyuta göre düzenleriz. Hiçbir kutuda boş alan kalmaz, her şey ortak ızgaraya oturur. Figma dosyasında auto layout kullanılmaz (kullanıcı serbest taşır); ızgara sadece kodda.
+- Izgara (2xl, 1920): üç eşit sütun, her yerde aynı boşluk (gap-5).
+  1. Öne çıkanlar: tam genişlik, dört madde yan yana. Maddeler kısa hâlde durur (metin iki satır, "Nasıl hesaplandı?" gizli); "Grafikte göster"e basınca açılır, tekrar basınca eski hâline döner.
+  2. Solda Dosyalar arası bağlar (1/3), sağda grafik + Karşılaştırma (2/3). Sol kutu sağ sütunun boyunu doldurur, fazlası kutunun içinde kayar. Karşılaştırma tek satır bar: başlık solda, dört seçim yan yana.
+  3. Solda Bir birim daha ne getirir? (1/3), sağda dört pano kartı 2x2 (her biri 1/3, ızgara çizgisine oturur). Kart sayısı tekse sonuncusu iki sütuna yayılır.
+- Daha dar ekranlarda her şey alt alta.

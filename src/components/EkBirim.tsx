@@ -177,7 +177,7 @@ export default function EkBirim({
   }
 
   return (
-    <Belir className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
+    <Belir className="flex h-full flex-col rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
       <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
         Bir birim daha ne getirir?
       </h2>
@@ -185,7 +185,7 @@ export default function EkBirim({
         {xSade} 1 arttığında {ySade} ne kadar değişiyor?
       </p>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.15fr] 2xl:grid-cols-1">
+      <div className="mt-5 grid flex-1 gap-6 lg:grid-cols-[1fr_1.15fr] 2xl:grid-cols-1 2xl:grid-rows-[auto_1fr]">
         <div>
           <div className="sayi text-[44px] font-semibold leading-none tracking-tight sm:text-[52px]">
             {isaretli(m.ortalama.deger)}

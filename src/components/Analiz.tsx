@@ -290,6 +290,7 @@ function OneCikanlar({
           return (
             <motion.li
               key={sira}
+              className="flex"
               initial={azalt ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -299,7 +300,7 @@ function OneCikanlar({
               }}
             >
               <div
-                className={`rounded-[8px] transition-[background-color,box-shadow] duration-300 ${
+                className={`flex w-full flex-col rounded-[8px] transition-[background-color,box-shadow] duration-300 ${
                   acik ? "bg-vurgu-zemin ring-2 ring-vurgu/60" : "bg-dolgu-2"
                 }`}
               >
@@ -352,7 +353,12 @@ function OneCikanlar({
                         {KANIT_ADI[o.kanit]}
                       </span>
                     )}
-                    <span className="mt-0.5 block text-[13px] leading-snug text-metin-2">
+                    {/* Kısa hâlde iki satır; tıklayınca açılır, tekrar tıklayınca kapanır. */}
+                    <span
+                      className={`mt-0.5 block text-[13px] leading-snug text-metin-2 ${
+                        tiklanir && !acik ? "line-clamp-2" : ""
+                      }`}
+                    >
                       {o.metin}
                     </span>
                     {tiklanir && (
@@ -367,7 +373,11 @@ function OneCikanlar({
                     )}
                   </span>
                 </Kap>
-                <details className="group px-3.5 pb-2.5 pl-[42px]">
+                <details
+                  className={`group mt-auto px-3.5 pb-2.5 pl-[42px] ${
+                    tiklanir && !acik ? "hidden" : ""
+                  }`}
+                >
                   <summary className="cursor-pointer list-none text-[12px] text-metin-3 hover:text-metin-2 [&::-webkit-details-marker]:hidden">
                     <span className="group-open:hidden">Nasıl hesaplandı?</span>
                     <span data-rapor-gizle className="hidden group-open:inline">
@@ -1078,7 +1088,6 @@ export default function Analiz({
 
   const baglarVar = dosyalar.length > 1;
   const ekBirimVar = !!(yeterli && sonuc && reg && guv && xK !== yK);
-  const solVar = baglarVar || ekBirimVar;
 
   return (
     <GirisSessiz.Provider value={gecis > 0}>
@@ -1097,15 +1106,16 @@ export default function Analiz({
       )}
 
 
-      {/* Geniş ekranda (2xl) kullanıcının Figma düzeni (2026-12-20): solda
-          dosyalar arası bağlar ve "bir birim daha", sağda grafik ve
-          karşılaştırma; iki sütun birbirinden bağımsız uzar. */}
+      {/* Geniş ekran (2xl) düzeni, kullanıcının Figma iskeletine göre
+          (2026-12-20): üç eşit sütunluk ızgara, her yerde aynı boşluk.
+          1. sıra: solda dosyalar arası bağlar (1/3), sağda grafik ve
+          karşılaştırma (2/3); sol kutu sağın boyunu doldurur, fazlası
+          kutunun içinde kayar. 2. sıra: solda "bir birim daha" (1/3),
+          sağda dört pano kartı 2x2 (her biri 1/3). */}
       <div
-        className={`grid gap-4 sm:gap-5 2xl:items-start ${
-          solVar ? "2xl:grid-cols-2" : ""
-        }`}
+        className={`grid gap-4 sm:gap-5 ${baglarVar ? "2xl:grid-cols-3" : ""}`}
       >
-        <div className="flex min-w-0 flex-col gap-4 sm:gap-5 2xl:order-2">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5 2xl:order-2 2xl:col-span-2">
           {/* Grafik */}
           <div
             ref={grafikKartRef}
@@ -1124,8 +1134,8 @@ export default function Analiz({
           </div>
           {/* Neyi neyle karşılaştırıyoruz */}
           <Belir>
-            <Kart className="p-4 sm:p-5">
-              <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
+            <Kart className="p-4 sm:p-5 2xl:flex 2xl:items-end 2xl:gap-5">
+              <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1 2xl:mb-1 2xl:w-[220px] 2xl:shrink-0 2xl:flex-col 2xl:gap-0.5">
                 <h2 className="text-[17px] font-semibold tracking-tight">
                   Karşılaştırma
                 </h2>
@@ -1135,7 +1145,7 @@ export default function Analiz({
                     `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 2xl:flex-1">
                 <Secim
                   etiket="Ne koyuyorsunuz? (ör. çalışan)"
                   deger={xK}
@@ -1166,27 +1176,38 @@ export default function Analiz({
             </Kart>
           </Belir>
         </div>
-        {solVar && (
-          <div className="flex min-w-0 flex-col gap-4 sm:gap-5 2xl:order-1">
-            {baglarVar && (
-              <div>
-                <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} />
-              </div>
-            )}
-            {ekBirimVar && (
-              <Degisim gecis={gecis} sira={1}>
-                <EkBirim
-                  key={`${xK}-${yK}`}
-                  xs={xs}
-                  ys={ys}
-                  xAdi={xAdi}
-                  yAdi={yAdi}
-                />
-              </Degisim>
-            )}
+        {baglarVar && (
+          <div className="relative min-w-0 2xl:order-1">
+            <div className="2xl:absolute 2xl:inset-0">
+              <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} doldur />
+            </div>
           </div>
         )}
       </div>
+
+      {ekBirimVar && sonuc && (
+        <div className="grid gap-4 sm:gap-5 2xl:grid-cols-3 2xl:[&:has(>:first-child:empty)]:grid-cols-2">
+          <Degisim gecis={gecis} sira={1} className="min-w-0 empty:hidden">
+            <EkBirim
+              key={`${xK}-${yK}`}
+              xs={xs}
+              ys={ys}
+              xAdi={xAdi}
+              yAdi={yAdi}
+            />
+          </Degisim>
+          <Degisim gecis={gecis} sira={2} className="min-w-0 2xl:col-span-2">
+            <Pano
+              veri={veri}
+              xAdi={xAdi}
+              yAdi={yAdi}
+              grupAdi={grupK >= 0 ? tablo.kolonlar[grupK] : null}
+              tahmin={sonuc.regler.dogrusal.tahmin}
+              ikiSutun
+            />
+          </Degisim>
+        </div>
+      )}
 
       <input
         ref={ekleRef}
@@ -1216,17 +1237,6 @@ export default function Analiz({
       {!yeterli || !sonuc || !reg || !guv ? null : (
         <>
 
-          {sonuc && xK !== yK && (
-            <Degisim gecis={gecis} sira={2}>
-              <Pano
-                veri={veri}
-                xAdi={xAdi}
-                yAdi={yAdi}
-                grupAdi={grupK >= 0 ? tablo.kolonlar[grupK] : null}
-                tahmin={sonuc.regler.dogrusal.tahmin}
-              />
-            </Degisim>
-          )}
 
           <Degisim gecis={gecis} sira={3} className="flex flex-col gap-4 sm:gap-5">
             <SegmentliKontrol

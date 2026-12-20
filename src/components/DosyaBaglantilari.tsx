@@ -162,9 +162,12 @@ const dosyaAdi = (d: Dosya) => d.kaynak.replace(/\.[^.]+$/, "");
 export default function DosyaBaglantilari({
   dosyalar,
   onSec,
+  doldur = false,
 }: {
   dosyalar: Dosya[];
   onSec: (i: number) => void;
+  /** Geniş ekranda yanındaki sütunun boyunu doldurur, fazlası kutu içinde kayar. */
+  doldur?: boolean;
 }) {
   const tumCiftler = useMemo(() => dosyaBaglari(dosyalar), [dosyalar]);
   if (dosyalar.length < 2) return null;
@@ -174,7 +177,11 @@ export default function DosyaBaglantilari({
   const eslesmeyen = eslesenVar ? tumCiftler.filter((c) => !c.anahtar) : [];
 
   return (
-    <section className="rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6">
+    <section
+      className={`rounded-[12px] bg-yuzey p-4 shadow-kart sm:p-6 ${
+        doldur ? "2xl:flex 2xl:h-full 2xl:flex-col" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-start gap-3">
         <LinkSimpleIcon size={20} weight="bold" className="mt-1 text-vurgu" aria-hidden />
         <div className="min-w-[min(100%,18rem)] flex-1">
@@ -191,7 +198,13 @@ export default function DosyaBaglantilari({
         <HyzerImza className="mt-1" />
       </div>
 
-      <div className="mt-5 grid gap-4 xl:grid-cols-2">
+      <div
+        className={`mt-5 grid gap-4 xl:grid-cols-2 ${
+          doldur
+            ? "2xl:-mr-2 2xl:min-h-0 2xl:flex-1 2xl:grid-cols-1 2xl:content-start 2xl:overflow-y-auto 2xl:pr-2"
+            : ""
+        }`}
+      >
         {ciftler.map((c) => {
           const A = dosyalar[c.a];
           const B = dosyalar[c.b];

@@ -134,7 +134,7 @@ export default function KvkkMetni() {
                       verisi (kur, enflasyon, faiz, haber başlıkları) için
                       sunucumuza yalnızca verinizin başladığı ayı ve sektör adını
                       (ör. perakende) gönderir. Sunucumuz bu bilgiyle TCMB,
-                      Avrupa Merkez Bankası, Dünya Bankası ve GDELT gibi açık
+                      Avrupa Merkez Bankası, Dünya Bankası ve Google Haberler gibi açık
                       kaynaklardan veri çeker. Dosyanızın içeriği bu sırada da
                       gönderilmez.
                     </p>

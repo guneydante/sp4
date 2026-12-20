@@ -235,7 +235,7 @@ export function piyasaOku(
   const gecenYil = seri.find((p) => p.no === sonBiz.no - yb);
   if (uygun && gecenYil && gecenYil.y > 0 && sonBiz.y > 0) {
     const buyume = sonBiz.y / gecenYil.y - 1;
-    const tufe = yanit.seriler.find((s) => s.kod === "TP.FG.J0");
+    const tufe = yanit.seriler.find((s) => s.kod === "TUFE");
     if (tufe) {
       const m = donemle(tufe, donem);
       const a = m.get(sonBiz.no);

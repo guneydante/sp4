@@ -18,7 +18,7 @@ const yuzde = (v: number, b = 0) => `%${yaz(Math.abs(v * 100), b)}`;
 const yon = (v: number, art = "arttı", az = "azaldı") => (v >= 0 ? art : az);
 
 function durumCumlesi(d: PiyasaOkuma["durum"][number]): string {
-  if (d.kod === "TP.FG.J0" && d.yillik !== null)
+  if (d.kod === "TUFE" && d.yillik !== null)
     return `Yıllık enflasyon (TÜFE) %${yaz(d.yillik * 100, 1)} (${d.sonEtiket})${d.ucDonem !== null ? `; fiyatlar son 3 ayda ${yuzde(d.ucDonem, 1)} arttı` : ""}.`;
   const deger = d.tur === "oran" ? `%${yaz(d.son, 1)}` : d.tur === "fiyat" ? `${yaz(d.son, 2)} ₺` : yaz(d.son, 1);
   const parca: string[] = [];
@@ -125,7 +125,7 @@ export default function PiyasaGundemi({ g, adK }: { g: Tamam; adK: string }) {
     <div className="mt-5 rounded-[10px] bg-dolgu-2 px-4 py-4 sm:px-5" data-rapor-blok>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[17px] font-semibold tracking-tight">Şu an piyasada</h3>
-        <span className="text-[12px] text-metin-3">Açık kaynaklar: TCMB, Avrupa Merkez Bankası, Dünya Bankası, GDELT</span>
+        <span className="text-[12px] text-metin-3">Açık kaynaklar: TCMB, Avrupa Merkez Bankası, Dünya Bankası, haber kaynakları</span>
       </div>
       {yukleniyor && <p className="mt-2 text-[15px] text-metin-2">Hyzer piyasayı okuyor…</p>}
       {hata && (

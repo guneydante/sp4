@@ -3,7 +3,7 @@
  * - Frankfurter (Avrupa Merkez Bankası kurları): dolar ve euro kuru, anahtarsız.
  * - TCMB EVDS: TÜFE, fonlama faizi, tüketici güveni. Vercel'de EVDS_API_KEY varsa.
  * - Dünya Bankası: Türkiye'nin yıllık enflasyonu, büyümesi, işsizliği, anahtarsız.
- * - GDELT: Türkçe haber gündemi, sektöre göre süzülür, anahtarsız.
+ * - Haber gündemi: Google Haberler RSS (Türkçe, son 7 gün), yanıt vermezse GDELT; sektöre göre sıralanır.
  * Sonuçlar "use cache" ile saatlerce saklanır; kaynak çökerse o parça boş döner, diğerleri gelir.
  */
 import { cacheLife } from "next/cache";
@@ -92,8 +92,12 @@ export async function kurlar(bas: string, bugun: string): Promise<AylikSeri[]> {
   return l.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
 }
 
+// TÜİK 2026'da TÜFE'yi 2025=100 bazına geçirdi: eski seri (TP.FG.J0, 2003=100) Ocak 2026'da durdu,
+// yenisi TP.TUKFIY2025.GENEL. İkisi ortak aylarda oranlanıp tek seri ("TUFE") yapılır.
+const TUFE_ESKI = { kod: "TP.FG.J0", ad: "Tüketici fiyatları (TÜFE)", tur: "endeks" as const };
+const TUFE_YENI = { kod: "TP.TUKFIY2025.GENEL", ad: "Tüketici fiyatları (TÜFE)", tur: "endeks" as const };
+
 const EVDS_SERILER: { kod: string; ad: string; tur: AylikSeri["tur"] }[] = [
-  { kod: "TP.FG.J0", ad: "Tüketici fiyatları (TÜFE)", tur: "endeks" },
   { kod: "TP.APIFON4", ad: "TCMB fonlama faizi", tur: "oran" },
   { kod: "TP.TG2.Y01", ad: "Tüketici güveni", tur: "endeks" },
 ];
@@ -129,8 +133,35 @@ async function evdsSeri(
 export async function evds(bas: string, bugun: string, anahtar: string): Promise<AylikSeri[]> {
   const [y, a, g] = bugun.split("-");
   const bitis = `${g}-${a}-${y}`;
-  const l = await Promise.allSettled(EVDS_SERILER.map((s) => evdsSeri(s, bas, bitis, anahtar)));
-  return l.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+  const [eski, yeni, ...digerleri] = await Promise.allSettled(
+    [TUFE_ESKI, TUFE_YENI, ...EVDS_SERILER].map((s) => evdsSeri(s, bas, bitis, anahtar)),
+  );
+  const l = digerleri.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+  const tufe = tufeBirlestir(
+    eski.status === "fulfilled" ? eski.value : null,
+    yeni.status === "fulfilled" ? yeni.value : null,
+  );
+  return tufe ? [tufe, ...l] : l;
+}
+
+/** Eski ve yeni bazlı TÜFE'yi en son ortak ayda oranlayarak birleştirir. */
+function tufeBirlestir(eski: AylikSeri | null, yeni: AylikSeri | null): AylikSeri | null {
+  const sonuc = (nokta: { ay: string; y: number }[], kaynak = "TCMB EVDS"): AylikSeri => ({
+    kod: "TUFE",
+    ad: "Tüketici fiyatları (TÜFE)",
+    kaynak,
+    tur: "endeks",
+    nokta,
+  });
+  if (!yeni) return eski ? sonuc(eski.nokta) : null;
+  if (!eski) return sonuc(yeni.nokta);
+  const yh = new Map(yeni.nokta.map((p) => [p.ay, p.y]));
+  const ortak = eski.nokta.filter((p) => yh.has(p.ay));
+  if (!ortak.length) return sonuc(yeni.nokta);
+  const bag = ortak[ortak.length - 1];
+  const k = yh.get(bag.ay)! / bag.y;
+  const ilkYeni = yeni.nokta[0].ay;
+  return sonuc([...eski.nokta.filter((p) => p.ay < ilkYeni).map((p) => ({ ay: p.ay, y: p.y * k })), ...yeni.nokta]);
 }
 
 const DB_GOSTERGE: [string, string][] = [
@@ -157,11 +188,61 @@ export async function dunyaBankasi(): Promise<YillikDeger[]> {
 }
 
 export async function gundem(konu: string): Promise<Haber[]> {
+  // Önce Google Haberler RSS (Türkçe kaynaklarda daha dolu), yanıt yoksa GDELT.
   try {
-    return await gundemCek(konu);
+    return await gundemRss(konu);
   } catch {
-    return [];
+    try {
+      return await gundemCek(konu);
+    } catch {
+      return [];
+    }
   }
+}
+
+const varlik = (t: string) =>
+  t
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
+
+/** Google Haberler RSS (Türkçe, son 7 gün). */
+async function gundemRss(konu: string): Promise<Haber[]> {
+  "use cache";
+  cacheLife("hours");
+  const ek = KONULAR[konu] ?? "";
+  const sorgu = `(ekonomi OR enflasyon OR faiz OR kur${ek ? ` OR ${ek}` : ""}) when:7d`;
+  const c = new AbortController();
+  const z = setTimeout(() => c.abort(), ZAMAN_ASIMI);
+  let xml: string;
+  try {
+    const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(sorgu)}&hl=tr&gl=TR&ceid=TR:tr`, {
+      signal: c.signal,
+    });
+    if (!r.ok) throw new Error(`${r.status}`);
+    xml = await r.text();
+  } finally {
+    clearTimeout(z);
+  }
+  const sektor = ek ? new RegExp(ek.split(" OR ").map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "")).join("|"), "i") : null;
+  const l: Haber[] = [];
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const al = (etiket: string) => varlik(m[1].match(new RegExp(`<${etiket}[^>]*>([\\s\\S]*?)</${etiket}>`))?.[1] ?? "");
+    const kaynak = al("source");
+    let baslik = al("title");
+    if (kaynak && baslik.endsWith(` - ${kaynak}`)) baslik = baslik.slice(0, -(kaynak.length + 3));
+    const url = al("link");
+    const t = new Date(al("pubDate"));
+    if (!baslik || !url.startsWith("https://")) continue;
+    l.push({ baslik, url, kaynak: kaynak || "Google Haberler", tarih: isNaN(+t) ? "" : t.toISOString().slice(0, 10) });
+  }
+  if (sektor) l.sort((a, b) => Number(sektor.test(b.baslik)) - Number(sektor.test(a.baslik)));
+  if (!l.length) throw new Error("bos");
+  return l.slice(0, 8);
 }
 
 async function gundemCek(konu: string): Promise<Haber[]> {

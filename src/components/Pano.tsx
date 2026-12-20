@@ -54,7 +54,7 @@ function PanoKart({
       className="flex flex-col rounded-[12px] bg-yuzey p-5 shadow-kart sm:p-6"
     >
       <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{baslik}</h3>
-      <p className="mt-0.5 text-[13px] leading-snug text-metin-2">{alt}</p>
+      <p className="mt-0.5 text-[13px] leading-snug text-metin-2 2xl:min-h-[36px]">{alt}</p>
       <div className="mt-4 flex flex-1 flex-col">{children}</div>
     </motion.section>
   );

@@ -282,7 +282,7 @@ function OneCikanlar({
         </h2>
         <HyzerImza />
       </div>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-4">
         {liste.map((o, sira) => {
           const tiklanir = !!o.noktalar?.length;
           const acik = secili === o.baslik;
@@ -1076,14 +1076,18 @@ export default function Analiz({
     );
   }
 
+  const baglarVar = dosyalar.length > 1;
+  const ekBirimVar = !!(yeterli && sonuc && reg && guv && xK !== yK);
+  const solVar = baglarVar || ekBirimVar;
+
   return (
     <GirisSessiz.Provider value={gecis > 0}>
     <div
       ref={grafikRef}
-      className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:items-start"
+      className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5"
     >
       {icgoruler.length > 0 && (
-        <Degisim gecis={gecis} sira={0} className="2xl:col-start-1 2xl:row-start-1">
+        <Degisim gecis={gecis} sira={0}>
           <OneCikanlar
             liste={icgoruler}
             secili={aktifIcgoru?.baslik ?? null}
@@ -1091,71 +1095,97 @@ export default function Analiz({
           />
         </Degisim>
       )}
-      {/* Neyi neyle karşılaştırıyoruz */}
-      <Belir
-        className={
-          icgoruler.length > 0
-            ? "2xl:col-start-1 2xl:row-start-2"
-            : "2xl:col-start-1 2xl:row-start-1"
-        }
-      >
-        <Kart className="p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
-            <h2 className="text-[17px] font-semibold tracking-tight">
-              Karşılaştırma
-            </h2>
-            <span className="text-[13px] text-metin-2">
-              {kaynak}, {tablo.satirlar.length} kayıt
-              {veri.length < tablo.satirlar.length &&
-                `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 2xl:grid-cols-1">
-            <Secim
-              etiket="Ne koyuyorsunuz? (ör. çalışan)"
-              deger={xK}
-              secenekler={kolonSecenek(sayisalKolonlar)}
-              onChange={setXK}
-            />
-            <Secim
-              etiket="Ne alıyorsunuz? (ör. ciro)"
-              deger={yK}
-              secenekler={kolonSecenek(sayisalKolonlar)}
-              onChange={setYK}
-            />
-            <Secim
-              etiket="Renkle ayır"
-              deger={grupK}
-              secenekler={kolonSecenek(metinKolonlar)}
-              onChange={setGrupK}
-              bosEtiket="Renk yok"
-            />
-            <Secim
-              etiket="Noktaların adı"
-              deger={etiketK}
-              secenekler={kolonSecenek(metinKolonlar)}
-              onChange={setEtiketK}
-              bosEtiket="Satır numarası"
-            />
-          </div>
-        </Kart>
-      </Belir>
 
-      {/* Grafik */}
+
+      {/* Geniş ekranda (2xl) kullanıcının Figma düzeni (2026-12-20): solda
+          dosyalar arası bağlar ve "bir birim daha", sağda grafik ve
+          karşılaştırma; iki sütun birbirinden bağımsız uzar. */}
       <div
-        ref={grafikKartRef}
-        className="scroll-mt-20 2xl:col-start-2 2xl:row-start-1"
+        className={`grid gap-4 sm:gap-5 2xl:items-start ${
+          solVar ? "2xl:grid-cols-2" : ""
+        }`}
       >
-        <Belir sira={1}>
-          <KartYigini
-            adet={dosyalar.length}
-            sira={aktifSira}
-            onSec={kartSec}
-            onEkle={() => ekleRef.current?.click()}
-            basliklar={dosyalar.map((d) => d.kaynak)}
-            kart={kartCiz}
-          />
-        </Belir>
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5 2xl:order-2">
+          {/* Grafik */}
+          <div
+            ref={grafikKartRef}
+            className="scroll-mt-20"
+          >
+            <Belir sira={1}>
+              <KartYigini
+                adet={dosyalar.length}
+                sira={aktifSira}
+                onSec={kartSec}
+                onEkle={() => ekleRef.current?.click()}
+                basliklar={dosyalar.map((d) => d.kaynak)}
+                kart={kartCiz}
+              />
+            </Belir>
+          </div>
+          {/* Neyi neyle karşılaştırıyoruz */}
+          <Belir>
+            <Kart className="p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-baseline gap-x-2 px-1">
+                <h2 className="text-[17px] font-semibold tracking-tight">
+                  Karşılaştırma
+                </h2>
+                <span className="text-[13px] text-metin-2">
+                  {kaynak}, {tablo.satirlar.length} kayıt
+                  {veri.length < tablo.satirlar.length &&
+                    `. ${tablo.satirlar.length - veri.length} kayıtta eksik değer var, hesaba katılmadı.`}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Secim
+                  etiket="Ne koyuyorsunuz? (ör. çalışan)"
+                  deger={xK}
+                  secenekler={kolonSecenek(sayisalKolonlar)}
+                  onChange={setXK}
+                />
+                <Secim
+                  etiket="Ne alıyorsunuz? (ör. ciro)"
+                  deger={yK}
+                  secenekler={kolonSecenek(sayisalKolonlar)}
+                  onChange={setYK}
+                />
+                <Secim
+                  etiket="Renkle ayır"
+                  deger={grupK}
+                  secenekler={kolonSecenek(metinKolonlar)}
+                  onChange={setGrupK}
+                  bosEtiket="Renk yok"
+                />
+                <Secim
+                  etiket="Noktaların adı"
+                  deger={etiketK}
+                  secenekler={kolonSecenek(metinKolonlar)}
+                  onChange={setEtiketK}
+                  bosEtiket="Satır numarası"
+                />
+              </div>
+            </Kart>
+          </Belir>
+        </div>
+        {solVar && (
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-5 2xl:order-1">
+            {baglarVar && (
+              <div>
+                <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} />
+              </div>
+            )}
+            {ekBirimVar && (
+              <Degisim gecis={gecis} sira={1}>
+                <EkBirim
+                  key={`${xK}-${yK}`}
+                  xs={xs}
+                  ys={ys}
+                  xAdi={xAdi}
+                  yAdi={yAdi}
+                />
+              </Degisim>
+            )}
+          </div>
+        )}
       </div>
 
       <input
@@ -1172,44 +1202,22 @@ export default function Analiz({
       {ekleHata && (
         <p
           role="alert"
-          className="rounded-[6px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik 2xl:col-span-3"
+          className="rounded-[6px] bg-kritik-zemin px-3 py-2 text-[15px] text-kritik"
         >
           {ekleHata}
         </p>
       )}
       {gelecek.durum !== "yok" && (
-        <Degisim gecis={gecis} sira={0} className="2xl:col-span-3">
+        <Degisim gecis={gecis} sira={0}>
           <GelecekTahmini sonuc={gelecek} />
         </Degisim>
-      )}
-      {dosyalar.length > 1 && (
-        <div
-          className={
-            icgoruler.length > 0
-              ? "2xl:col-span-2 2xl:col-start-2 2xl:row-start-2"
-              : "2xl:col-span-3"
-          }
-        >
-          <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} />
-        </div>
       )}
 
       {!yeterli || !sonuc || !reg || !guv ? null : (
         <>
-          {xK !== yK && (
-            <Degisim gecis={gecis} sira={1} className="2xl:col-start-3 2xl:row-start-1">
-              <EkBirim
-                key={`${xK}-${yK}`}
-                xs={xs}
-                ys={ys}
-                xAdi={xAdi}
-                yAdi={yAdi}
-              />
-            </Degisim>
-          )}
 
           {sonuc && xK !== yK && (
-            <Degisim gecis={gecis} sira={2} className="2xl:col-span-3">
+            <Degisim gecis={gecis} sira={2}>
               <Pano
                 veri={veri}
                 xAdi={xAdi}
@@ -1220,7 +1228,7 @@ export default function Analiz({
             </Degisim>
           )}
 
-          <Degisim gecis={gecis} sira={3} className="flex flex-col gap-4 sm:gap-5 2xl:col-span-3">
+          <Degisim gecis={gecis} sira={3} className="flex flex-col gap-4 sm:gap-5">
             <SegmentliKontrol
               secenekler={SEKMELER}
               deger={sekme}

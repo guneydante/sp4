@@ -282,4 +282,10 @@ Kullanıcı "Dosyalar arası bağlar"ı örnek anlattı; kurallar bütün yorum 
 - Özel ada bulunma eki kesmeyle ve uyumla (Buca'da, Kepez'de, Konak'ta, Şube 3'te): DosyaBaglantilari.tsx bulunma().
 - Noktalı virgül yerine nokta; kısa cümle. Kararlarda önce eylem: "Ekleyin.", "Eklemeyin.", "Yeni kişi almayın.", "3 kişi daha alın."; sunumda "Ne yapmalı?" başlığı "Yapılacaklar" oldu.
 - Tam liste proje dosyalarında: sp4/sade-dil/sade-dil-kurallari.md.
-- Analiz 2xl düzeni: "Dosyalar arası bağlar" 2. satırda, 2. ve 3. sütunlarda, Karşılaştırma'nın yanında (Figma'da kullanıcı yerleşimi, 2026-12-20).
+- Analiz 2xl düzeni 2026-12-20 akşamı yeniden değişti, bkz. "Analiz ekranı geniş ekran düzeni" bölümü.
+
+## Analiz ekranı geniş ekran düzeni (2026-12-20, kullanıcının Figma yerleşimi)
+- 2xl'de: üstte tam genişlikte "Öne çıkanlar" (maddeler 4 sütun). Altında iki eşit, birbirinden bağımsız uzayan sütun: solda "Dosyalar arası bağlar" ve "Bir birim daha ne getirir?", sağda grafik kartı ve "Karşılaştırma" (seçimler tek satırda 4 sütun). Sol sütunda içerik yoksa sağdaki tam genişlik olur. Altındaki pano, sekmeler ve diğer bölümler tam genişlik.
+- Pano kartlarında alt açıklama 2 satırlık yer kaplar (2xl), grafikler aynı çizgide başlar.
+- Telefonda sıra: öne çıkanlar, grafik, karşılaştırma, dosyalar arası bağlar, bir birim daha, gelecek tahmini, pano.
+- Kural: kullanıcı Figma'da düzen yaptığında site aynı yerleşime getirilir, hizalar ve boşluklar toparlanır; ardından Figma yeniden aktarılır.

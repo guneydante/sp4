@@ -13,6 +13,7 @@ import {
 import { adSade, birimAyikla } from "./EkBirim";
 import { Belir } from "./Hareket";
 import HyzerImza from "./Hyzer";
+import PiyasaGundemi from "./PiyasaGundemi";
 
 /**
  * Gelecek tahmini kartı: tabloda zaman sütunu (ay, hafta, tarih) varsa görünür.
@@ -60,6 +61,7 @@ const KAZANAN: Record<YontemAdi, string> = {
   egilim: "eğilim ve mevsim çizgisiyle",
   etkenli: "dış etkenleri de hesaba katan modelle",
   agac: "öğrenen modelle",
+  analog: "geçmişteki benzer dönemlere bakarak",
 };
 
 /** Yöntemlerin ekranda görünen sade adları. */
@@ -73,6 +75,8 @@ export function yontemAdi(a: YontemAdi, mevsimli: boolean): string {
       return "Dış etkenlerle";
     case "agac":
       return "Öğrenen model";
+    case "analog":
+      return "Benzer dönemler";
   }
 }
 
@@ -149,6 +153,20 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
     etkenler.push(
       `Gelecek ${COGUL[g.donem].yalin} için planınız (ör. kampanya) belliyse, Excel'e tarihli bir satır olarak ekleyip ${adK} hücresini boş bırakın; tahmin o plana göre yapılır.`,
     );
+  let hafiza: string | null = null;
+  const bz = g.benzer;
+  if (bz && bz.eslesmeler.length) {
+    const e = bz.eslesmeler[0];
+    const digerleri = bz.eslesmeler.slice(1).map((x) => `${x.bas} ile ${x.son}`);
+    if (bz.yillikla && e.yillikOnce !== null && bz.yillikSimdi !== null)
+      hafiza = `Son ${bz.pencere} ${DONEM_EK[g.donem].bulunma} yıllık büyümenin seyri en çok ${e.bas} ile ${e.son} arasına benziyor (o zaman yıllık büyüme ${yuzde(e.yillikOnce * 100)}, şimdi ${yuzde(bz.yillikSimdi * 100)}).${
+        e.yillikSonra !== null ? ` O dönemden ${e.sonrakiAdet} ${adi} sonra yıllık büyüme ${yuzde(e.yillikSonra * 100)} oldu.` : ""
+      }`;
+    else if (e.sonraki !== null)
+      hafiza = `Son ${bz.pencere} ${DONEM_EK[g.donem].bulunma} gidişat en çok ${e.bas} ile ${e.son} arasına benziyor. O dönemden sonraki ${e.sonrakiAdet} ${adi} ${adK} ${yuzde(e.sonraki * 100, 1)} ${e.sonraki >= 0 ? "arttı" : "azaldı"}.`;
+    else hafiza = `Son ${bz.pencere} ${DONEM_EK[g.donem].bulunma} gidişat en çok ${e.bas} ile ${e.son} arasına benziyor.`;
+    if (digerleri.length) hafiza += ` Benzeyen diğer dönemler: ${digerleri.join(", ")}.`;
+  }
   const elenen = g.elenenEtkenler.length
     ? `Denenen ama tahmini iyileştirmediği için kullanılmayan etkenler: ${g.elenenEtkenler.join(", ")}.`
     : null;
@@ -171,7 +189,7 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
       `Aynı ${DONEM_EK[g.donem].yonelme} düşen satırlar ${g.ortalamayla ? "ortalanarak" : "toplanarak"} tek değer yapıldı (ör. şubelerin toplamı).`,
     );
   if (g.seri.length < 12) uyarilar.push(`Sadece ${g.seri.length} ${adi} veri var; bu bir ilk işaret, kesin tahmin değil.`);
-  return { birim, ad, adK, adi, ilkUzun, baslik, ozet, egilim, guven, kontrol, uyarilar, etkenler, elenen };
+  return { birim, ad, adK, adi, ilkUzun, baslik, ozet, egilim, guven, kontrol, uyarilar, etkenler, elenen, hafiza };
 }
 
 
@@ -413,6 +431,15 @@ export default function GelecekTahmini({ sonuc }: { sonuc: GelecekSonuc }) {
             <li key={u}>{u}</li>
           ))}
         </ul>
+      )}
+
+      {(g.donem === "ay" || g.donem === "ceyrek") && <PiyasaGundemi g={g} adK={m.adK} />}
+
+      {m.hafiza && (
+        <div className="mt-4 px-1 text-[15px] leading-snug">
+          <h3 className="text-[15px] font-semibold">Geçmişte buna benzeyen dönemler</h3>
+          <p className="mt-0.5 text-metin-2">{m.hafiza}</p>
+        </div>
       )}
 
       {(m.etkenler.length > 0 || m.elenen) && (

@@ -129,6 +129,15 @@ export default function KvkkMetni() {
                       başkalarına ait kişisel veriler varsa, bunları kullanma
                       sorumluluğu sizdedir.
                     </p>
+                    <p>
+                      Dosyanızda tarih sütunu varsa gelecek tahmini kartı, piyasa
+                      verisi (kur, enflasyon, faiz, haber başlıkları) için
+                      sunucumuza yalnızca verinizin başladığı ayı ve sektör adını
+                      (ör. perakende) gönderir. Sunucumuz bu bilgiyle TCMB,
+                      Avrupa Merkez Bankası, Dünya Bankası ve GDELT gibi açık
+                      kaynaklardan veri çeker. Dosyanızın içeriği bu sırada da
+                      gönderilmez.
+                    </p>
 
                     <Baslik>Siteye girişte tutulan teknik kayıtlar</Baslik>
                     <p>

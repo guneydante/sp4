@@ -133,8 +133,10 @@ export default function Vitrin({
 
       <motion.div
         style={{ y, opacity }}
-        className={`relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center px-4 text-center sm:px-6 ${
-          kompakt ? "justify-end pb-10" : "pt-[18svh]"
+        className={`relative z-10 mx-auto flex h-full max-w-6xl flex-col px-4 sm:px-6 2xl:max-w-[1840px] 2xl:px-10 ${
+          kompakt
+            ? "items-center justify-end pb-10 text-center"
+            : "items-start pt-[18svh] text-left"
         }`}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -164,7 +166,7 @@ export default function Vitrin({
             <motion.div
               key="tam"
               exit={{ opacity: 0, y: -12, transition: { duration: 0.3 } }}
-              className="flex flex-col items-center"
+              className="flex flex-col items-start"
             >
               <motion.p
                 {...giris(0)}
@@ -200,7 +202,7 @@ export default function Vitrin({
         {!kompakt && (
           <motion.div
             {...giris(3)}
-            className="mt-auto mb-[12svh] flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row sm:gap-5"
+            className="mt-auto mb-[12svh] flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-5"
           >
             <CamDugme onClick={onDosya} className="w-full sm:w-[320px]">
               Dosya yükle

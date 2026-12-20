@@ -180,7 +180,7 @@ export type TahminNokta = {
   ust95: number;
 };
 
-export type YontemAdi = "saf" | "egilim" | "etkenli" | "agac";
+export type YontemAdi = "saf" | "egilim" | "etkenli" | "agac" | "analog";
 
 /** Tahmine giren bir dış etkenin özeti (metinler bileşende kurulur). */
 export type EtkenOzet = {
@@ -229,6 +229,8 @@ export type GelecekSonuc =
       etkenler: EtkenOzet[];
       /** Denenen ama tahmini iyileştirmediği için kullanılmayan etkenlerin adları. */
       elenenEtkenler: string[];
+      /** Hafıza: son dönemlerin gidişatına en çok benzeyen geçmiş dönemler ve sonrasında olan. */
+      benzer: Benzerlik | null;
       sonKontrol: { etiket: string; gercek: number; tahmin: number; alt: number; ust: number } | null;
       yillik: { etiket: string; gecenYil: number; oran: number } | null;
       senaryo: { kotu: number; orta: number; iyi: number; adet: number };
@@ -316,6 +318,62 @@ function safTahmin(seri: SeriNokta[], no: number, dongu: number, mevsimli: boole
 
 function hata(gercek: number, tahmin: number) {
   return Math.abs(gercek - tahmin) / Math.max(Math.abs(gercek), 1e-9);
+}
+
+// ---------------------------------------------------------------- Hafıza (analog tahmin)
+
+export type Benzerlik = {
+  /** Karşılaştırılan son dönem sayısı. */
+  pencere: number;
+  /** Mevsim ayrıldıysa yıllık değişimin gidişatı karşılaştırıldı. */
+  yillikla: boolean;
+  eslesmeler: {
+    bas: string;
+    son: string;
+    benzerlik: number;
+    /** Mevsimsizse: sonraki dönemlerde düzeyin değişimi (oran). */
+    sonraki: number | null;
+    sonrakiAdet: number;
+    /** Mevsimliyse: dönem sonunda ve sonrasında yıllık büyüme (oran). */
+    yillikOnce: number | null;
+    yillikSonra: number | null;
+  }[];
+  /** Şu anki yıllık büyüme (mevsimliyse). */
+  yillikSimdi: number | null;
+};
+
+/**
+ * Analog arama: dizinin son `pencere` noktasının şekline (son noktaya göre farklar) en çok benzeyen geçmiş
+ * pencereler. Uzaklık, farkların ortalama karesel sapmasıdır. Kendi kendine çakışmayı önlemek için
+ * pencere en az yarısı kadar geride bitmeli.
+ */
+export function analogBul(
+  s: number[],
+  pencere: number,
+  k: number,
+  ufuk: number,
+): { son: number; uzaklik: number }[] {
+  const n = s.length;
+  if (n < pencere + 4) return [];
+  const sekil = (e: number) => Array.from({ length: pencere }, (_, i) => s[e - pencere + 1 + i] - s[e]);
+  const simdi = sekil(n - 1);
+  const adaylar: { son: number; uzaklik: number }[] = [];
+  for (let e = pencere - 1; e <= n - 1 - Math.max(1, Math.ceil(pencere / 2)); e++) {
+    if (e + 1 > n - 1) continue;
+    const w = sekil(e);
+    const u = Math.sqrt(w.reduce((t, v, i) => t + (v - simdi[i]) ** 2, 0) / pencere);
+    adaylar.push({ son: e, uzaklik: u });
+  }
+  adaylar.sort((a, b) => a.uzaklik - b.uzaklik);
+  // Birbirine çok yakın pencerelerden yalnızca en iyisi alınır (aynı olayı üç kez saymamak için).
+  const secilen: { son: number; uzaklik: number }[] = [];
+  for (const a of adaylar) {
+    if (secilen.some((x) => Math.abs(x.son - a.son) < Math.max(2, Math.floor(pencere / 2)))) continue;
+    secilen.push(a);
+    if (secilen.length === k) break;
+  }
+  void ufuk;
+  return secilen;
 }
 
 // ---------------------------------------------------------------- Dış etkenler
@@ -606,6 +664,42 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
       });
     };
 
+  // Hafıza: son dönemlerin gidişatı geçmişte hangi dönemlere benziyor, o dönemlerden sonra ne oldu?
+  // Mevsim varsa yıllık değişim dizisi, yoksa düzeyin kendisi (log) karşılaştırılır.
+  const PENCERE = Math.min(6, Math.max(3, Math.floor(n / 6)));
+  const analogDizi = (eg: SeriNokta[]) => {
+    const log = eg.every((x) => x.y > 0);
+    const f = (v: number) => (log ? Math.log(v) : v);
+    const harita = new Map(eg.map((x) => [x.no, f(x.y)]));
+    const L = mevsimli ? dongu : 0;
+    const noktalar = eg.filter((x) => !L || harita.has(x.no - L));
+    return { log, f, harita, L, noktalar, s: noktalar.map((x) => harita.get(x.no)! - (L ? harita.get(x.no - L)! : 0)) };
+  };
+  const analogT: Tahminci = (eg, nolar) => {
+    const a = analogDizi(eg);
+    const len = a.s.length;
+    const es = analogBul(a.s, PENCERE, 3, ufuk);
+    if (es.length < 2) return null;
+    const agirlik = es.map((e) => 1 / (e.uzaklik + 1e-6));
+    const toplamA = agirlik.reduce((t, v) => t + v, 0);
+    const kesim = eg[eg.length - 1].no;
+    const d = new Map(a.harita);
+    const son = Math.max(...nolar);
+    for (let no = kesim + 1; no <= son; no++) {
+      const h = no - kesim;
+      const delta =
+        es.reduce((t, e, i) => t + agirlik[i] * (a.s[Math.min(len - 1, e.son + h)] - a.s[e.son]), 0) / toplamA;
+      const sTahmin = a.s[len - 1] + delta;
+      const taban = a.L ? (d.get(no - a.L) ?? d.get(no - 1)!) : 0;
+      d.set(no, taban + sTahmin);
+    }
+    const c = (v: number) => (a.log ? Math.exp(v) : v);
+    return nolar.map((no) => {
+      const v = c(d.get(no)!);
+      return { no, etiket: donemEtiketi(no, donem), orta: v, alt80: v, ust80: v, alt95: v, ust95: v };
+    });
+  };
+
   const safT: Tahminci = (eg, nolar) => {
     const log = eg.every((s) => s.y > 0);
     const hatalar: number[] = [];
@@ -680,10 +774,12 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
   const agacEtken = [...secili, ...etkenAday.filter((e) => e.tur !== "kolon" && !secili.includes(e))];
   const agacD = n >= 16 ? dene(agacT(agacEtken)) : null;
   if (agacD) sonuclar.set("agac", { t: agacT(agacEtken), d: agacD });
+  const analogD = dene(analogT);
+  if (analogD) sonuclar.set("analog", { t: analogT, d: analogD });
 
   // Kazanan: daha karmaşık yöntem ancak bir öncekinden en az %5 iyiyse seçilir.
   let modelAdi: YontemAdi = "egilim";
-  for (const ad of ["etkenli", "agac"] as YontemAdi[]) {
+  for (const ad of ["etkenli", "agac", "analog"] as YontemAdi[]) {
     const s = sonuclar.get(ad);
     const simdiki = sonuclar.get(modelAdi);
     if (s && (!simdiki || s.d.hata < simdiki.d.hata * ESIK)) modelAdi = ad;
@@ -708,11 +804,25 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
       return { ...t, alt80: c(-Z80), ust80: c(Z80), alt95: c(-Z95), ust95: c(Z95) };
     });
   };
+  // Nokta tahmin yapan yöntemlerde (öğrenen model, benzer dönemler) "aralığın içinde" sayısı, aynı hatalardan
+  // kurulan aralıkla yeniden sayılır.
+  for (const ad of ["agac", "analog"] as YontemAdi[]) {
+    const s = sonuclar.get(ad);
+    if (!s) continue;
+    const rms = (l: number[]) => Math.sqrt(l.reduce((t, v) => t + v * v, 0) / Math.max(1, l.length));
+    const s1 = rms(s.d.adimHata[0].length >= 3 ? s.d.adimHata[0] : s.d.adimHata.flat());
+    let ic = 0;
+    s.d.adimHata.forEach((l, i) => {
+      const sd = l.length >= 3 ? Math.max(rms(l), s1) : s1 * Math.sqrt(i + 1);
+      ic += l.filter((e) => Math.abs(e) <= Z80 * sd).length;
+    });
+    s.d.icinde = ic;
+  }
   const tahminEt = (ad: YontemAdi, eg: SeriNokta[], nolar: number[], planKullan: boolean) => {
     const s = sonuclar.get(ad);
     const p = s ? s.t(eg, nolar, planKullan) : null;
     if (!p) return null;
-    return ad === "agac" && s ? agacAralik(p, s.d, eg[eg.length - 1].no) : p;
+    return (ad === "agac" || ad === "analog") && s ? agacAralik(p, s.d, eg[eg.length - 1].no) : p;
   };
 
   let tahmin = tahminEt(modelAdi, seri, ileri, true);
@@ -731,7 +841,7 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
           icinde: kazanan.d.icinde,
         }
       : null;
-  const yarisma = (["saf", "egilim", "etkenli", "agac"] as YontemAdi[])
+  const yarisma = (["saf", "egilim", "etkenli", "agac", "analog"] as YontemAdi[])
     .filter((a) => sonuclar.has(a))
     .map((a) => ({ ad: a, hata: sonuclar.get(a)!.d.hata, secildi: a === modelAdi }));
 
@@ -775,6 +885,36 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
     modelAdi === "egilim" || modelAdi === "etkenli"
       ? etkenAday.filter((e) => !kullanilan.includes(e)).map((e) => e.ad)
       : [];
+
+  // Hafıza özeti: tam veriyle en benzer geçmiş dönemler ve sonraki (en çok 3) dönemde ne oldu.
+  let benzer: Benzerlik | null = null;
+  {
+    const a = analogDizi(seri);
+    const es = analogBul(a.s, PENCERE, 3, ufuk);
+    if (es.length) {
+      const len = a.s.length;
+      const buyume = (v: number) => (a.log ? Math.exp(v) - 1 : null);
+      benzer = {
+        pencere: PENCERE,
+        yillikla: !!a.L,
+        yillikSimdi: a.L ? buyume(a.s[len - 1]) : null,
+        eslesmeler: es.map((e) => {
+          const adim = Math.min(3, len - 1 - e.son);
+          const once = a.noktalar[e.son];
+          const sonra = a.noktalar[e.son + adim];
+          return {
+            bas: a.noktalar[e.son - PENCERE + 1].etiket,
+            son: once.etiket,
+            benzerlik: e.uzaklik,
+            sonraki: !a.L && adim > 0 && once.y !== 0 ? sonra.y / once.y - 1 : null,
+            sonrakiAdet: adim,
+            yillikOnce: a.L ? buyume(a.s[e.son]) : null,
+            yillikSonra: a.L && adim > 0 ? buyume(a.s[e.son + adim]) : null,
+          };
+        }),
+      };
+    }
+  }
 
   // Geçen dönemin tahmini tuttu mu? Son dönem hariç veriyle, kazanan yöntemle son dönem tahmin edilir.
   let sonKontrol = null;
@@ -827,6 +967,7 @@ export function gelecekTahmini(tablo: Tablo, yK: number, zK = zamanKolonu(tablo)
     yarisma,
     etkenler,
     elenenEtkenler,
+    benzer,
     sonKontrol,
     yillik,
     senaryo,

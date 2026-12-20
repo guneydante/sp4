@@ -1,0 +1,197 @@
+/*
+ * Açık kaynak piyasa verisi (yalnızca sunucuda çalışır, /api/piyasa kullanır).
+ * - Frankfurter (Avrupa Merkez Bankası kurları): dolar ve euro kuru, anahtarsız.
+ * - TCMB EVDS: TÜFE, fonlama faizi, tüketici güveni. Vercel'de EVDS_API_KEY varsa.
+ * - Dünya Bankası: Türkiye'nin yıllık enflasyonu, büyümesi, işsizliği, anahtarsız.
+ * - GDELT: Türkçe haber gündemi, sektöre göre süzülür, anahtarsız.
+ * Sonuçlar "use cache" ile saatlerce saklanır; kaynak çökerse o parça boş döner, diğerleri gelir.
+ */
+import { cacheLife } from "next/cache";
+
+export type AylikSeri = {
+  kod: string;
+  ad: string;
+  kaynak: string;
+  /** "yuzde" olan seriler (faiz, güven endeksi) farkla, diğerleri yüzde değişimle yorumlanır. */
+  tur: "fiyat" | "endeks" | "oran";
+  nokta: { ay: string; y: number }[];
+};
+export type YillikDeger = { ad: string; kaynak: string; yil: string; deger: number };
+export type Haber = { baslik: string; url: string; kaynak: string; tarih: string };
+export type PiyasaYaniti = {
+  seriler: AylikSeri[];
+  yillik: YillikDeger[];
+  haberler: Haber[];
+  notlar: string[];
+  zaman: string;
+};
+
+/** Sektör anahtarları: istemci yalnızca bunlardan birini isteyebilir (açık vekil olmasın diye). */
+export const KONULAR: Record<string, string> = {
+  genel: "",
+  perakende: "perakende OR mağaza OR tüketici",
+  lojistik: "kargo OR lojistik OR taşımacılık",
+  restoran: "restoran OR turizm OR gıda",
+  saglik: "sağlık OR hastane OR ilaç",
+  sanayi: "sanayi OR üretim OR ihracat",
+  reklam: "reklam OR pazarlama OR dijital",
+  eticaret: "e-ticaret OR online alışveriş",
+  yazilim: "yazılım OR teknoloji OR girişim",
+  hizmet: "müşteri hizmetleri OR çağrı merkezi OR istihdam",
+  satis: "satış OR tüketici OR talep",
+};
+
+const ZAMAN_ASIMI = 8000;
+
+async function getir(url: string, basliklar?: Record<string, string>): Promise<unknown> {
+  const c = new AbortController();
+  const z = setTimeout(() => c.abort(), ZAMAN_ASIMI);
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json", ...basliklar }, signal: c.signal });
+    if (!r.ok) throw new Error(`${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(z);
+  }
+}
+
+/** Günlük değerlerden aylık ortalama. */
+function ayliga(gunluk: [string, number][]): { ay: string; y: number }[] {
+  const k = new Map<string, number[]>();
+  for (const [t, v] of gunluk) {
+    const ay = t.slice(0, 7);
+    k.set(ay, [...(k.get(ay) ?? []), v]);
+  }
+  return [...k.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([ay, l]) => ({ ay, y: l.reduce((a, b) => a + b, 0) / l.length }));
+}
+
+/** Tek kur serisi. Hata fırlatır; böylece başarısız yanıt önbelleğe girmez. */
+async function kurSeri(para: "USD" | "EUR", bas: string, bugun: string): Promise<AylikSeri> {
+  "use cache";
+  cacheLife("hours");
+  const j = (await getir(`https://api.frankfurter.dev/v1/${bas}..${bugun}?base=${para}&symbols=TRY`)) as {
+    rates: Record<string, { TRY?: number }>;
+  };
+  const gunluk = Object.entries(j.rates ?? {})
+    .filter(([, v]) => typeof v.TRY === "number")
+    .map(([t, v]) => [t, v.TRY!] as [string, number]);
+  if (!gunluk.length) throw new Error("bos");
+  return {
+    kod: `${para}TRY`,
+    ad: para === "USD" ? "Dolar kuru" : "Euro kuru",
+    kaynak: "Avrupa Merkez Bankası (Frankfurter)",
+    tur: "fiyat",
+    nokta: ayliga(gunluk),
+  };
+}
+
+export async function kurlar(bas: string, bugun: string): Promise<AylikSeri[]> {
+  const l = await Promise.allSettled([kurSeri("USD", bas, bugun), kurSeri("EUR", bas, bugun)]);
+  return l.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+}
+
+const EVDS_SERILER: { kod: string; ad: string; tur: AylikSeri["tur"] }[] = [
+  { kod: "TP.FG.J0", ad: "Tüketici fiyatları (TÜFE)", tur: "endeks" },
+  { kod: "TP.APIFON4", ad: "TCMB fonlama faizi", tur: "oran" },
+  { kod: "TP.TG2.Y01", ad: "Tüketici güveni", tur: "endeks" },
+];
+
+/** EVDS tarihleri: "2024-1", "2024-01", "01-01-2024". */
+function evdsAy(t: string): string | null {
+  let m = t.match(/^(\d{4})-(\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
+  m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}`;
+  return null;
+}
+
+async function evdsSeri(
+  s: (typeof EVDS_SERILER)[number],
+  bas: string,
+  bitis: string,
+  anahtar: string,
+): Promise<AylikSeri> {
+  "use cache";
+  cacheLife("hours");
+  const [y, a, g] = bas.split("-");
+  const url = `https://evds3.tcmb.gov.tr/igmevdsms-dis/series=${s.kod}&frequency=5&aggregationTypes=avg&startDate=${g}-${a}-${y}&endDate=${bitis}&type=json`;
+  const j = (await getir(url, { key: anahtar })) as { items?: Record<string, string | number | null>[] };
+  const alan = s.kod.replace(/\./g, "_");
+  const nokta = (j.items ?? [])
+    .map((it) => ({ ay: evdsAy(String(it.Tarih ?? "")), y: Number(it[alan]) }))
+    .filter((p): p is { ay: string; y: number } => !!p.ay && isFinite(p.y) && p.y !== 0);
+  if (nokta.length < 6) throw new Error("bos");
+  return { kod: s.kod, ad: s.ad, kaynak: "TCMB EVDS", tur: s.tur, nokta };
+}
+
+export async function evds(bas: string, bugun: string, anahtar: string): Promise<AylikSeri[]> {
+  const [y, a, g] = bugun.split("-");
+  const bitis = `${g}-${a}-${y}`;
+  const l = await Promise.allSettled(EVDS_SERILER.map((s) => evdsSeri(s, bas, bitis, anahtar)));
+  return l.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+}
+
+const DB_GOSTERGE: [string, string][] = [
+  ["FP.CPI.TOTL.ZG", "Yıllık enflasyon (%)"],
+  ["NY.GDP.MKTP.KD.ZG", "Ekonomik büyüme (%)"],
+  ["SL.UEM.TOTL.ZS", "İşsizlik oranı (%)"],
+];
+
+async function dbGosterge(kod: string, ad: string): Promise<YillikDeger> {
+  "use cache";
+  cacheLife("days");
+  const j = (await getir(`https://api.worldbank.org/v2/country/TUR/indicator/${kod}?format=json&mrnev=1`)) as [
+    unknown,
+    { date: string; value: number | null }[] | null,
+  ];
+  const d = j?.[1]?.[0];
+  if (!d || typeof d.value !== "number") throw new Error("bos");
+  return { ad, kaynak: "Dünya Bankası", yil: d.date, deger: d.value };
+}
+
+export async function dunyaBankasi(): Promise<YillikDeger[]> {
+  const l = await Promise.allSettled(DB_GOSTERGE.map(([k, a]) => dbGosterge(k, a)));
+  return l.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []));
+}
+
+export async function gundem(konu: string): Promise<Haber[]> {
+  try {
+    return await gundemCek(konu);
+  } catch {
+    return [];
+  }
+}
+
+async function gundemCek(konu: string): Promise<Haber[]> {
+  "use cache";
+  cacheLife("hours");
+  const ek = KONULAR[konu] ?? "";
+  const sorgu = `(ekonomi OR enflasyon OR faiz OR kur${ek ? ` OR ${ek}` : ""}) sourcelang:turkish`;
+  {
+    const j = (await getir(
+      `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(sorgu)}&mode=artlist&maxrecords=40&format=json&timespan=7d&sort=datedesc`,
+    )) as { articles?: { title: string; url: string; domain: string; seendate: string }[] };
+    const gorulen = new Set<string>();
+    const sektor = ek ? new RegExp(ek.split(" OR ").map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "")).join("|"), "i") : null;
+    const l = (j.articles ?? [])
+      .filter((a) => a.title && a.url.startsWith("https://"))
+      .filter((a) => {
+        const k = a.title.toLocaleLowerCase("tr").slice(0, 60);
+        if (gorulen.has(k)) return false;
+        gorulen.add(k);
+        return true;
+      })
+      .map((a) => ({
+        baslik: a.title.trim(),
+        url: a.url,
+        kaynak: a.domain,
+        tarih: `${a.seendate.slice(0, 4)}-${a.seendate.slice(4, 6)}-${a.seendate.slice(6, 8)}`,
+      }));
+    // Sektörle ilgili başlıklar öne.
+    if (sektor) l.sort((a, b) => Number(sektor.test(b.baslik)) - Number(sektor.test(a.baslik)));
+    if (!l.length) throw new Error("bos");
+    return l.slice(0, 8);
+  }
+}

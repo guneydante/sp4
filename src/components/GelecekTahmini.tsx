@@ -99,14 +99,14 @@ function etkenCumlesi(e: EtkenOzet, g: Tamam, adK: string, birimli: (v: number) 
   else
     cumle = `${e.ad} düşük olan ${c.cikma} (yaklaşık ${yuvarla(e.q1)}) yüksek olan ${c.yonelme} (yaklaşık ${yuvarla(e.q3)}) geçince ${adK} ${olcu(e.b * (e.q3 - e.q1), "artıyor", "azalıyor")}.`;
   if (e.p >= 0.05) cumle += " Bu etki kesin değil, ama geçmişte tahmini iyileştirdiği için hesaba katıldı.";
-  else if (e.tur === "kolon") cumle += " Bu, birlikte değiştiklerini gösterir; tek başına sebep olduğunu kanıtlamaz.";
+  else if (e.tur === "kolon") cumle += " Bu, birlikte değiştiklerini gösterir. Tek başına sebep olduğunu kanıtlamaz.";
   const gelecek = `Gelecek ${c.yalin} için`;
   switch (e.varsayim) {
     case "plan":
       cumle += ` ${gelecek} Excel'deki plan kullanıldı.`;
       break;
     case "gecenYil":
-      cumle += ` ${gelecek} ${adKucuk} Excel'de yok; geçen yılın aynı ${AYNI[g.donem]} varsayıldı.`;
+      cumle += ` ${gelecek} ${adKucuk} Excel'de yok. Geçen yılın aynı ${AYNI[g.donem]} varsayıldı.`;
       break;
     case "son":
       cumle += ` ${gelecek} ${adKucuk} son değerinde (${yuvarla(e.sonDeger)}) kalır varsayıldı.`;
@@ -115,7 +115,7 @@ function etkenCumlesi(e: EtkenOzet, g: Tamam, adK: string, birimli: (v: number) 
       cumle += ` ${gelecek} ${adKucuk} geçmiş ortalamasında kalır varsayıldı.`;
       break;
     case "sifir":
-      cumle += ` ${gelecek} Excel'de plan yok; olmayacağı varsayıldı.`;
+      cumle += ` ${gelecek} Excel'de plan yok. Olmayacağı varsayıldı.`;
       break;
   }
   return cumle;
@@ -142,16 +142,16 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
       ? g.egilim.yuzdeMi
         ? `${g.mevsimli ? "Mevsim etkisi ayrıldığında " : ""}${adK} her ${adi} ortalama ${yuzde(g.egilim.donemde, 1)} ${g.egilim.donemde >= 0 ? "artıyor" : "azalıyor"}${g.egilim.yilda !== null ? `, yılda ${yuzde(g.egilim.yilda)}` : ""}.`
         : `${adK} her ${adi} ortalama ${birimli(Math.abs(g.egilim.donemde))} ${g.egilim.donemde >= 0 ? "artıyor" : "azalıyor"}.`
-      : `${g.mevsimli ? "Mevsim etkisi ayrıldığında " : ""}belirgin bir artış ya da azalış yok; iniş çıkışlar dalgalanma sınırında.`;
+      : `${g.mevsimli ? "Mevsim etkisi ayrıldığında " : ""}belirgin bir artış ya da azalış yok. İniş çıkışlar dalgalanma sınırında.`;
   const guven = g.deneme
     ? g.yontem === "model"
       ? `Geçmişteki son ${g.deneme.k} ${adi}, her seferinde yalnızca o güne kadarki veriyle yeniden tahmin edildi (${g.deneme.adet} deneme). Seçilen yöntem ortalama ${yuzde(g.deneme.modelHata, 1)} yanıldı, basit tahmin (${g.safAd}) ${yuzde(g.deneme.safHata, 1)}. ${g.deneme.adet} denemenin ${g.deneme.icinde} tanesinde gerçek, verilen aralığın içinde kaldı.`
       : `Bu veride hiçbir yöntem basit tahminden (${g.safAd}) iyi sonuç vermedi (geçmiş ${g.deneme.adet} denemede ${yuzde(g.deneme.modelHata, 1)} ile ${yuzde(g.deneme.safHata, 1)} hata). Bu yüzden tahmin olarak basit tahmin gösteriliyor ve aralık geniş tutuldu.`
-    : "Geçmişte deneyecek kadar veri yok; aralıklar kaba bir ölçü.";
+    : "Geçmişte deneyecek kadar veri yok. Aralıklar kaba bir ölçü.";
   const etkenler = g.etkenler.map((e) => etkenCumlesi(e, g, adK, birimli));
   if (g.etkenler.some((e) => e.tur === "kolon" && e.varsayim !== "plan"))
     etkenler.push(
-      `Gelecek ${COGUL[g.donem].yalin} için planınız (ör. kampanya) belliyse, Excel'e tarihli bir satır olarak ekleyip ${adK} hücresini boş bırakın; tahmin o plana göre yapılır.`,
+      `Gelecek ${COGUL[g.donem].yalin} için planınız (ör. kampanya) belliyse, Excel'e tarihli bir satır olarak ekleyip ${adK} hücresini boş bırakın. Tahmin o plana göre yapılır.`,
     );
   let hafiza: string | null = null;
   const bz = g.benzer;
@@ -175,7 +175,7 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
         const s = g.sonKontrol;
         const fark = s.gercek / s.tahmin - 1;
         const icinde = s.gercek >= s.alt && s.gercek <= s.ust;
-        return `${s.etiket} için bir önceki veriyle tahmin ${birimli(s.tahmin)} olurdu, gerçekleşen ${birimli(s.gercek)} (${yuzde(fark * 100, 1)} ${fark >= 0 ? "fazla" : "az"}). ${icinde ? "Gerçek, aralığın içinde kaldı." : "Gerçek, aralığın dışına çıktı; bu dönemde beklenmedik bir şey olmuş olabilir, kontrol edilmeli."}`;
+        return `${s.etiket} için bir önceki veriyle tahmin ${birimli(s.tahmin)} olurdu, gerçekleşen ${birimli(s.gercek)} (${yuzde(fark * 100, 1)} ${fark >= 0 ? "fazla" : "az"}). ${icinde ? "Gerçek, aralığın içinde kaldı." : "Gerçek, aralığın dışına çıktı. Bu dönemde ne olduğunu kontrol edin."}`;
       })()
     : null;
   const uyarilar: string[] = [];
@@ -183,12 +183,12 @@ export function tahminMetinleri(g: Tamam, bicim?: (v: number) => string) {
     uyarilar.push(
       `Veride 2 tam yıl yok, bu yüzden mevsim etkisi (ör. yılbaşı artışı) hesaba katılmadı. Veri uzadıkça tahmin keskinleşir.`,
     );
-  if (g.eksikDonem > 0) uyarilar.push(`Arada ${g.eksikDonem} ${adi} eksik; o dönemler atlanarak hesaplandı.`);
+  if (g.eksikDonem > 0) uyarilar.push(`Arada ${g.eksikDonem} ${adi} eksik. O dönemler atlanarak hesaplandı.`);
   if (g.birlesti)
     uyarilar.push(
       `Aynı ${DONEM_EK[g.donem].yonelme} düşen satırlar ${g.ortalamayla ? "ortalanarak" : "toplanarak"} tek değer yapıldı (ör. şubelerin toplamı).`,
     );
-  if (g.seri.length < 12) uyarilar.push(`Sadece ${g.seri.length} ${adi} veri var; bu bir ilk işaret, kesin tahmin değil.`);
+  if (g.seri.length < 12) uyarilar.push(`Sadece ${g.seri.length} ${adi} veri var. Bu bir ilk işaret, kesin tahmin değil.`);
   return { birim, ad, adK, adi, ilkUzun, baslik, ozet, egilim, guven, kontrol, uyarilar, etkenler, elenen, hafiza };
 }
 

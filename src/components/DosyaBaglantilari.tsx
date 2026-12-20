@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { LinkSimpleIcon } from "@phosphor-icons/react";
-import { dosyaBaglari, type Dosya, type Oneri } from "@/lib/baglanti";
+import { LinkSimpleIcon, QuestionIcon } from "@phosphor-icons/react";
+import { dosyaBaglari, type CaprazBag, type Dosya, type Oneri } from "@/lib/baglanti";
 import { iliskiGucu } from "@/lib/istatistik";
 import { KANIT_ADI, type Kanit } from "@/lib/icgoru";
 
@@ -14,6 +14,7 @@ function kanit(p: number, n: number): Kanit {
 }
 import { adSade } from "./EkBirim";
 import HyzerImza, { HyzerGoz } from "./Hyzer";
+import Baloncuk from "./Baloncuk";
 
 const ARTI = "#6b8ff0";
 const EKSI = "#e07b00";
@@ -26,21 +27,46 @@ const buyukBas = (t: string) => t.charAt(0).toLocaleUpperCase("tr") + t.slice(1)
 function ipucu(o: Oneri): string {
   const k = o.kaldirac.toLocaleLowerCase("tr");
   if (/kıdem|deneyim/.test(k))
-    return o.yon === 1 ? "Örneğin daha kıdemli çalışanlar bu yerlere kaydırılabilir." : "";
+    return o.yon === 1 ? "Kıdemli çalışanlar bu yerlere kaydırılabilir." : "";
   if (/devr|devir|devamsızlık/.test(k))
-    return o.yon === -1 ? "Örneğin bu yerlerde çalışanların ayrılma sebepleri konuşulup önlem alınabilir." : "";
+    return o.yon === -1 ? "Bu yerlerde çalışanların ayrılma sebepleri konuşulup önlem alınabilir." : "";
   if (/personel sayısı|çalışan|temsilci|garson|doktor|hemşire|araç|vardiya/.test(k))
-    return o.yon === 1 ? "Örneğin bu yerlere ek kaynak verilebilir." : "";
+    return o.yon === 1 ? "Bu yerlere ek kaynak verilebilir." : "";
   if (/bütçe|kampanya|harcama/.test(k))
-    return o.yon === 1 ? "Örneğin bütçenin bir kısmı bu yerlere kaydırılabilir." : "";
-  if (/eğitim|bakım|otomasyon/.test(k)) return o.yon === 1 ? "Örneğin önce bu yerlerden başlanabilir." : "";
+    return o.yon === 1 ? "Bütçenin bir kısmı bu yerlere kaydırılabilir." : "";
+  if (/eğitim|bakım|otomasyon/.test(k)) return o.yon === 1 ? "İşe önce bu yerlerden başlanabilir." : "";
   return "";
 }
 
+const UNLU = /[aeıioöuü]/i;
 /** Son ünlüye göre "da" ya da "de". */
 function deDa(t: string) {
   const u = t.match(/[aeıioöuü](?=[^aeıioöuü]*$)/i)?.[0] ?? "e";
-  return /[aıou]/.test(u) ? "da" : "de";
+  return /[aıou]/i.test(u) ? "da" : "de";
+}
+
+// Sayının okunuşunun sonu: "3" üç, "40" kırk... (bulunma ekinin uyumu için)
+const BIRLER = ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
+const ONLAR = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"];
+function sayiOkunusu(n: string): string {
+  const d = n.replace(/^0+(?=\d)/, "");
+  if (/0{6}$/.test(d)) return "milyon";
+  if (/000$/.test(d)) return "bin";
+  if (/00$/.test(d)) return "yüz";
+  const son = d.slice(-2).padStart(2, "0");
+  if (son[1] !== "0") return BIRLER[+son[1]];
+  if (son[0] !== "0") return ONLAR[+son[0]];
+  return "sıfır";
+}
+
+/** Özel ada bulunma eki: Buca'da, Kepez'de, Şube 3'te, Merkez'de (kesmeyle, TDK). */
+function bulunma(ad: string): string {
+  const t = ad.trim();
+  const sayi = t.match(/(\d+)$/)?.[1];
+  const okunus = sayi ? sayiOkunusu(sayi) : t;
+  const sert = /[fstkçşhp]$/i.test(okunus) && !UNLU.test(okunus.slice(-1));
+  const ek = deDa(okunus).replace("d", sert ? "t" : "d");
+  return `${t}'${ek}`;
 }
 
 function liste(yerler: string[]) {
@@ -49,6 +75,13 @@ function liste(yerler: string[]) {
     : `${yerler.slice(0, -1).join(", ")} ve ${yerler[yerler.length - 1]}`;
 }
 
+/** Yer listesinin sonuna bulunma eki: "Yıldırım, Kepez ve Buca'da". */
+function yerlerde(yerler: string[]) {
+  const son = yerler.length - 1;
+  return liste(yerler.map((y, i) => (i === son ? bulunma(y) : y)));
+}
+
+/** Doğrudan yapılacak iş: önce ne olduğu, sonra ne yapılmalı. Soru sorulmaz, açıklama yapılmaz. */
 function OneriSatiri({ o }: { o: Oneri }) {
   const sonuc = kucuk(o.sonuc);
   const kal = kucuk(o.kaldirac);
@@ -57,34 +90,72 @@ function OneriSatiri({ o }: { o: Oneri }) {
     <div className="mt-2 flex gap-2 rounded-[8px] bg-vurgu/10 px-3 py-2.5 text-[13px] leading-snug">
       <HyzerGoz boyut={16} className="mt-px shrink-0 text-metin" />
       <p>
-        <span className="font-semibold">Ne yapmalı? </span>
-        {buyukBas(sonuc)} en {o.sonucIyi === 1 ? "düşük" : "yüksek"} olan
-        yerler: <span className="font-medium">{liste(o.yerler)}</span>.
-        Buralarda {kal} {deDa(kal)} çoğu yerden {o.yon === 1 ? "düşük" : "yüksek"}.{" "}
+        {yerlerde(o.yerler)} {sonuc} {o.sonucIyi === 1 ? "düşük" : "yüksek"}.{" "}
         <span className="font-medium">
-          Bu yerlerde {kal} {o.yon === 1 ? "yükseltilmeli" : "düşürülmeli"}
+          Bu yerlerde {kal} {o.yon === 1 ? "yükseltilmeli" : "düşürülmeli"}.
         </span>
-        ; böylece {sonuc} {o.sonucIyi === 1 ? "artabilir" : "azalabilir"}.{" "}
-        {o.etkenler.length > 0 && (
-          <>
-            {buyukBas(kal)} genellikle{" "}
-            {liste(
-              o.etkenler.map(
-                (e) => `${kucuk(e.ad)} ${Math.sign(e.r) * o.yon > 0 ? "yüksek" : "düşük"}`,
-              ),
-            )}{" "}
-            olan yerlerde daha {o.yon === 1 ? "yüksek" : "düşük"}; işe buradan başlanabilir.{" "}
-          </>
-        )}
-        {ip && `${ip} `}
-        <span className="text-metin-2">
-          Birlikte değişmek kesin kanıt olmadığı için önce bir yerde deneyip
-          sonucu ölçün.
-        </span>
+        {ip && ` ${ip}`}
       </p>
     </div>
   );
 }
+
+/** Soru işaretinin üzerine gelince açılan uzun açıklama: neden ve nereden başlanır. */
+function BagAciklamasi({ b }: { b: CaprazBag }) {
+  const o = b.oneri;
+  const guc = buyukBas(iliskiGucu(b.r));
+  const kanitAdi = KANIT_ADI[kanit(b.p, b.n)];
+  if (!o)
+    return (
+      <span className="block space-y-1.5">
+        <span className="block">
+          {buyukBas(kucuk(b.aKolon))} yüksek olan yerlerde {kucuk(b.bKolon)} genellikle{" "}
+          {b.r >= 0 ? "yüksek" : "düşük"}.
+        </span>
+        <span className="block text-metin-2">
+          {guc} bağ, {b.n} kayıtta. {kanitAdi}
+        </span>
+      </span>
+    );
+  const sonuc = kucuk(o.sonuc);
+  const kal = kucuk(o.kaldirac);
+  const ip = ipucu(o);
+  return (
+    <span className="block space-y-1.5">
+      <span className="block">
+        Buralarda {kal} çoğu yerden daha {o.yon === 1 ? "düşük" : "yüksek"}. Bu yerlerde {kal}{" "}
+        {o.yon === 1 ? "yükseltilirse" : "düşürülürse"} {sonuc} {o.sonucIyi === 1 ? "artabilir" : "azalabilir"}.
+      </span>
+      {o.etkenler.length > 0 && (
+        <span className="block">
+          {buyukBas(kal)} genellikle{" "}
+          {liste(o.etkenler.map((e) => `${kucuk(e.ad)} ${Math.sign(e.r) * o.yon > 0 ? "yüksek" : "düşük"}`))}{" "}
+          olan yerlerde daha {o.yon === 1 ? "yüksek" : "düşük"}. İşe buradan başlanabilir.
+        </span>
+      )}
+      {ip && <span className="block">Örneğin {ip.charAt(0).toLocaleLowerCase("tr") + ip.slice(1)}</span>}
+      <span className="block text-metin-2">
+        Birlikte değişmek kesin kanıt değil. Önce bir yerde deneyip sonucu ölçün. {guc} bağ, {b.n} kayıtta.{" "}
+        {kanitAdi}
+      </span>
+    </span>
+  );
+}
+
+/** Barın en sağındaki küçük soru işareti. */
+function SoruIsareti({ icerik }: { icerik: React.ReactNode }) {
+  return (
+    <Baloncuk icerik={icerik} className="inline-flex rounded-full">
+      <QuestionIcon
+        size={15}
+        weight="bold"
+        className="text-metin-3 hover:text-vurgu"
+        aria-label="Açıklama"
+      />
+    </Baloncuk>
+  );
+}
+
 const dosyaAdi = (d: Dosya) => d.kaynak.replace(/\.[^.]+$/, "");
 
 /** Yüklenen dosyaların birbirine nasıl bağlandığını sade dille gösterir. */
@@ -142,9 +213,13 @@ export default function DosyaBaglantilari({
 
               {c.anahtar ? (
                 <p className="mt-1 text-[13px] text-metin-2">
-                  “{c.anahtar.a}” sütunuyla eşleşti: {c.eslesen} kayıt iki
-                  dosyada da var ({dosyaAdi(A)} içinde {c.aToplam},{" "}
-                  {dosyaAdi(B)} içinde {c.bToplam}).
+                  “{c.anahtar.a}” sütununa göre %
+                  {Math.round((c.eslesen / Math.max(c.aToplam, c.bToplam, 1)) * 100)}{" "}
+                  örtüşüyor (
+                  {c.aToplam === c.bToplam
+                    ? `ikisinde de ${c.aToplam} kayıt`
+                    : `${c.aToplam} ve ${c.bToplam} kayıt`}
+                  ).
                 </p>
               ) : (
                 <p className="mt-1 text-[13px] text-metin-2">
@@ -153,7 +228,7 @@ export default function DosyaBaglantilari({
                   karşılaştırılamadı.
                 </p>
               )}
-              {c.ortakSutunlar.length > 0 && (
+              {c.ortakSutunlar.some((k) => k !== c.anahtar?.a) && (
                 <p className="mt-1 text-[13px] text-metin-3">
                   Aynı adlı sütunlar: {c.ortakSutunlar.join(", ")}
                 </p>
@@ -179,7 +254,7 @@ export default function DosyaBaglantilari({
                         <p className="text-[14px] leading-snug">
                           <span className="font-medium">{ad(b.aKolon)}</span>{" "}
                           arttıkça{" "}
-                          <span className="font-medium">{ad(b.bKolon)}</span>{" "}
+                          <span className="font-medium">{kucuk(b.bKolon)}</span>{" "}
                           {b.r >= 0 ? "de artıyor" : "azalıyor"}.
                         </p>
                         <div className="mt-1 flex items-center gap-2">
@@ -189,10 +264,7 @@ export default function DosyaBaglantilari({
                               style={{ width: `${Math.abs(b.r) * 100}%`, background: renk }}
                             />
                           </div>
-                          <span className="text-[12px] text-metin-2">
-                            {iliskiGucu(b.r)} bağ, {b.n} kayıtta.{" "}
-                            {KANIT_ADI[kanit(b.p, b.n)]}
-                          </span>
+                          <SoruIsareti icerik={<BagAciklamasi b={b} />} />
                         </div>
                         {b.oneri && <OneriSatiri o={b.oneri} />}
                       </li>

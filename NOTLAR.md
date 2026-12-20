@@ -273,3 +273,13 @@ Tüm metinler TDK Yazım Kılavuzu'na göre yazılır. Yeni metin eklerken de bu
 - Sıradaki fikir: şehir sütunu varsa Open-Meteo ile hava; bağ bulunan piyasa serisini gecikmeli etken olarak tahmine denemek.
 
 - 2026-12-20 canlı kontrol (www.sp4.live/api/piyasa): kurlar, EVDS (faiz, tüketici güveni) ve Dünya Bankası geldi; TÜFE Ocak 2026'da duruyordu (TÜİK 2025=100 bazına geçti, eski kod TP.FG.J0 arşivlendi), haber gelmedi. Düzeltme: TÜFE artık TP.TUKFIY2025.GENEL ile eski seri ortak ayda oranlanıp birleştiriliyor (kod "TUFE"); haberler önce Google Haberler RSS, yedek GDELT.
+
+## Sade dil ve açık eylem (2026-12-20)
+Kullanıcı "Dosyalar arası bağlar"ı örnek anlattı; kurallar bütün yorum metinlerine uygulanır.
+- İlk cümle doğrudan iş söyler ("Yıldırım, Kepez ve Buca'da müşteri memnuniyeti düşük. Bu yerlerde ortalama kıdem yükseltilmeli. Kıdemli çalışanlar bu yerlere kaydırılabilir."). "Ne yapmalı?" gibi soru başlığı yok, "Örneğin" ile başlatma yok.
+- Neden ve ayrıntı ilk görünümde yok: her bar/bulgunun en sağında küçük soru işareti (QuestionIcon + Baloncuk), üstüne gelince uzun açıklama: neden, ne olur, nereden başlanır, örnek, en sonda soluk güven notu.
+- Sayım cümlesi yerine kısa oran: "“Şube” sütununa göre %92 örtüşüyor (ikisinde de 24 kayıt)." Tekrar eden satır gösterilmez.
+- Özel ada bulunma eki kesmeyle ve uyumla (Buca'da, Kepez'de, Konak'ta, Şube 3'te): DosyaBaglantilari.tsx bulunma().
+- Noktalı virgül yerine nokta; kısa cümle. Kararlarda önce eylem: "Ekleyin.", "Eklemeyin.", "Yeni kişi almayın.", "3 kişi daha alın."; sunumda "Ne yapmalı?" başlığı "Yapılacaklar" oldu.
+- Tam liste proje dosyalarında: sp4/sade-dil/sade-dil-kurallari.md.
+- Analiz 2xl düzeni: "Dosyalar arası bağlar" 2. satırda, 2. ve 3. sütunlarda, Karşılaştırma'nın yanında (Figma'da kullanıcı yerleşimi, 2026-12-20).

@@ -850,7 +850,7 @@ export async function sunumIndir(g: SunumGirdi) {
           );
       }
     if (maddeler.length) {
-      yazi(pdf, "Ne yapmalı?", K, y, 400, 16, METIN, true);
+      yazi(pdf, "Yapılacaklar", K, y, 400, 16, METIN, true);
       y += 26;
       const satirH = (H - 52 - y) / Math.max(3, maddeler.length);
       maddeler.slice(0, 3).forEach((m, i) => {

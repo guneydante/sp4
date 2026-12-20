@@ -130,14 +130,14 @@ export function oneCikanlar(
     const olagan = (art: number) =>
       Math.abs(art) >= 2 * ss
         ? " Fark olağan dalgalanmanın dışında."
-        : " Fark olağan dalgalanmaya yakın; sonraki dönemde de sürüyor mu bakılmalı.";
+        : " Fark olağan dalgalanmaya yakın. Sonraki dönemde tekrar bakın.";
     const zKanit = (art: number): Kanit => (Math.abs(art) >= 2.5 * ss ? "guclu" : Math.abs(art) >= 2 * ss ? "orta" : "isaret");
     if (enIyi && enIyi.art > 1.5 * ss && enIyi.oran >= 0.1) {
       sonuc.push({
         tur: "iyi",
         kanit: zKanit(enIyi.art),
         baslik: `${enIyi.s.etiket} beklenenin ${yuzde(enIyi.oran)} üstünde`,
-        metin: `${yaz(enIyi.s.x, 0)} ${xTekil} ile ${yaz(enIyi.s.y)}${birim}; beklenen ${yaz(enIyi.bek)}${birim}.${olagan(enIyi.art)}`,
+        metin: `${yaz(enIyi.s.x, 0)} ${xTekil} ile ${yaz(enIyi.s.y)}${birim}. Beklenen ${yaz(enIyi.bek)}${birim}.${olagan(enIyi.art)}`,
         nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enIyi.s.etiket} bu beklentiyi en çok aşan ${ad}.`,
         noktalar: [enIyi.i],
       });
@@ -154,7 +154,8 @@ export function oneCikanlar(
           .slice(0, 4)
           .map((d) => `${d.s.etiket} ${yuzde(d.oran)}`)
           .join(", ")
-          .concat(geride.length > 4 ? " ve diğerleri." : "."),
+          .concat(geride.length > 4 ? " ve diğerleri." : ".")
+          .concat(" Önce bu yerlerin sebebine bakın."),
         nasil: `Her ${ad} için aynı ${xTekil} sayısında beklenen ${yK} hesaplandı. Beklenenin en az %30 altında kalanlar sayıldı.`,
         noktalar: geride.map((d) => d.i),
       });
@@ -165,7 +166,7 @@ export function oneCikanlar(
           tur: "dikkat",
           kanit: zKanit(enZayif.art),
           baslik: `${enZayif.s.etiket} beklenenin ${yuzde(enZayif.oran)} altında`,
-          metin: `${yaz(enZayif.s.x, 0)} ${xTekil} ile ${yaz(enZayif.s.y)}${birim}; beklenen ${yaz(enZayif.bek)}${birim}.${olagan(enZayif.art)}`,
+          metin: `${yaz(enZayif.s.x, 0)} ${xTekil} ile ${yaz(enZayif.s.y)}${birim}. Beklenen ${yaz(enZayif.bek)}${birim}.${olagan(enZayif.art)}`,
           nasil: `Çizgi, her ${xTekil} sayısında beklenen ${yK} değerini verir. ${enZayif.s.etiket} bu beklentinin en çok altında kalan ${ad}.`,
           noktalar: [enZayif.i],
         });

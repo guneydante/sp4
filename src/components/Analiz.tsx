@@ -1080,7 +1080,7 @@ export default function Analiz({
     <GirisSessiz.Provider value={gecis > 0}>
     <div
       ref={grafikRef}
-      className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:items-start"
+      className="grid scroll-mt-20 grid-cols-1 gap-4 sm:gap-5 2xl:grid-cols-[360px_minmax(0,1fr)_400px] 2xl:items-start"
     >
       {icgoruler.length > 0 && (
         <Degisim gecis={gecis} sira={0} className="2xl:col-start-1 2xl:row-start-1">
@@ -1144,7 +1144,7 @@ export default function Analiz({
       {/* Grafik */}
       <div
         ref={grafikKartRef}
-        className="scroll-mt-20 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1"
+        className="scroll-mt-20 2xl:col-start-2 2xl:row-start-1"
       >
         <Belir sira={1}>
           <KartYigini
@@ -1183,7 +1183,13 @@ export default function Analiz({
         </Degisim>
       )}
       {dosyalar.length > 1 && (
-        <div className="2xl:col-span-3">
+        <div
+          className={
+            icgoruler.length > 0
+              ? "2xl:col-span-2 2xl:col-start-2 2xl:row-start-2"
+              : "2xl:col-span-3"
+          }
+        >
           <DosyaBaglantilari dosyalar={dosyalar} onSec={kartSec} />
         </div>
       )}
@@ -1191,7 +1197,7 @@ export default function Analiz({
       {!yeterli || !sonuc || !reg || !guv ? null : (
         <>
           {xK !== yK && (
-            <Degisim gecis={gecis} sira={1} className="2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+            <Degisim gecis={gecis} sira={1} className="2xl:col-start-3 2xl:row-start-1">
               <EkBirim
                 key={`${xK}-${yK}`}
                 xs={xs}

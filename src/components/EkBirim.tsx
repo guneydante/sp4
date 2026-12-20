@@ -160,18 +160,18 @@ export default function EkBirim({
   if (etki && toplamMaliyet !== null && toplamMaliyet > 0) {
     if (etki.alt > toplamMaliyet)
       karar = {
-        metin: "Büyük ihtimalle kendini öder, kâra geçer.",
+        metin: "Ekleyin. Büyük ihtimalle kendini öder ve kâra geçer.",
         ton: "iyi",
       };
     else if (etki.ust < toplamMaliyet)
       karar = {
-        metin: "Büyük ihtimalle kendini ödemez, zarar ettirir.",
+        metin: "Eklemeyin. Büyük ihtimalle kendini ödemez, zarar ettirir.",
         ton: "kotu",
       };
     else
       karar = {
         metin:
-          "Kendini ödeyip ödemeyeceği bu veriyle kesin söylenemez; sınırda.",
+          "Önce küçük bir denemeyle başlayın. Kendini ödeyip ödemeyeceği bu veriyle kesin değil.",
         ton: "notr",
       };
   }
@@ -196,7 +196,7 @@ export default function EkBirim({
             )}
           </div>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed">
-            Ortalama etki bu; <AralikYazi a={m.ortalama} birim={birim} />.{" "}
+            Ortalama etki bu. <AralikYazi a={m.ortalama} birim={birim} />.{" "}
             <b>{guv.etiket}.</b>
           </p>
 
@@ -443,18 +443,18 @@ function EnKarliSonucu({
     ek = Math.max(0, sonuc.sayi - simdi);
     aciklama =
       ek > 0
-        ? `${yaz(sonuc.sayi, 0)} ${tekil} sayısına kadar her yeni kişi kendini ödüyor. Bundan sonrakiler getirdiğinden fazlasına mal oluyor.`
-        : `Verinize göre ${yaz(sonuc.sayi, 0)} ${tekil} sonrasında yeni kişi kendini ödemiyor; şu an ${yaz(simdi, 0)} kişisiniz.`;
+        ? `${ek} kişi daha alın. ${yaz(sonuc.sayi, 0)} ${tekil} sayısına kadar her yeni kişi kendini ödüyor. Bundan sonrakiler getirdiğinden fazlasına mal oluyor.`
+        : `Yeni kişi almayın. Verinize göre ${yaz(sonuc.sayi, 0)} ${tekil} sonrasında yeni kişi kendini ödemiyor. Şu an ${yaz(simdi, 0)} kişisiniz.`;
   } else if (sonuc.tur === "hepsi") {
     ek = Math.max(0, sonuc.ust - simdi);
     aciklama =
       ek > 0
-        ? `Verideki en büyük kadroya (${yaz(sonuc.ust, 0)}) kadar her yeni kişi kendini ödüyor. Daha büyük kadrolar için veri yok, o yüzden daha fazlası önerilmiyor.`
-        : `Zaten verideki en büyük kadrodasınız; daha ötesi için veri yok.`;
+        ? `${ek} kişi daha alabilirsiniz. Verideki en büyük kadroya (${yaz(sonuc.ust, 0)}) kadar her yeni kişi kendini ödüyor. Daha büyük kadrolar için veri yok, o yüzden daha fazlası önerilmiyor.`
+        : `Kadroyu şimdilik büyütmeyin. Zaten verideki en büyük kadrodasınız, daha ötesi için veri yok.`;
   } else if (sonuc.tur === "hic") {
-    aciklama = `Bir kişinin getirdiği ${y}, kendini ödemesi için gerekenin altında kalıyor.`;
+    aciklama = `Yeni kişi almayın. Bir kişinin getirdiği ${y}, kendini ödemesi için gerekenin altında kalıyor.`;
   } else {
-    aciklama = `Bir kişinin getirdiği ${y}, gerekene çok yakın. Kâr da edebilirsiniz, zarar da; bu veri ayırt etmeye yetmiyor.`;
+    aciklama = `Önce bir kişiyle deneyip sonucu ölçün. Bir kişinin getirdiği ${y}, gerekene çok yakın. Kâr da edebilirsiniz, zarar da. Bu veri ayırt etmeye yetmiyor.`;
   }
   const getiri = m.ortalama.deger;
 
